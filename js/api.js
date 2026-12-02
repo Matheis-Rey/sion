@@ -319,6 +319,58 @@
       .then(verifier);
   }
 
+  /* ---------- Contacts de l'Église ---------- */
+
+  function listerParametres() {
+    return Promise.all([
+      client.from("parametres_eglise").select("*").eq("id", 1).maybeSingle(),
+      client.from("reseaux_sociaux").select("id, nom, url")
+    ]).then(function (r) {
+      return { ligne: verifier(r[0]), reseaux: verifier(r[1]) };
+    });
+  }
+
+  function modifierParametres(champs) {
+    return client
+      .from("parametres_eglise")
+      .update(champs)
+      .eq("id", 1)
+      .select("id")
+      .then(verifier)
+      .then(function (lignes) {
+        if (!lignes || lignes.length === 0) {
+          throw new Error("permission denied");
+        }
+      });
+  }
+
+  function ajouterReseau(nom, url) {
+    return client
+      .from("reseaux_sociaux")
+      .insert({ nom: nom, url: url })
+      .select("id")
+      .then(verifier)
+      .then(function (lignes) {
+        if (!lignes || lignes.length === 0) {
+          throw new Error("permission denied");
+        }
+      });
+  }
+
+  function retirerReseau(id) {
+    return client
+      .from("reseaux_sociaux")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .then(verifier)
+      .then(function (lignes) {
+        if (!lignes || lignes.length === 0) {
+          throw new Error("permission denied");
+        }
+      });
+  }
+
   /* ---------- Sujets de prière ---------- */
 
   function listerMesSujets(membreId) {
@@ -586,7 +638,7 @@
   }
 
   window.SionApi = {
-    version: "12",
+    version: "13",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
@@ -613,6 +665,10 @@
     definirAutorisation: definirAutorisation,
     creerCompte: creerCompte,
     changerMdpInitial: changerMdpInitial,
+    listerParametres: listerParametres,
+    modifierParametres: modifierParametres,
+    ajouterReseau: ajouterReseau,
+    retirerReseau: retirerReseau,
     listerMesSujets: listerMesSujets,
     listerSujetsRecus: listerSujetsRecus,
     creerSujet: creerSujet,

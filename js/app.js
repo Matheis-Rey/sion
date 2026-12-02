@@ -2,9 +2,9 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "fiche", "membres", "responsables", "plus", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
-  var VUES_CONNECTEES = ["fiche", "membres", "responsables", "plus", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
-  var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "fiche", "membres", "responsables", "plus", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES_CONNECTEES = ["fiche", "membres", "responsables", "plus", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
   var FONCTIONS = [
@@ -12,12 +12,12 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "12";
+  var VERSION = "13";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
   var annuaire = { membres: [], charge: false };
-  var photos = { urls: {}, horodatage: 0, erreur: "" };
+  var photos = { urls: Object.create(null), horodatage: 0, erreur: "" };
   var detailCourant = null;
   var detailOrigine = "membres";
   var detailContact = [];
@@ -29,6 +29,8 @@
   var evenements = { lignes: [], charge: false };
   var evenementCourant = null;
   var modeEvenement = { type: "creation" };
+  var parametres = { ligne: null, reseaux: [] };
+  var vueActuelle = "";
   var oubliEmail = "";
   var origineConfidentialite = "connexion";
   var minuteurRenvoi = null;
@@ -82,14 +84,16 @@
     var avecOnglets = VUES_AVEC_ONGLETS.indexOf(nom) !== -1;
     $("barre").hidden = !connecte;
     $("onglets").hidden = !avecOnglets;
-    document.body.className = avecOnglets ? "avec-onglets" : "";
+    vueActuelle = nom;
+    majSoutien();
 
     var actif = "onglet-membres";
     if (nom === "fiche") {
       actif = "onglet-fiche";
     } else if (nom === "evenements" || nom === "evenement") {
       actif = "onglet-evenements";
-    } else if (nom === "plus" || nom === "responsables" || nom === "priere" || nom === "priere-recues" ||
+    } else if (nom === "plus" || nom === "parametres" || nom === "contacts" || nom === "responsables" ||
+               nom === "priere" || nom === "priere-recues" ||
                nom === "priere-detail" || (nom === "detail" && detailOrigine === "responsables")) {
       actif = "onglet-plus";
     }
@@ -250,7 +254,7 @@
   /* Retourne une promesse : vrai si de nouvelles photos sont disponibles */
   function chargerPhotos(chemins) {
     if (Date.now() - photos.horodatage > 50 * 60 * 1000) {
-      photos.urls = {};
+      photos.urls = Object.create(null);
       photos.horodatage = Date.now();
     }
     var manquants = chemins.filter(function (c, i) {
@@ -318,7 +322,7 @@
     SionApi.deconnecter().catch(function () {}).then(function () {
       etat = vide();
       annuaire = { membres: [], charge: false };
-      photos = { urls: {}, horodatage: 0, erreur: "" };
+      photos = { urls: Object.create(null), horodatage: 0, erreur: "" };
       detailCourant = null;
       detailOrigine = "membres";
       detailContact = [];
@@ -331,6 +335,7 @@
       evenementCourant = null;
       prieres = { mes: [], recues: [] };
       sujetCourant = null;
+      parametres = { ligne: null, reseaux: [] };
       arreterMinuteur();
       $("champ-mdp").value = "";
       afficherMessage($("msg-connexion"), "");
@@ -389,6 +394,7 @@
             etat = donnees;
             afficherFiche();
             montrer("fiche");
+            chargerParametres();
           });
         });
       })
@@ -841,7 +847,7 @@
       var email = $("conv-email").value.trim();
       if (!m) { return; }
 
-      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      if (email && !/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(email)) {
         afficherMessage(zone, "Saisissez une adresse e-mail valide.");
         return;
       }
@@ -1600,6 +1606,368 @@
     });
   }
 
+  /* ---------- Contacts de l'Église et bouton Soutenir ---------- */
+
+  function urlSure(u) {
+    return (typeof u === "string" && /^https:\/\/[^\s]+$/i.test(u)) ? u : "";
+  }
+
+  function emailSur(e) {
+    return (typeof e === "string" && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(e)) ? e : "";
+  }
+
+  function numeroSur(n) {
+    return (typeof n === "string" && /^\+225\d{10}$/.test(n)) ? n : "";
+  }
+
+  function peutContacts() {
+    return estPasteur() || etat.permissions.indexOf("gerer_contacts") !== -1;
+  }
+
+  function majSoutien() {
+    var lien = parametres.ligne ? urlSure(parametres.ligne.lien_wave) : "";
+    var avecOnglets = VUES_AVEC_ONGLETS.indexOf(vueActuelle) !== -1;
+    var visible = lien !== "" && avecOnglets;
+    var bouton = $("btn-soutien");
+
+    if (lien) {
+      bouton.setAttribute("href", lien);
+    } else {
+      bouton.removeAttribute("href");
+    }
+    bouton.hidden = !visible;
+
+    var classes = [];
+    if (avecOnglets) { classes.push("avec-onglets"); }
+    if (visible) { classes.push("avec-soutien"); }
+    document.body.className = classes.join(" ");
+  }
+
+  function rafraichirParametres() {
+    return SionApi.listerParametres().then(function (p) {
+      parametres = { ligne: p.ligne, reseaux: p.reseaux };
+      majSoutien();
+    });
+  }
+
+  function chargerParametres() {
+    return rafraichirParametres().catch(function () { /* le bouton reste masqué */ });
+  }
+
+  function lienMaps() {
+    var p = parametres.ligne || {};
+    var lien = urlSure(p.lien_maps);
+    if (lien) { return lien; }
+    if (typeof p.coordonnees_gps === "string" && /^-?\d{1,2}(\.\d+)?, ?-?\d{1,3}(\.\d+)?$/.test(p.coordonnees_gps)) {
+      return "https://www.google.com/maps?q=" + encodeURIComponent(p.coordonnees_gps.replace(/\s+/g, ""));
+    }
+    return "";
+  }
+
+  function ajouterLien(parent, texteLien, href, externe) {
+    var a = creer("a", "lien-contact", texteLien);
+    a.setAttribute("href", href);
+    if (externe) {
+      a.setAttribute("target", "_blank");
+      a.setAttribute("rel", "noopener noreferrer");
+    }
+    parent.appendChild(a);
+  }
+
+  function adresseTexte() {
+    var p = parametres.ligne || {};
+    return [p.adresse, p.quartier, p.ville, p.pays].filter(Boolean).join(", ");
+  }
+
+  function partagerPosition() {
+    var lien = lienMaps();
+    var zone = $("msg-contacts");
+    if (!lien) { return; }
+    var texteP = "Église SION" + (adresseTexte() ? " — " + adresseTexte() : "");
+
+    if (navigator.share) {
+      navigator.share({ title: "Église SION", text: texteP, url: lien }).catch(function () {});
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lien).then(
+        function () { afficherMessage(zone, "Le lien de la localisation a été copié.", "ok"); },
+        function () { afficherMessage(zone, "Lien de la localisation : " + lien, "ok"); }
+      );
+      return;
+    }
+    afficherMessage(zone, "Lien de la localisation : " + lien, "ok");
+  }
+
+  function dessinerContacts() {
+    var p = parametres.ligne || {};
+    var zone = $("contenu-contacts");
+    zone.textContent = "";
+    var rienAfficher = true;
+
+    // Coordonnées
+    var carteContacts = creer("section", "carte");
+    carteContacts.appendChild(creer("h2", null, "Contacts"));
+    var dl = creer("dl", "infos");
+    var nbContacts = 0;
+
+    function ligneContact(libelle, valeur, href, externe) {
+      dl.appendChild(creer("dt", null, libelle));
+      var dd = creer("dd");
+      if (href) { ajouterLien(dd, valeur, href, externe); } else { dd.textContent = valeur; }
+      dl.appendChild(dd);
+      nbContacts += 1;
+    }
+
+    if (p.email) {
+      var mail = emailSur(p.email);
+      ligneContact("Adresse e-mail", p.email, mail ? "mailto:" + mail : "", false);
+    }
+    if (p.telephone_secretariat) {
+      var tel = numeroSur(p.telephone_secretariat);
+      ligneContact("Secrétariat", formaterTelephone(p.telephone_secretariat), tel ? "tel:" + tel : "", false);
+    }
+    if (p.whatsapp) {
+      var wa = numeroSur(p.whatsapp);
+      ligneContact("WhatsApp", formaterTelephone(p.whatsapp), wa ? "https://wa.me/" + wa.replace("+", "") : "", true);
+    }
+    if (nbContacts) {
+      carteContacts.appendChild(dl);
+      zone.appendChild(carteContacts);
+      rienAfficher = false;
+    }
+
+    // Réseaux sociaux (seuls les liens valides sont affichés)
+    var reseaux = parametres.reseaux
+      .filter(function (r) { return urlSure(r.url); })
+      .sort(function (a, b) { return comparer(a.nom || "", b.nom || ""); });
+    if (reseaux.length) {
+      var carteReseaux = creer("section", "carte");
+      carteReseaux.appendChild(creer("h2", null, "Réseaux sociaux"));
+      var liste = creer("ul", "liste-simple");
+      reseaux.forEach(function (r) {
+        var li = creer("li", "ligne-respons");
+        ajouterLien(li, r.nom, urlSure(r.url), true);
+        liste.appendChild(li);
+      });
+      carteReseaux.appendChild(liste);
+      zone.appendChild(carteReseaux);
+      rienAfficher = false;
+    }
+
+    // Adresse et localisation
+    var adresse = adresseTexte();
+    var maps = lienMaps();
+    if (adresse || maps) {
+      var carteAdresse = creer("section", "carte");
+      carteAdresse.appendChild(creer("h2", null, "Adresse"));
+      if (adresse) { carteAdresse.appendChild(creer("p", null, adresse)); }
+      if (maps) {
+        var voir = creer("a", "bouton-lien", "Voir sur Google Maps");
+        voir.setAttribute("href", maps);
+        voir.setAttribute("target", "_blank");
+        voir.setAttribute("rel", "noopener noreferrer");
+        carteAdresse.appendChild(voir);
+
+        var partager = creer("button", "bouton-lien", "Partager la position");
+        partager.type = "button";
+        partager.addEventListener("click", partagerPosition);
+        carteAdresse.appendChild(partager);
+      }
+      zone.appendChild(carteAdresse);
+      rienAfficher = false;
+    }
+
+    $("contacts-vide").hidden = !rienAfficher;
+  }
+
+  function ouvrirContacts() {
+    afficherMessage($("msg-contacts"), "");
+    $("btn-contacts-modifier").hidden = !peutContacts();
+    montrer("contacts");
+    dessinerContacts();
+    return rafraichirParametres()
+      .then(dessinerContacts)
+      .catch(function (err) {
+        afficherMessage($("msg-contacts"), SionApi.messageErreur(err));
+      });
+  }
+
+  function remplirTelContact(id, valeur) {
+    $(id).value = formaterSaisieTelephone((valeur || "").replace(/^\+225/, ""));
+  }
+
+  function dessinerReseauxForm() {
+    var liste = $("ct-reseaux");
+    liste.textContent = "";
+    if (!parametres.reseaux.length) {
+      liste.appendChild(creer("li", "ligne-respons", "Aucun réseau pour le moment."));
+    }
+    parametres.reseaux
+      .slice()
+      .sort(function (a, b) { return comparer(a.nom || "", b.nom || ""); })
+      .forEach(function (r) {
+        var li = creer("li", "ligne-respons");
+        li.appendChild(creer("span", null, r.nom));
+        var retirer = creer("button", "bouton-texte", "Retirer");
+        retirer.type = "button";
+        retirer.addEventListener("click", function () {
+          if (!window.confirm("Retirer « " + r.nom + " » de la liste ?")) { return; }
+          SionApi.retirerReseau(r.id)
+            .then(rafraichirParametres)
+            .then(dessinerReseauxForm)
+            .catch(function (err) { afficherMessage($("msg-reseau"), SionApi.messageErreur(err)); });
+        });
+        li.appendChild(retirer);
+        liste.appendChild(li);
+      });
+  }
+
+  function ouvrirFormulaireContacts() {
+    var p = parametres.ligne || {};
+    $("ct-email").value = p.email || "";
+    remplirTelContact("ct-secretariat", p.telephone_secretariat);
+    remplirTelContact("ct-whatsapp", p.whatsapp);
+    $("ct-pays").value = p.pays || "";
+    $("ct-ville").value = p.ville || "";
+    $("ct-quartier").value = p.quartier || "";
+    $("ct-adresse").value = p.adresse || "";
+    $("ct-maps").value = p.lien_maps || "";
+    $("ct-gps").value = p.coordonnees_gps || "";
+    $("ct-wave").value = p.lien_wave || "";
+    $("ct-reseau-url").value = "";
+    $("ct-reseau-autre").value = "";
+    $("ct-reseau-nom").selectedIndex = 0;
+    $("ct-autre-bloc").hidden = true;
+    afficherMessage($("msg-ct-form"), "");
+    afficherMessage($("msg-reseau"), "");
+    dessinerReseauxForm();
+    montrer("contacts-form");
+  }
+
+  function initContacts() {
+    $("menu-parametres").addEventListener("click", function () { montrer("parametres"); });
+    $("menu-contacts").addEventListener("click", ouvrirContacts);
+    $("menu-parametres-conf").addEventListener("click", function () { ouvrirConfidentialite("parametres"); });
+    $("btn-contacts-retour").addEventListener("click", function () { montrer("parametres"); });
+    $("btn-contacts-modifier").addEventListener("click", ouvrirFormulaireContacts);
+    $("btn-ct-annuler").addEventListener("click", function () { ouvrirContacts(); });
+
+    ["ct-secretariat", "ct-whatsapp"].forEach(function (id) {
+      $(id).addEventListener("input", function () {
+        this.value = formaterSaisieTelephone(this.value);
+      });
+    });
+
+    $("ct-reseau-nom").addEventListener("change", function () {
+      $("ct-autre-bloc").hidden = this.value !== "__autre";
+    });
+
+    $("form-contacts").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var zone = $("msg-ct-form");
+      var bouton = $("btn-ct-enregistrer");
+
+      var email = $("ct-email").value.trim();
+      if (email && !emailSur(email)) {
+        afficherMessage(zone, "Saisissez une adresse e-mail valide.");
+        return;
+      }
+
+      var numeros = {};
+      var champsTel = [["ct-secretariat", "secrétariat"], ["ct-whatsapp", "WhatsApp"]];
+      for (var i = 0; i < champsTel.length; i++) {
+        var chiffres = $(champsTel[i][0]).value.replace(/\D/g, "");
+        if (chiffres && chiffres.length !== 10) {
+          afficherMessage(zone, "Le numéro du " + champsTel[i][1] + " doit comporter 10 chiffres après +225.");
+          return;
+        }
+        numeros[champsTel[i][0]] = chiffres ? "+225" + chiffres : null;
+      }
+
+      var maps = $("ct-maps").value.trim();
+      var wave = $("ct-wave").value.trim();
+      var gps = $("ct-gps").value.trim();
+      if (maps && !urlSure(maps)) {
+        afficherMessage(zone, "Le lien Google Maps doit commencer par https://.");
+        return;
+      }
+      if (wave && !urlSure(wave)) {
+        afficherMessage(zone, "Le lien Wave doit commencer par https://.");
+        return;
+      }
+      if (gps && !/^-?\d{1,2}(\.\d+)?, ?-?\d{1,3}(\.\d+)?$/.test(gps)) {
+        afficherMessage(zone, "Les coordonnées GPS doivent ressembler à : 5.3599, -4.0083.");
+        return;
+      }
+
+      var champs = {
+        email: email || null,
+        telephone_secretariat: numeros["ct-secretariat"],
+        whatsapp: numeros["ct-whatsapp"],
+        pays: $("ct-pays").value.trim() || null,
+        ville: $("ct-ville").value.trim() || null,
+        quartier: $("ct-quartier").value.trim() || null,
+        adresse: $("ct-adresse").value.trim() || null,
+        lien_maps: maps || null,
+        coordonnees_gps: gps || null,
+        lien_wave: wave || null
+      };
+
+      afficherMessage(zone, "");
+      bouton.disabled = true;
+      bouton.textContent = "Enregistrement…";
+
+      SionApi.modifierParametres(champs)
+        .then(rafraichirParametres)
+        .then(function () {
+          return ouvrirContacts();
+        })
+        .then(function () {
+          afficherMessage($("msg-contacts"), "Les informations ont été enregistrées.", "ok");
+        })
+        .catch(function (err) {
+          afficherMessage(zone, SionApi.messageErreur(err));
+        })
+        .then(function () {
+          bouton.disabled = false;
+          bouton.textContent = "Enregistrer";
+        });
+    });
+
+    $("btn-ct-reseau-ajouter").addEventListener("click", function () {
+      var zone = $("msg-reseau");
+      var bouton = this;
+      var choix = $("ct-reseau-nom").value;
+      var nom = choix === "__autre" ? $("ct-reseau-autre").value.trim() : choix;
+      var url = $("ct-reseau-url").value.trim();
+
+      if (!nom) {
+        afficherMessage(zone, "Saisissez le nom du réseau.");
+        return;
+      }
+      if (!urlSure(url)) {
+        afficherMessage(zone, "Le lien doit commencer par https://.");
+        return;
+      }
+
+      afficherMessage(zone, "");
+      bouton.disabled = true;
+      SionApi.ajouterReseau(nom, url)
+        .then(rafraichirParametres)
+        .then(function () {
+          $("ct-reseau-url").value = "";
+          $("ct-reseau-autre").value = "";
+          dessinerReseauxForm();
+          afficherMessage(zone, "Le réseau a été ajouté.", "ok");
+        })
+        .catch(function (err) {
+          afficherMessage(zone, SionApi.messageErreur(err));
+        })
+        .then(function () { bouton.disabled = false; });
+    });
+  }
+
   /* ---------- Sujets de prière ---------- */
 
   function peutRecevoirPriere() {
@@ -2233,7 +2601,7 @@
       var bouton = $("btn-oubli-envoyer");
       var email = $("oubli-email").value.trim();
 
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      if (!/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(email)) {
         afficherMessage(zone, "Saisissez une adresse e-mail valide.");
         return;
       }
@@ -2474,7 +2842,7 @@
       var email = $("acces-email").value.trim();
 
       if (!m) { return; }
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      if (!/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(email)) {
         afficherMessage(zone, "Saisissez une adresse e-mail valide.");
         return;
       }
@@ -2520,6 +2888,7 @@
     initStatut();
     initEvenements();
     initPriere();
+    initContacts();
     initOubli();
     initConfidentialite();
 
