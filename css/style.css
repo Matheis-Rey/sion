@@ -533,3 +533,50 @@ input[type="time"] {
 .message-priere.moi { background: var(--creme); border-color: var(--vert); }
 .message-priere .qui { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--dore-fonce); }
 .message-priere .texte-long { margin: 4px 0 0; }
+
+/* Soutenir l'application */
+.bouton-soutien {
+  position: fixed;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  z-index: 9;
+  padding: 10px 16px;
+  border: 2px solid var(--dore);
+  border-radius: 999px;
+  background: var(--vert);
+  color: var(--creme);
+  font-weight: 600;
+  text-decoration: none;
+  animation: soutien-pulse 5s ease-in-out infinite;
+}
+
+.bouton-soutien[hidden] { display: none; }
+
+body.avec-soutien { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+
+@keyframes soutien-pulse {
+  0%, 88%, 100% { transform: scale(1); }
+  94% { transform: scale(1.07); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bouton-soutien { animation: none; }
+}
+
+/* Contacts */
+.lien-contact { color: var(--vert); font-weight: 600; overflow-wrap: anywhere; }
+.bouton-lien {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 2px solid var(--vert);
+  border-radius: 8px;
+  background: var(--creme);
+  color: var(--vert);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
