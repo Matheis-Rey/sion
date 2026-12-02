@@ -51,7 +51,7 @@
       <button id="btn-oubli" class="bouton-texte" type="button">Mot de passe oublié ?</button><br>
       <button id="lien-conf-connexion" class="bouton-texte" type="button">Politique de confidentialité</button>
     </p>
-    <p class="version">Version 12 · scripts non à jour</p>
+    <p class="version">Version 13 · scripts non à jour</p>
   </main>
 </div>
 
@@ -276,7 +276,7 @@
       <label class="ligne-case"><input id="v-baptemes" type="checkbox"> Afficher mes baptêmes</label>
     </section>
     <p class="liens"><button id="lien-conf-fiche" class="bouton-texte" type="button">Politique de confidentialité</button></p>
-    <p class="version">Version 12 · scripts non à jour</p>
+    <p class="version">Version 13 · scripts non à jour</p>
   </main>
 </div>
 
@@ -500,12 +500,117 @@
         </button>
       </li>
       <li>
+        <button id="menu-parametres" class="item-menu" type="button">
+          <strong>Paramètres</strong>
+          <span>Contacts et réseaux sociaux de l'Église</span>
+        </button>
+      </li>
+      <li>
         <button id="menu-confidentialite" class="item-menu" type="button">
           <strong>Politique de confidentialité</strong>
           <span>Comment vos informations sont utilisées et protégées</span>
         </button>
       </li>
     </ul>
+  </main>
+</div>
+
+<!-- Paramètres -->
+<div id="vue-parametres" class="vue" hidden>
+  <main class="contenu">
+    <h1 class="titre-page">Paramètres</h1>
+    <ul class="menu-liste">
+      <li>
+        <button id="menu-contacts" class="item-menu" type="button">
+          <strong>Contacts et réseaux sociaux</strong>
+          <span>E-mail, téléphone, réseaux sociaux et adresse de l'Église</span>
+        </button>
+      </li>
+      <li>
+        <button id="menu-parametres-conf" class="item-menu" type="button">
+          <strong>Politique de confidentialité</strong>
+          <span>Comment vos informations sont utilisées et protégées</span>
+        </button>
+      </li>
+    </ul>
+    <p class="version">Version 13 · scripts non à jour</p>
+  </main>
+</div>
+
+<!-- Contacts et réseaux sociaux -->
+<div id="vue-contacts" class="vue" hidden>
+  <main class="contenu">
+    <button id="btn-contacts-retour" class="bouton-texte" type="button">← Retour</button>
+    <h1 class="titre-page">Contacts et réseaux sociaux</h1>
+    <p id="msg-contacts" class="message" role="status" hidden></p>
+    <div id="contenu-contacts"></div>
+    <p id="contacts-vide" class="aide" hidden>Les coordonnées de l'Église seront bientôt disponibles.</p>
+    <button id="btn-contacts-modifier" class="bouton bouton-secondaire" type="button" hidden>Modifier les informations</button>
+  </main>
+</div>
+
+<!-- Contacts : modification -->
+<div id="vue-contacts-form" class="vue" hidden>
+  <main class="contenu">
+    <form id="form-contacts" class="carte" novalidate>
+      <h2>Coordonnées</h2>
+
+      <label for="ct-email">Adresse e-mail de l'Église</label>
+      <input id="ct-email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254">
+
+      <label for="ct-secretariat">Téléphone du secrétariat</label>
+      <div class="champ-tel"><span class="prefixe">+225</span><input id="ct-secretariat" type="tel" inputmode="numeric" autocomplete="off" placeholder="07 12 34 56 78"></div>
+
+      <label for="ct-whatsapp">Numéro WhatsApp</label>
+      <div class="champ-tel"><span class="prefixe">+225</span><input id="ct-whatsapp" type="tel" inputmode="numeric" autocomplete="off" placeholder="07 12 34 56 78"></div>
+
+      <h2>Adresse</h2>
+
+      <label for="ct-pays">Pays</label>
+      <input id="ct-pays" type="text" maxlength="80">
+      <label for="ct-ville">Ville ou commune</label>
+      <input id="ct-ville" type="text" maxlength="80">
+      <label for="ct-quartier">Quartier</label>
+      <input id="ct-quartier" type="text" maxlength="80">
+      <label for="ct-adresse">Adresse</label>
+      <input id="ct-adresse" type="text" maxlength="200">
+      <label for="ct-maps">Lien Google Maps (commence par https://)</label>
+      <input id="ct-maps" type="url" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="500">
+      <label for="ct-gps">Coordonnées GPS (facultatif)</label>
+      <input id="ct-gps" type="text" autocomplete="off" spellcheck="false" maxlength="40" placeholder="5.3599, -4.0083">
+
+      <h2>Soutien</h2>
+      <label for="ct-wave">Lien de paiement Wave (commence par https://)</label>
+      <input id="ct-wave" type="url" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="500">
+
+      <p id="msg-ct-form" class="message" role="alert" hidden></p>
+      <button id="btn-ct-enregistrer" class="bouton" type="submit">Enregistrer</button>
+      <button id="btn-ct-annuler" class="bouton bouton-secondaire" type="button">Annuler</button>
+    </form>
+
+    <section class="carte">
+      <h2>Réseaux sociaux</h2>
+      <ul id="ct-reseaux" class="liste-simple"></ul>
+
+      <label for="ct-reseau-nom">Réseau</label>
+      <select id="ct-reseau-nom">
+        <option>Facebook</option>
+        <option>WhatsApp</option>
+        <option>TikTok</option>
+        <option>YouTube</option>
+        <option>Instagram</option>
+        <option>Telegram</option>
+        <option value="__autre">Autre…</option>
+      </select>
+      <div id="ct-autre-bloc" hidden>
+        <label for="ct-reseau-autre">Nom du réseau</label>
+        <input id="ct-reseau-autre" type="text" maxlength="40" autocomplete="off">
+      </div>
+      <label for="ct-reseau-url">Lien (commence par https://)</label>
+      <input id="ct-reseau-url" type="url" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="500">
+      <p id="msg-reseau" class="message" role="alert" hidden></p>
+      <button id="btn-ct-reseau-ajouter" class="bouton bouton-secondaire" type="button">Ajouter ce réseau</button>
+    </section>
   </main>
 </div>
 
@@ -667,6 +772,9 @@
   </main>
 </div>
 
+<!-- Soutenir l'application -->
+<a id="btn-soutien" class="bouton-soutien" target="_blank" rel="noopener noreferrer" hidden>Soutenir l'application</a>
+
 <!-- Navigation du bas -->
 <nav id="onglets" class="onglets" aria-label="Navigation principale" hidden>
   <button id="onglet-fiche" class="onglet" type="button">Ma fiche</button>
@@ -675,10 +783,10 @@
   <button id="onglet-plus" class="onglet" type="button">Plus</button>
 </nav>
 
-<script src="js/config.js?v=12"></script>
-<script src="js/supabase.js?v=12"></script>
-<script src="js/api.js?v=12"></script>
-<script src="js/photo.js?v=12"></script>
-<script src="js/app.js?v=12"></script>
+<script src="js/config.js?v=13"></script>
+<script src="js/supabase.js?v=13"></script>
+<script src="js/api.js?v=13"></script>
+<script src="js/photo.js?v=13"></script>
+<script src="js/app.js?v=13"></script>
 </body>
 </html>
