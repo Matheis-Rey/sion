@@ -319,6 +319,58 @@
       .then(verifier);
   }
 
+  /* ---------- Aide et support ---------- */
+
+  function creerTicket(sujet, description, contexte) {
+    return client
+      .rpc("creer_ticket", { p_sujet: sujet, p_description: description, p_contexte: contexte || null })
+      .then(verifier);
+  }
+
+  function listerMesTickets(membreId) {
+    return client
+      .from("tickets_support")
+      .select("id, sujet, description, contexte, statut, created_at, auteur")
+      .eq("auteur", membreId)
+      .then(verifier);
+  }
+
+  function listerTicketsRecus() {
+    return client
+      .from("tickets_support")
+      .select("id, sujet, description, contexte, statut, created_at, auteur, members!auteur(prenom, nom)")
+      .then(verifier)
+      .then(function (lignes) {
+        return lignes.map(function (l) {
+          var m = Array.isArray(l.members) ? l.members[0] : l.members;
+          l.prenom = m ? m.prenom : "";
+          l.nom = m ? m.nom : "";
+          delete l.members;
+          return l;
+        });
+      });
+  }
+
+  function listerMessagesTicket(ticketId) {
+    return client
+      .from("messages_support")
+      .select("id, expediteur, du_support, contenu, created_at")
+      .eq("ticket_id", ticketId)
+      .then(verifier);
+  }
+
+  function envoyerMessageTicket(ticketId, contenu) {
+    return client
+      .rpc("envoyer_message_support", { p_ticket: ticketId, p_contenu: contenu })
+      .then(verifier);
+  }
+
+  function changerStatutTicket(ticketId, statut) {
+    return client
+      .rpc("changer_statut_ticket", { p_ticket: ticketId, p_statut: statut })
+      .then(verifier);
+  }
+
   /* ---------- Contacts de l'Église ---------- */
 
   function listerParametres() {
@@ -638,7 +690,7 @@
   }
 
   window.SionApi = {
-    version: "13",
+    version: "14",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
@@ -665,6 +717,12 @@
     definirAutorisation: definirAutorisation,
     creerCompte: creerCompte,
     changerMdpInitial: changerMdpInitial,
+    creerTicket: creerTicket,
+    listerMesTickets: listerMesTickets,
+    listerTicketsRecus: listerTicketsRecus,
+    listerMessagesTicket: listerMessagesTicket,
+    envoyerMessageTicket: envoyerMessageTicket,
+    changerStatutTicket: changerStatutTicket,
     listerParametres: listerParametres,
     modifierParametres: modifierParametres,
     ajouterReseau: ajouterReseau,

@@ -2,9 +2,9 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "fiche", "membres", "responsables", "plus", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
-  var VUES_CONNECTEES = ["fiche", "membres", "responsables", "plus", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
-  var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES_CONNECTEES = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
   var FONCTIONS = [
@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "13";
+  var VERSION = "14";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -31,6 +31,21 @@
   var modeEvenement = { type: "creation" };
   var parametres = { ligne: null, reseaux: [] };
   var vueActuelle = "";
+  var STATUTS_TICKET = { nouveau: "Nouveau", en_cours: "En cours", resolu: "Résolu" };
+  var NOMS_VUES = {
+    fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
+    responsables: "Responsables", plus: "Plus", evenements: "Événements", evenement: "Détail d'un événement",
+    "evenement-form": "Formulaire d'un événement", priere: "Mes sujets de prière", "priere-recues": "Sujets de prière reçus",
+    "priere-detail": "Détail d'un sujet de prière", parametres: "Paramètres", contacts: "Contacts et réseaux sociaux",
+    "contacts-form": "Modification des contacts", photo: "Cadrage de la photo", aide: "Aide et support", faq: "Questions fréquentes",
+    guide: "Guide d'utilisation", tickets: "Mes signalements", "tickets-recus": "Signalements reçus", ticket: "Détail d'un signalement",
+    signaler: "Signaler un problème", confidentialite: "Politique de confidentialité"
+  };
+  var tickets = { mes: [], recus: [] };
+  var ticketCourant = null;
+  var origineTicket = "mes";
+  var contexteSignalement = "";
+  var origineSignalement = "aide";
   var oubliEmail = "";
   var origineConfidentialite = "connexion";
   var minuteurRenvoi = null;
@@ -92,7 +107,9 @@
       actif = "onglet-fiche";
     } else if (nom === "evenements" || nom === "evenement") {
       actif = "onglet-evenements";
-    } else if (nom === "plus" || nom === "parametres" || nom === "contacts" || nom === "responsables" ||
+    } else if (nom === "plus" || nom === "aide" || nom === "faq" || nom === "guide" || nom === "signaler" ||
+               nom === "tickets" || nom === "tickets-recus" || nom === "ticket" ||
+               nom === "parametres" || nom === "contacts" || nom === "responsables" ||
                nom === "priere" || nom === "priere-recues" ||
                nom === "priere-detail" || (nom === "detail" && detailOrigine === "responsables")) {
       actif = "onglet-plus";
@@ -336,6 +353,8 @@
       prieres = { mes: [], recues: [] };
       sujetCourant = null;
       parametres = { ligne: null, reseaux: [] };
+      tickets = { mes: [], recus: [] };
+      ticketCourant = null;
       arreterMinuteur();
       $("champ-mdp").value = "";
       afficherMessage($("msg-connexion"), "");
@@ -1603,6 +1622,251 @@
           bouton.disabled = false;
           bouton.textContent = "Enregistrer la fiche";
         });
+    });
+  }
+
+  /* ---------- Aide et support ---------- */
+
+  function peutSupport() {
+    return estPasteur() || etat.permissions.indexOf("gerer_support") !== -1;
+  }
+
+  function ouvrirAide() {
+    $("li-tickets-recus").hidden = !peutSupport();
+    montrer("aide");
+  }
+
+  function ouvrirSignalement(origine) {
+    origineSignalement = origine || "aide";
+    $("signaler-sujet").value = "";
+    $("signaler-description").value = "";
+    majCompteur($("signaler-description"), $("signaler-compteur"), 2000);
+    afficherMessage($("msg-signaler"), "");
+    $("signaler-contexte").textContent = contexteSignalement
+      ? "Page concernée : " + contexteSignalement + " (enregistrée automatiquement)."
+      : "";
+    montrer("signaler");
+  }
+
+  function dessinerListeTickets(zone, lignes, avecAuteur) {
+    zone.textContent = "";
+    lignes.sort(plusRecentD).forEach(function (tk) {
+      var li = creer("li");
+      var bouton = creer("button", "item-membre");
+      bouton.type = "button";
+      var bloc = creer("span", "item-texte");
+      var titre = creer("strong", null, extrait(tk.sujet, 60));
+      titre.appendChild(creer("span", "badge", STATUTS_TICKET[tk.statut] || tk.statut));
+      bloc.appendChild(titre);
+      var sous = (avecAuteur ? (nomComplet(tk) || "Membre") + " · " : "") + dateHeure(tk.created_at);
+      bloc.appendChild(creer("span", "item-sous", sous));
+      bouton.appendChild(bloc);
+      bouton.addEventListener("click", function () { ouvrirTicket(tk, avecAuteur ? "recus" : "mes"); });
+      li.appendChild(bouton);
+      zone.appendChild(li);
+    });
+  }
+
+  function ouvrirMesTickets() {
+    afficherMessage($("msg-tickets"), "");
+    montrer("tickets");
+    return SionApi.listerMesTickets(etat.membre.id)
+      .then(function (lignes) {
+        tickets.mes = lignes;
+        dessinerListeTickets($("liste-mes-tickets"), tickets.mes.slice(), false);
+        $("tickets-vide").hidden = tickets.mes.length > 0;
+      })
+      .catch(function (err) { afficherMessage($("msg-tickets"), SionApi.messageErreur(err)); });
+  }
+
+  function dessinerTicketsRecus() {
+    var filtre = $("filtre-ticket").value;
+    var lignes = tickets.recus.filter(function (tk) { return filtre === "tous" || tk.statut === filtre; });
+    $("compteur-ticket").textContent = lignes.length + (lignes.length > 1 ? " signalements" : " signalement");
+    dessinerListeTickets($("liste-tickets-recus"), lignes.slice(), true);
+    $("tickets-recus-vide").hidden = lignes.length > 0;
+  }
+
+  function ouvrirTicketsRecus() {
+    afficherMessage($("msg-tickets-recus"), "");
+    montrer("tickets-recus");
+    return SionApi.listerTicketsRecus()
+      .then(function (lignes) {
+        tickets.recus = lignes;
+        dessinerTicketsRecus();
+      })
+      .catch(function (err) { afficherMessage($("msg-tickets-recus"), SionApi.messageErreur(err)); });
+  }
+
+  function chargerMessagesTicket() {
+    var tk = ticketCourant;
+    if (!tk) { return Promise.resolve(); }
+    return SionApi.listerMessagesTicket(tk.id)
+      .then(function (lignes) {
+        if (ticketCourant !== tk) { return; }
+        var estAuteur = tk.auteur === etat.membre.id;
+        var zone = $("tk-messages");
+        zone.textContent = "";
+
+        lignes.sort(function (a, b) { return a.created_at < b.created_at ? -1 : 1; }).forEach(function (m) {
+          var moi = m.expediteur === etat.membre.id;
+          var qui = m.du_support ? "Support" : (nomComplet(tk) || "Le membre");
+          if (moi) { qui = "Vous"; }
+          if (!moi && !m.du_support && estAuteur) { qui = "Vous"; }
+          var bloc = creer("div", "message-priere" + (moi ? " moi" : ""));
+          bloc.appendChild(creer("p", "qui", qui + " · " + dateHeure(m.created_at)));
+          bloc.appendChild(creer("p", "texte-long", m.contenu));
+          zone.appendChild(bloc);
+        });
+
+        var support = peutSupport();
+        var reponseSupport = lignes.some(function (m) { return m.du_support; });
+        var peutEcrire = support || reponseSupport;
+        $("tk-aucun-message").hidden = lignes.length > 0;
+        $("tk-attente-support").hidden = peutEcrire;
+        $("form-tk-message").hidden = !peutEcrire;
+      })
+      .catch(function (err) { afficherMessage($("msg-ticket"), SionApi.messageErreur(err)); });
+  }
+
+  function ouvrirTicket(tk, origine) {
+    origineTicket = origine;
+    ticketCourant = tk;
+    var auteur = tk.auteur === etat.membre.id;
+
+    $("tk-sujet").textContent = tk.sujet;
+    $("tk-auteur").hidden = auteur;
+    $("tk-auteur").textContent = auteur ? "" : "Signalement de " + (nomComplet(tk) || "un membre");
+    $("tk-date").textContent = "Envoyé le " + dateHeure(tk.created_at);
+    $("tk-contexte").hidden = !tk.contexte;
+    $("tk-contexte").textContent = tk.contexte ? "Page concernée : " + tk.contexte : "";
+    $("tk-statut").textContent = STATUTS_TICKET[tk.statut] || tk.statut;
+    $("tk-description").textContent = tk.description;
+    $("tk-statuts").hidden = !peutSupport();
+    $("tk-select-statut").value = tk.statut;
+    $("tk-message").value = "";
+    $("tk-messages").textContent = "";
+    $("tk-aucun-message").hidden = true;
+    $("tk-attente-support").hidden = true;
+    $("form-tk-message").hidden = true;
+    afficherMessage($("msg-ticket"), "");
+    afficherMessage($("msg-tk-message"), "");
+    montrer("ticket");
+    chargerMessagesTicket();
+  }
+
+  function initAide() {
+    $("menu-aide").addEventListener("click", ouvrirAide);
+    $("menu-faq").addEventListener("click", function () { montrer("faq"); });
+    $("menu-guide").addEventListener("click", function () { montrer("guide"); });
+    $("btn-faq-retour").addEventListener("click", ouvrirAide);
+    $("btn-guide-retour").addEventListener("click", ouvrirAide);
+    $("menu-aide-contacts").addEventListener("click", ouvrirContacts);
+    $("menu-signaler").addEventListener("click", function () {
+      contexteSignalement = "";
+      ouvrirSignalement("aide");
+    });
+    $("menu-mes-tickets").addEventListener("click", ouvrirMesTickets);
+    $("menu-tickets-recus").addEventListener("click", ouvrirTicketsRecus);
+    $("btn-tickets-retour").addEventListener("click", ouvrirAide);
+    $("btn-tickets-recus-retour").addEventListener("click", ouvrirAide);
+    $("filtre-ticket").addEventListener("change", dessinerTicketsRecus);
+    $("btn-ticket-retour").addEventListener("click", function () {
+      return origineTicket === "recus" ? ouvrirTicketsRecus() : ouvrirMesTickets();
+    });
+
+    // « Signaler » : accessible depuis toutes les pages, la page concernée est enregistrée
+    $("btn-signaler").addEventListener("click", function () {
+      var vue = vueActuelle;
+      contexteSignalement = NOMS_VUES[vue] || "";
+      ouvrirSignalement(vue);
+    });
+    $("btn-signaler-retour").addEventListener("click", function () {
+      if (origineSignalement === "aide") {
+        ouvrirAide();
+      } else {
+        montrer(origineSignalement);
+      }
+    });
+
+    $("signaler-description").addEventListener("input", function () {
+      majCompteur(this, $("signaler-compteur"), 2000);
+    });
+
+    $("form-signaler").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var zone = $("msg-signaler");
+      var bouton = $("btn-signaler-envoyer");
+      var sujet = $("signaler-sujet").value.trim();
+      var description = $("signaler-description").value.trim();
+
+      if (sujet.length < 3) {
+        afficherMessage(zone, "Le sujet doit comporter au moins 3 caractères.");
+        return;
+      }
+      if (description.length < 5) {
+        afficherMessage(zone, "Décrivez le problème en quelques mots (5 caractères minimum).");
+        return;
+      }
+
+      afficherMessage(zone, "");
+      bouton.disabled = true;
+      bouton.textContent = "Envoi…";
+
+      SionApi.creerTicket(sujet, description, contexteSignalement)
+        .then(function () { return ouvrirMesTickets(); })
+        .then(function () {
+          afficherMessage($("msg-tickets"), "Votre signalement a été envoyé. Le support vous répondra ici.", "ok");
+        })
+        .catch(function (err) { afficherMessage(zone, SionApi.messageErreur(err)); })
+        .then(function () {
+          bouton.disabled = false;
+          bouton.textContent = "Envoyer le signalement";
+        });
+    });
+
+    $("btn-tk-statut").addEventListener("click", function () {
+      var tk = ticketCourant;
+      var bouton = this;
+      if (!tk) { return; }
+      var statut = $("tk-select-statut").value;
+      bouton.disabled = true;
+      SionApi.changerStatutTicket(tk.id, statut)
+        .then(function () {
+          tk.statut = statut;
+          $("tk-statut").textContent = STATUTS_TICKET[statut];
+          afficherMessage($("msg-ticket"), "Le statut est mis à jour : " + STATUTS_TICKET[statut] + ".", "ok");
+        })
+        .catch(function (err) { afficherMessage($("msg-ticket"), SionApi.messageErreur(err)); })
+        .then(function () { bouton.disabled = false; });
+    });
+
+    $("form-tk-message").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var tk = ticketCourant;
+      var zone = $("msg-tk-message");
+      var bouton = $("btn-tk-envoyer");
+      var contenu = $("tk-message").value.trim();
+      if (!tk) { return; }
+
+      if (!contenu) {
+        afficherMessage(zone, "Écrivez votre message.");
+        return;
+      }
+
+      afficherMessage(zone, "");
+      bouton.disabled = true;
+      SionApi.envoyerMessageTicket(tk.id, contenu)
+        .then(function () {
+          $("tk-message").value = "";
+          // une réponse du support fait passer un signalement « nouveau » en « en cours »
+          if (peutSupport() && tk.statut === "nouveau") { tk.statut = "en_cours"; }
+          $("tk-statut").textContent = STATUTS_TICKET[tk.statut] || tk.statut;
+          $("tk-select-statut").value = tk.statut;
+          return chargerMessagesTicket();
+        })
+        .catch(function (err) { afficherMessage(zone, SionApi.messageErreur(err)); })
+        .then(function () { bouton.disabled = false; });
     });
   }
 
@@ -2889,6 +3153,7 @@
     initEvenements();
     initPriere();
     initContacts();
+    initAide();
     initOubli();
     initConfidentialite();
 
