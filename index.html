@@ -15,6 +15,7 @@
 <!-- Barre du haut (quand on est connecté) -->
 <header id="barre" class="barre" hidden>
   <img class="logo-barre" src="icons/logo.webp" alt="SION" width="420" height="293">
+  <button id="btn-signaler" class="bouton-texte barre-lien" type="button" aria-label="Signaler un problème">Signaler</button>
   <button id="btn-deconnexion" class="bouton-texte" type="button">Déconnexion</button>
 </header>
 
@@ -51,7 +52,7 @@
       <button id="btn-oubli" class="bouton-texte" type="button">Mot de passe oublié ?</button><br>
       <button id="lien-conf-connexion" class="bouton-texte" type="button">Politique de confidentialité</button>
     </p>
-    <p class="version">Version 13 · scripts non à jour</p>
+    <p class="version">Version 14 · scripts non à jour</p>
   </main>
 </div>
 
@@ -276,7 +277,7 @@
       <label class="ligne-case"><input id="v-baptemes" type="checkbox"> Afficher mes baptêmes</label>
     </section>
     <p class="liens"><button id="lien-conf-fiche" class="bouton-texte" type="button">Politique de confidentialité</button></p>
-    <p class="version">Version 13 · scripts non à jour</p>
+    <p class="version">Version 14 · scripts non à jour</p>
   </main>
 </div>
 
@@ -500,6 +501,12 @@
         </button>
       </li>
       <li>
+        <button id="menu-aide" class="item-menu" type="button">
+          <strong>Aide et support</strong>
+          <span>Questions fréquentes, guide, signaler un problème</span>
+        </button>
+      </li>
+      <li>
         <button id="menu-parametres" class="item-menu" type="button">
           <strong>Paramètres</strong>
           <span>Contacts et réseaux sociaux de l'Église</span>
@@ -512,6 +519,140 @@
         </button>
       </li>
     </ul>
+  </main>
+</div>
+
+<!-- Aide et support : accueil -->
+<div id="vue-aide" class="vue" hidden>
+  <main class="contenu">
+    <h1 class="titre-page">Aide et support</h1>
+    <ul class="menu-liste">
+      <li><button id="menu-faq" class="item-menu" type="button"><strong>Questions fréquentes</strong><span>Les réponses aux questions les plus courantes</span></button></li>
+      <li><button id="menu-guide" class="item-menu" type="button"><strong>Guide d'utilisation</strong><span>Comment utiliser chaque rubrique</span></button></li>
+      <li><button id="menu-signaler" class="item-menu" type="button"><strong>Signaler un problème</strong><span>Un dysfonctionnement ? Dites-le-nous</span></button></li>
+      <li><button id="menu-mes-tickets" class="item-menu" type="button"><strong>Mes signalements</strong><span>Suivre les réponses du support</span></button></li>
+      <li id="li-tickets-recus" hidden><button id="menu-tickets-recus" class="item-menu" type="button"><strong>Signalements reçus</strong><span>Boîte de réception du support</span></button></li>
+      <li><button id="menu-aide-contacts" class="item-menu" type="button"><strong>Contacter l'Église</strong><span>E-mail, téléphone, réseaux sociaux</span></button></li>
+    </ul>
+  </main>
+</div>
+
+<!-- Aide : questions fréquentes -->
+<div id="vue-faq" class="vue" hidden>
+  <main class="contenu">
+    <button id="btn-faq-retour" class="bouton-texte" type="button">← Retour</button>
+    <h1 class="titre-page">Questions fréquentes</h1>
+    <div class="faq">
+      <details><summary>Comment me connecter pour la première fois ?</summary><p>Vous recevez un e-mail avec l'adresse de l'application, votre identifiant et un mot de passe temporaire valable 7 jours. À la première connexion, vous choisissez un mot de passe personnel : au moins 10 caractères, avec des lettres et au moins un chiffre.</p></details>
+      <details><summary>J'ai oublié mon mot de passe</summary><p>Sur l'écran de connexion, touchez « Mot de passe oublié ? » et saisissez votre adresse e-mail. Vous recevez un code à 6 chiffres, valable 10 minutes (5 essais). Saisissez-le, puis choisissez un nouveau mot de passe.</p></details>
+      <details><summary>Mon mot de passe temporaire ne fonctionne plus</summary><p>Il expire au bout de 7 jours. Utilisez « Mot de passe oublié ? » ou demandez à un responsable de l'Église de vous renvoyer un accès.</p></details>
+      <details><summary>Comment installer l'application sur mon téléphone ?</summary><p>Android (Chrome) : ouvrez l'adresse de l'application, touchez le menu ⋮ puis « Ajouter à l'écran d'accueil » ou « Installer l'application ». iPhone (Safari) : touchez le bouton Partager puis « Sur l'écran d'accueil ».</p></details>
+      <details><summary>Comment modifier mes informations ou ma photo ?</summary><p>Ouvrez « Ma fiche », puis « Modifier ma fiche ». Pour la photo, touchez « Changer ma photo » : choisissez une image JPG, PNG ou WebP de 10 Mo maximum et cadrez-la avec le doigt.</p></details>
+      <details><summary>Comment changer mon numéro de téléphone ?</summary><p>Dans « Ma fiche », « Modifier ma fiche », champ « Téléphone ». Le changement est immédiat, sans validation.</p></details>
+      <details><summary>Qui peut voir mes informations ?</summary><p>Votre nom, prénom, lieu d'habitation, situation matrimoniale, départements et photo sont visibles par les membres actifs. Votre téléphone, votre e-mail et vos baptêmes ne le sont que si vous le choisissez, dans « Ma fiche », rubrique Confidentialité.</p></details>
+      <details><summary>Comment envoyer un sujet de prière ?</summary><p>Dans « Ma fiche », touchez « Sujet de prière » (ou « Plus », « Mes sujets de prière »). Écrivez jusqu'à 500 caractères. Votre sujet n'est visible que par vous, le Pasteur et l'équipe d'Intercession autorisée. Vous pouvez le modifier ou le supprimer à tout moment.</p></details>
+      <details><summary>Comment contacter l'Église ?</summary><p>Dans « Plus », « Paramètres », « Contacts et réseaux sociaux », ou dans « Aide et support », « Contacter l'Église ».</p></details>
+      <details><summary>Je rencontre un problème dans l'application</summary><p>Touchez « Signaler » en haut de l'écran et décrivez le problème. Le support vous répond dans « Mes signalements ». Vous pourrez y écrire à votre tour après sa première réponse.</p></details>
+    </div>
+  </main>
+</div>
+
+<!-- Aide : guide d'utilisation -->
+<div id="vue-guide" class="vue" hidden>
+  <main class="contenu">
+    <button id="btn-guide-retour" class="bouton-texte" type="button">← Retour</button>
+    <h1 class="titre-page">Guide d'utilisation</h1>
+    <section class="carte"><h2>Ma fiche</h2><p>Consultez et modifiez vos informations, changez votre photo, choisissez ce que les autres membres peuvent voir, et envoyez un sujet de prière.</p></section>
+    <section class="carte"><h2>Membres</h2><p>Retrouvez les membres avec la recherche (les majuscules et les accents sont ignorés). Touchez un nom pour voir sa fiche. Les responsables autorisés peuvent ajouter et modifier des fiches.</p></section>
+    <section class="carte"><h2>Événements</h2><p>Consultez les événements à venir et passés : date, heure, lieu et informations. Seuls le Pasteur et les personnes autorisées peuvent les créer ou les modifier.</p></section>
+    <section class="carte"><h2>Plus</h2><p>Vous y trouvez les responsables des départements, vos sujets de prière, les paramètres (contacts et réseaux sociaux de l'Église), l'aide et la politique de confidentialité.</p></section>
+    <section class="carte"><h2>Besoin d'aide ?</h2><p>Touchez « Signaler » en haut de l'écran pour décrire un problème. Le support vous répondra dans « Aide et support », « Mes signalements ».</p></section>
+  </main>
+</div>
+
+<!-- Aide : signaler un problème -->
+<div id="vue-signaler" class="vue" hidden>
+  <main class="contenu">
+    <button id="btn-signaler-retour" class="bouton-texte" type="button">← Retour</button>
+    <form id="form-signaler" class="carte" novalidate>
+      <h2>Signaler un problème</h2>
+      <p id="signaler-contexte" class="aide"></p>
+      <label for="signaler-sujet">Sujet</label>
+      <input id="signaler-sujet" type="text" maxlength="120" autocomplete="off">
+      <label for="signaler-description">Décrivez le problème</label>
+      <textarea id="signaler-description" rows="5" maxlength="2000"></textarea>
+      <p id="signaler-compteur" class="aide">2000 caractères restants</p>
+      <p class="aide">N'écrivez jamais votre mot de passe ni un code reçu par e-mail.</p>
+      <p id="msg-signaler" class="message" role="alert" hidden></p>
+      <button id="btn-signaler-envoyer" class="bouton" type="submit">Envoyer le signalement</button>
+    </form>
+  </main>
+</div>
+
+<!-- Aide : mes signalements -->
+<div id="vue-tickets" class="vue" hidden>
+  <main class="contenu">
+    <button id="btn-tickets-retour" class="bouton-texte" type="button">← Retour</button>
+    <h1 class="titre-page">Mes signalements</h1>
+    <p id="msg-tickets" class="message" role="status" hidden></p>
+    <ul id="liste-mes-tickets" class="liste"></ul>
+    <p id="tickets-vide" class="aide" hidden>Vous n'avez pas encore envoyé de signalement.</p>
+  </main>
+</div>
+
+<!-- Aide : signalements reçus (support) -->
+<div id="vue-tickets-recus" class="vue" hidden>
+  <main class="contenu">
+    <button id="btn-tickets-recus-retour" class="bouton-texte" type="button">← Retour</button>
+    <h1 class="titre-page">Signalements reçus</h1>
+    <label for="filtre-ticket">Afficher</label>
+    <select id="filtre-ticket">
+      <option value="tous">Tous</option>
+      <option value="nouveau">Nouveaux</option>
+      <option value="en_cours">En cours</option>
+      <option value="resolu">Résolus</option>
+    </select>
+    <p id="msg-tickets-recus" class="message" role="status" hidden></p>
+    <p id="compteur-ticket" class="aide"></p>
+    <ul id="liste-tickets-recus" class="liste"></ul>
+    <p id="tickets-recus-vide" class="aide" hidden>Aucun signalement pour le moment.</p>
+  </main>
+</div>
+
+<!-- Aide : détail d'un signalement -->
+<div id="vue-ticket" class="vue" hidden>
+  <main class="contenu">
+    <button id="btn-ticket-retour" class="bouton-texte" type="button">← Retour</button>
+    <p id="msg-ticket" class="message" role="status" hidden></p>
+    <article class="carte">
+      <h1 id="tk-sujet"></h1>
+      <p id="tk-auteur" class="fonctions" hidden></p>
+      <p id="tk-date" class="aide"></p>
+      <p id="tk-contexte" class="aide" hidden></p>
+      <p><span id="tk-statut" class="badge"></span></p>
+      <p id="tk-description" class="texte-long"></p>
+      <div id="tk-statuts" hidden>
+        <label for="tk-select-statut">Statut</label>
+        <select id="tk-select-statut">
+          <option value="nouveau">Nouveau</option>
+          <option value="en_cours">En cours</option>
+          <option value="resolu">Résolu</option>
+        </select>
+        <button id="btn-tk-statut" class="bouton" type="button">Mettre à jour le statut</button>
+      </div>
+    </article>
+    <section class="carte">
+      <h2>Messages</h2>
+      <div id="tk-messages"></div>
+      <p id="tk-aucun-message" class="aide">Aucun message pour le moment.</p>
+      <p id="tk-attente-support" class="aide" hidden>Le support va vous répondre ici. Vous pourrez écrire à votre tour après sa première réponse.</p>
+      <form id="form-tk-message" novalidate>
+        <label for="tk-message">Votre message</label>
+        <textarea id="tk-message" rows="3" maxlength="1000"></textarea>
+        <p id="msg-tk-message" class="message" role="alert" hidden></p>
+        <button id="btn-tk-envoyer" class="bouton" type="submit">Envoyer le message</button>
+      </form>
+    </section>
   </main>
 </div>
 
@@ -533,7 +674,7 @@
         </button>
       </li>
     </ul>
-    <p class="version">Version 13 · scripts non à jour</p>
+    <p class="version">Version 14 · scripts non à jour</p>
   </main>
 </div>
 
@@ -783,10 +924,10 @@
   <button id="onglet-plus" class="onglet" type="button">Plus</button>
 </nav>
 
-<script src="js/config.js?v=13"></script>
-<script src="js/supabase.js?v=13"></script>
-<script src="js/api.js?v=13"></script>
-<script src="js/photo.js?v=13"></script>
-<script src="js/app.js?v=13"></script>
+<script src="js/config.js?v=14"></script>
+<script src="js/supabase.js?v=14"></script>
+<script src="js/api.js?v=14"></script>
+<script src="js/photo.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
 </body>
 </html>
