@@ -580,3 +580,16 @@ body.avec-soutien { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px
   text-align: center;
   text-decoration: none;
 }
+
+/* Aide et support */
+.barre-lien { margin-left: auto; font-size: 0.9rem; }
+
+.faq details {
+  margin-bottom: 8px;
+  border: 1px solid var(--dore);
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+
+.faq summary { min-height: 48px; padding: 12px; font-weight: 600; cursor: pointer; }
+.faq details p { margin: 0; padding: 0 12px 12px; }
