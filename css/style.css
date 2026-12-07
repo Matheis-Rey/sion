@@ -534,29 +534,43 @@ input[type="time"] {
 .message-priere .qui { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--dore-fonce); }
 .message-priere .texte-long { margin: 4px 0 0; }
 
-/* Soutenir l'application */
+/* Soutenir l'application : petit cœur « Don » */
 .bouton-soutien {
   position: fixed;
   right: 12px;
   bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   z-index: 9;
-  padding: 10px 16px;
-  border: 2px solid var(--dore);
-  border-radius: 999px;
-  background: var(--vert);
+  display: block;
+  width: 58px;
+  height: 54px;
   color: var(--creme);
-  font-weight: 600;
   text-decoration: none;
   animation: soutien-pulse 5s ease-in-out infinite;
 }
 
 .bouton-soutien[hidden] { display: none; }
 
-body.avec-soutien { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+.bouton-soutien .coeur { display: block; width: 100%; height: 100%; }
+
+.bouton-soutien .don {
+  position: absolute;
+  top: 40%;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.bouton-soutien:focus-visible { outline: 3px solid var(--dore); outline-offset: 3px; border-radius: 12px; }
+
+body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
 
 @keyframes soutien-pulse {
   0%, 88%, 100% { transform: scale(1); }
-  94% { transform: scale(1.07); }
+  94% { transform: scale(1.1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
