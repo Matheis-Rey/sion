@@ -52,7 +52,7 @@
       <button id="btn-oubli" class="bouton-texte" type="button">Mot de passe oublié ?</button><br>
       <button id="lien-conf-connexion" class="bouton-texte" type="button">Politique de confidentialité</button>
     </p>
-    <p class="version">Version 14 · scripts non à jour</p>
+    <p class="version">Version 15 · scripts non à jour</p>
   </main>
 </div>
 
@@ -277,7 +277,7 @@
       <label class="ligne-case"><input id="v-baptemes" type="checkbox"> Afficher mes baptêmes</label>
     </section>
     <p class="liens"><button id="lien-conf-fiche" class="bouton-texte" type="button">Politique de confidentialité</button></p>
-    <p class="version">Version 14 · scripts non à jour</p>
+    <p class="version">Version 15 · scripts non à jour</p>
   </main>
 </div>
 
@@ -512,12 +512,6 @@
           <span>Contacts et réseaux sociaux de l'Église</span>
         </button>
       </li>
-      <li>
-        <button id="menu-confidentialite" class="item-menu" type="button">
-          <strong>Politique de confidentialité</strong>
-          <span>Comment vos informations sont utilisées et protégées</span>
-        </button>
-      </li>
     </ul>
   </main>
 </div>
@@ -674,7 +668,7 @@
         </button>
       </li>
     </ul>
-    <p class="version">Version 14 · scripts non à jour</p>
+    <p class="version">Version 15 · scripts non à jour</p>
   </main>
 </div>
 
@@ -693,6 +687,7 @@
 <!-- Contacts : modification -->
 <div id="vue-contacts-form" class="vue" hidden>
   <main class="contenu">
+    <button id="btn-ct-retour" class="bouton-texte" type="button">← Retour</button>
     <form id="form-contacts" class="carte" novalidate>
       <h2>Coordonnées</h2>
 
@@ -894,8 +889,8 @@
       <label for="evt-description">Description (facultatif)</label>
       <textarea id="evt-description" rows="4" maxlength="2000"></textarea>
 
-      <label for="evt-infos">Informations complémentaires (facultatif)</label>
-      <textarea id="evt-infos" rows="3" maxlength="1000"></textarea>
+      <label for="evt-infos-saisie">Informations complémentaires (facultatif)</label>
+      <textarea id="evt-infos-saisie" rows="3" maxlength="1000"></textarea>
 
       <p id="msg-evt-form" class="message" role="alert" hidden></p>
       <button id="btn-evt-enregistrer" class="bouton" type="submit">Enregistrer</button>
@@ -914,7 +909,10 @@
 </div>
 
 <!-- Soutenir l'application -->
-<a id="btn-soutien" class="bouton-soutien" target="_blank" rel="noopener noreferrer" hidden>Soutenir l'application</a>
+<a id="btn-soutien" class="bouton-soutien" target="_blank" rel="noopener noreferrer" aria-label="Soutenir l'application : faire un don" hidden>
+  <svg class="coeur" viewBox="0 0 34 31" aria-hidden="true" focusable="false"><path d="M24.5 1.5c-3.6 0-6.5 2.6-7.5 5.4C16 4.100 13.100 1.500 9.500 1.500 5 1.500 1.500 5.100 1.500 9.600c0 9.800 9.900 12.300 15.500 19.500 5.600-7.200 15.500-9.700 15.500-19.500 0-4.500-3.500-8.100-8-8.100z" fill="#0F552B" stroke="#BB9129" stroke-width="2.200"/></svg>
+  <span class="don">Don</span>
+</a>
 
 <!-- Navigation du bas -->
 <nav id="onglets" class="onglets" aria-label="Navigation principale" hidden>
@@ -924,10 +922,10 @@
   <button id="onglet-plus" class="onglet" type="button">Plus</button>
 </nav>
 
-<script src="js/config.js?v=14"></script>
-<script src="js/supabase.js?v=14"></script>
-<script src="js/api.js?v=14"></script>
-<script src="js/photo.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/config.js?v=15"></script>
+<script src="js/supabase.js?v=15"></script>
+<script src="js/api.js?v=15"></script>
+<script src="js/photo.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>
