@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "14";
+  var VERSION = "15";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -2116,6 +2116,7 @@
     $("btn-contacts-retour").addEventListener("click", function () { montrer("parametres"); });
     $("btn-contacts-modifier").addEventListener("click", ouvrirFormulaireContacts);
     $("btn-ct-annuler").addEventListener("click", function () { ouvrirContacts(); });
+    $("btn-ct-retour").addEventListener("click", function () { ouvrirContacts(); });
 
     ["ct-secretariat", "ct-whatsapp"].forEach(function (id) {
       $(id).addEventListener("input", function () {
@@ -2693,7 +2694,7 @@
     $("evt-heure").value = e && e.heure_debut ? e.heure_debut.slice(0, 5) : "";
     $("evt-lieu").value = e && e.lieu ? e.lieu : "";
     $("evt-description").value = e && e.description ? e.description : "";
-    $("evt-infos").value = e && e.infos ? e.infos : "";
+    $("evt-infos-saisie").value = e && e.infos ? e.infos : "";
     afficherMessage($("msg-evt-form"), "");
     montrer("evenement-form");
   }
@@ -2758,7 +2759,7 @@
         heure_debut: $("evt-heure").value || null,
         lieu: $("evt-lieu").value.trim() || null,
         description: $("evt-description").value.trim() || null,
-        infos: $("evt-infos").value.trim() || null
+        infos: $("evt-infos-saisie").value.trim() || null
       };
 
       var creation = modeEvenement.type === "creation";
@@ -3181,9 +3182,7 @@
       detailOrigine = "responsables";
       ouvrirResponsables();
     });
-    $("menu-confidentialite").addEventListener("click", function () {
-      ouvrirConfidentialite("plus");
-    });
+
 
     SionApi.surChangementSession(function (evenement) {
       if (evenement === "SIGNED_OUT") {
