@@ -740,7 +740,28 @@
     var gerer = peutGerer();
     $("d-actions").hidden = !gerer;
     emailDetail = "";
-    afficherAcces(m);
+    $("carte-acces").hidden = !(gerer && m.statut === "membre");
+
+    if (gerer && m.statut === "membre") {
+      $("acces-etat").textContent = "Chargement du statut d'accès…";
+
+      SionApi.chargerStatutAcces(m.id)
+        .then(function (r) {
+          if (detailCourant !== m) { return; }
+
+          m.compte_actif = r.compte_actif;
+          m.mdp_temporaire = r.mdp_temporaire;
+          m.acces_envoye_le = r.acces_envoye_le;
+
+          afficherAcces(m);
+        })
+        .catch(function (err) {
+          if (detailCourant !== m) { return; }
+
+          $("acces-etat").textContent = "Impossible de charger le statut d'accès.";
+          afficherMessage($("msg-detail"), SionApi.messageErreur(err));
+        });
+    }
     afficherConversion(m);
     afficherStatut(m);
     $("form-nommer").hidden = true;
