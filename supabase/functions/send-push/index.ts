@@ -93,7 +93,7 @@ Deno.serve(async (request) => {
         },
         body: JSON.stringify({
           message: {
-            token: device.installation_id,
+            fid: device.installation_id,
             notification: { title, body },
             webpush: {
               notification: { icon: "/icons/icon-192.png" },
