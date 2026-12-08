@@ -52,7 +52,7 @@
       <button id="btn-oubli" class="bouton-texte" type="button">Mot de passe oublié ?</button><br>
       <button id="lien-conf-connexion" class="bouton-texte" type="button">Politique de confidentialité</button>
     </p>
-    <p class="version">Version 15 · scripts non à jour</p>
+    <p class="version">Version 19 · notifications FCM</p>
   </main>
 </div>
 
@@ -277,7 +277,7 @@
       <label class="ligne-case"><input id="v-baptemes" type="checkbox"> Afficher mes baptêmes</label>
     </section>
     <p class="liens"><button id="lien-conf-fiche" class="bouton-texte" type="button">Politique de confidentialité</button></p>
-    <p class="version">Version 15 · scripts non à jour</p>
+    <p class="version">Version 19 · notifications FCM</p>
   </main>
 </div>
 
@@ -654,6 +654,14 @@
 <div id="vue-parametres" class="vue" hidden>
   <main class="contenu">
     <h1 class="titre-page">Paramètres</h1>
+    <section class="carte" aria-labelledby="titre-notifications">
+      <h2 id="titre-notifications">Notifications</h2>
+      <p id="push-description">Recevez les informations importantes de l'Église sur cet appareil.</p>
+      <p id="push-statut" class="message" role="status" aria-live="polite">Vérification de la compatibilité…</p>
+      <button id="btn-push-activer" class="bouton" type="button">Activer les notifications</button>
+      <button id="btn-push-desactiver" class="bouton bouton-secondaire" type="button" hidden>Désactiver sur cet appareil</button>
+      <p class="aide">Vous pouvez modifier cette autorisation à tout moment dans les réglages de votre navigateur.</p>
+    </section>
     <ul class="menu-liste">
       <li>
         <button id="menu-contacts" class="item-menu" type="button">
@@ -668,7 +676,7 @@
         </button>
       </li>
     </ul>
-    <p class="version">Version 15 · scripts non à jour</p>
+    <p class="version">Version 19 · notifications FCM</p>
   </main>
 </div>
 
@@ -922,10 +930,11 @@
   <button id="onglet-plus" class="onglet" type="button">Plus</button>
 </nav>
 
-<script src="js/config.js?v=15"></script>
-<script src="js/supabase.js?v=15"></script>
-<script src="js/api.js?v=15"></script>
-<script src="js/photo.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
+<script src="js/config.js?v=19"></script>
+<script src="js/firebase.js?v=19"></script>
+<script src="js/supabase.js?v=19"></script>
+<script src="js/api.js?v=19"></script>
+<script src="js/photo.js?v=19"></script>
+<script src="js/app.js?v=19"></script>
 </body>
 </html>
