@@ -109,7 +109,7 @@ function surChangementSession(rappel) {
 function chargerMaFiche(userId) {
   return client
     .from("members")
-    .select("")
+    .select("id, user_id, nom, prenom, situation_matrimoniale, commune, quartier, photo_path, statut, compte_actif, created_by, created_at, updated_at")
     .eq("user_id", userId)
     .maybeSingle()
     .then(verifier)
@@ -125,7 +125,7 @@ function chargerMaFiche(userId) {
       }
 
       return Promise.all([
-        client.from("member_private").select("").eq("member_id", membre.id).maybeSingle(),
+        client.from("member_private").select("*").eq("member_id", membre.id).maybeSingle(),
         client.from("member_functions").select("fonction").eq("member_id", membre.id),
         client.from("member_departments").select("principal, departments(nom)").eq("member_id", membre.id),
         client.from("member_permissions").select("permission").eq("member_id", membre.id)
@@ -720,7 +720,7 @@ function definirDepartements(membreId, principal, secondaires) {
 }
 
 window.SionApi = {
-  version: "16",
+  version: "17",
   connecter: connecter,
   deconnecter: deconnecter,
   utilisateur: utilisateur,
