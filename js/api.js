@@ -1,750 +1,780 @@
+
 (function () {
-  "use strict";
+"use strict";
 
-  var cfg = window.SION_CONFIG;
+var cfg = window.SION_CONFIG;
 
-  // Noms EXACTS des fonctions déployées dans Supabase (Edge Functions).
-  // Attention : la fonction du mot de passe est déployée avec un tiret final.
-  var FONCTION_CREER_COMPTE = "creer-compte";
-  var FONCTION_CHANGER_MDP = "changer-mdp-initial-";
-  var FONCTION_REINITIALISER_MDP = "reinitialiser-mdp";
-  var FONCTION_SUPPRIMER_MEMBRE = "supprimer-membre";
+// Noms EXACTS des fonctions déployées dans Supabase.
+var FONCTION_CREER_COMPTE = "creer-compte";
+var FONCTION_CHANGER_MDP = "changer-mdp-initial-";
+var FONCTION_REINITIALISER_MDP = "reinitialiser-mdp";
+var FONCTION_SUPPRIMER_MEMBRE = "supprimer-membre";
 
-  var client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY, {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: false
-    }
+var client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false
+  }
+});
+
+function verifier(reponse) {
+  if (reponse.error) {
+    throw reponse.error;
+  }
+  return reponse.data;
+}
+
+function depNom(lien) {
+  var dep = Array.isArray(lien.departments) ? lien.departments[0] : lien.departments;
+  return dep ? dep.nom : "";
+}
+
+function messageErreur(err) {
+  var texte = ((err && err.message) || "").toLowerCase();
+  var code = err && err.code;
+
+  if (code === "FN") {
+    return err.message;
+  }
+  if (navigator.onLine && err && (
+      err.name === "FunctionsFetchError" ||
+      texte.indexOf("failed to send a request") !== -1)) {
+    return "Le service du serveur n'a pas répondu. Réessayez dans un instant ; si le problème continue, prévenez l'administrateur de l'application.";
+  }
+  if (!navigator.onLine ||
+      texte.indexOf("failed to send a request") !== -1 ||
+      texte.indexOf("failed to fetch") !== -1 ||
+      texte.indexOf("networkerror") !== -1 ||
+      texte.indexOf("load failed") !== -1) {
+    return "Pas de connexion Internet. Vérifiez votre réseau puis réessayez.";
+  }
+  if (texte.indexOf("invalid login credentials") !== -1) {
+    return "Adresse e-mail ou mot de passe incorrect.";
+  }
+  if (texte.indexOf("email not confirmed") !== -1) {
+    return "Cette adresse e-mail n'est pas encore confirmée.";
+  }
+  if (texte.indexOf("rate limit") !== -1 || texte.indexOf("too many") !== -1) {
+    return "Trop de tentatives. Patientez quelques minutes puis réessayez.";
+  }
+  if (texte.indexOf("row-level security") !== -1 || texte.indexOf("permission denied") !== -1) {
+    return "Vous n'avez pas l'autorisation d'effectuer cette action.";
+  }
+  if (code === "P0001" || code === "42501") {
+    return err.message;
+  }
+  if (code === "23505") {
+    return "Ce numéro de téléphone est déjà enregistré.";
+  }
+  if (texte.indexOf("exceeded the maximum") !== -1 || texte.indexOf("too large") !== -1) {
+    return "La photo est trop volumineuse.";
+  }
+  if (texte.indexOf("mime type") !== -1) {
+    return "Format de photo non pris en charge.";
+  }
+  if (code === "23514") {
+    return "Le numéro doit être au format +225 suivi de 10 chiffres.";
+  }
+  return "Une erreur est survenue. Veuillez réessayer.";
+}
+
+/* ---------- Session ---------- */
+
+function connecter(email, motDePasse) {
+  return client.auth
+    .signInWithPassword({ email: email, password: motDePasse })
+    .then(verifier);
+}
+
+function deconnecter() {
+  return client.auth.signOut();
+}
+
+function utilisateur() {
+  return client.auth.getSession().then(function (reponse) {
+    var session = verifier(reponse).session;
+    return session ? session.user : null;
   });
-
-  function verifier(reponse) {
-    if (reponse.error) {
-      throw reponse.error;
-    }
-    return reponse.data;
-  }
-
-  function depNom(lien) {
-    var dep = Array.isArray(lien.departments) ? lien.departments[0] : lien.departments;
-    return dep ? dep.nom : "";
-  }
-
-  function messageErreur(err) {
-    var texte = ((err && err.message) || "").toLowerCase();
-    var code = err && err.code;
-
-    if (code === "FN") {
-      return err.message;
-    }
-    if (navigator.onLine && err && (err.name === "FunctionsFetchError" ||
-        texte.indexOf("failed to send a request") !== -1)) {
-      return "Le service du serveur n'a pas répondu. Réessayez dans un instant ; si le problème continue, prévenez l'administrateur de l'application.";
-    }
-    if (!navigator.onLine || texte.indexOf("failed to send a request") !== -1 ||
-        texte.indexOf("failed to fetch") !== -1 ||
-        texte.indexOf("networkerror") !== -1 || texte.indexOf("load failed") !== -1) {
-      return "Pas de connexion Internet. Vérifiez votre réseau puis réessayez.";
-    }
-    if (texte.indexOf("invalid login credentials") !== -1) {
-      return "Adresse e-mail ou mot de passe incorrect.";
-    }
-    if (texte.indexOf("email not confirmed") !== -1) {
-      return "Cette adresse e-mail n'est pas encore confirmée.";
-    }
-    if (texte.indexOf("rate limit") !== -1 || texte.indexOf("too many") !== -1) {
-      return "Trop de tentatives. Patientez quelques minutes puis réessayez.";
-    }
-    // Refus de la base de données (règles de sécurité) : message toujours en français
-    if (texte.indexOf("row-level security") !== -1 || texte.indexOf("permission denied") !== -1) {
-      return "Vous n'avez pas l'autorisation d'effectuer cette action.";
-    }
-    // Messages écrits en français par les règles du serveur
-    if (code === "P0001" || code === "42501") {
-      return err.message;
-    }
-    if (code === "23505") {
-      return "Ce numéro de téléphone est déjà enregistré.";
-    }
-    if (texte.indexOf("exceeded the maximum") !== -1 || texte.indexOf("too large") !== -1) {
-      return "La photo est trop volumineuse.";
-    }
-    if (texte.indexOf("mime type") !== -1) {
-      return "Format de photo non pris en charge.";
-    }
-    if (code === "23514") {
-      return "Le numéro doit être au format +225 suivi de 10 chiffres.";
-    }
-    if (texte.indexOf("permission denied") !== -1 || texte.indexOf("row-level security") !== -1) {
-      return "Vous n'avez pas l'autorisation d'effectuer cette action.";
-    }
-    return "Une erreur est survenue. Veuillez réessayer.";
-  }
-
-  /* ---------- Session ---------- */
-
-  function connecter(email, motDePasse) {
-    return client.auth
-      .signInWithPassword({ email: email, password: motDePasse })
-      .then(verifier);
-  }
-
-  function deconnecter() {
-    return client.auth.signOut();
-  }
-
-  function utilisateur() {
-    return client.auth.getSession().then(function (reponse) {
-      var session = verifier(reponse).session;
-      return session ? session.user : null;
-    });
-  }
-
-  function surChangementSession(rappel) {
-    client.auth.onAuthStateChange(function (evenement) {
-      rappel(evenement);
-    });
-  }
-
-  /* ---------- Ma fiche ---------- */
-
-  function chargerMaFiche(userId) {
-    return client
-      .from("members")
-      .select("*")
-      .eq("user_id", userId)
-      .maybeSingle()
-      .then(verifier)
-      .then(function (membre) {
-        if (!membre || !membre.compte_actif || membre.statut !== "membre") {
-          return { membre: membre, prive: null, fonctions: [], departements: [], permissions: [] };
-        }
-        return Promise.all([
-          client.from("member_private").select("*").eq("member_id", membre.id).maybeSingle(),
-          client.from("member_functions").select("fonction").eq("member_id", membre.id),
-          client.from("member_departments").select("principal, departments(nom)").eq("member_id", membre.id),
-          client.from("member_permissions").select("permission").eq("member_id", membre.id)
-        ]).then(function (r) {
-          return {
-            membre: membre,
-            prive: verifier(r[0]),
-            fonctions: verifier(r[1]).map(function (l) { return l.fonction; }),
-            departements: verifier(r[2]).map(function (l) {
-              return { nom: depNom(l), principal: !!l.principal };
-            }),
-            permissions: verifier(r[3]).map(function (l) { return l.permission; })
-          };
-        });
-      });
-  }
-
-  function modifierMembre(membreId, champs) {
-    return client
-      .from("members")
-      .update(champs)
-      .eq("id", membreId)
-      .select("id")
-      .then(verifier)
-      .then(function (lignes) {
-        if (!lignes || lignes.length === 0) {
-          throw new Error("permission denied");
-        }
-      });
-  }
-
-  function modifierPrive(membreId, champs) {
-    return client
-      .from("member_private")
-      .update(champs)
-      .eq("member_id", membreId)
-      .select("member_id")
-      .then(verifier)
-      .then(function (lignes) {
-        if (!lignes || lignes.length === 0) {
-          throw new Error("permission denied");
-        }
-      });
-  }
-
-  /* ---------- Listes de référence ---------- */
-
-  function listerCommunes() {
-    return client
-      .from("communes")
-      .select("nom")
-      .eq("actif", true)
-      .then(verifier)
-      .then(function (lignes) {
-        return lignes.map(function (l) { return l.nom; });
-      });
-  }
-
-  function listerDepartements() {
-    return client
-      .from("departments")
-      .select("id, nom")
-      .then(verifier);
-  }
-
-  /* ---------- Annuaire ---------- */
-
-  function listerMembres() {
-    return Promise.all([
-      client.from("members").select("id, nom, prenom, situation_matrimoniale, commune, quartier, photo_path, statut, compte_actif, mdp_temporaire, acces_envoye_le"),
-      client.from("member_departments").select("member_id, principal, departments(nom)")
-    ]).then(function (r) {
-      var membres = verifier(r[0]);
-      var liens = verifier(r[1]);
-      var parMembre = {};
-
-      liens.forEach(function (l) {
-        if (!parMembre[l.member_id]) { parMembre[l.member_id] = []; }
-        parMembre[l.member_id].push({ nom: depNom(l), principal: !!l.principal });
-      });
-
-      return membres.map(function (m) {
-        m.departements = parMembre[m.id] || [];
-        return m;
-      });
-    });
-  }
-
-  function contactVisible(membreId) {
-    return client
-      .rpc("contact_visible", { p_member: membreId })
-      .then(verifier)
-      .then(function (lignes) {
-        return lignes && lignes.length ? lignes[0] : null;
-      });
-  }
-
-  function detailPrive(membreId) {
-    return client
-      .from("member_private")
-      .select("*")
-      .eq("member_id", membreId)
-      .maybeSingle()
-      .then(verifier);
-  }
-
-  function creerFiche(p) {
-    return client
-      .rpc("creer_fiche", {
-        p_nom: p.nom,
-        p_prenom: p.prenom,
-        p_telephone: p.telephone,
-        p_situation: p.situation,
-        p_bapteme_eau: p.baptemeEau,
-        p_bapteme_esprit: p.baptemeEsprit,
-        p_commune: p.commune,
-        p_quartier: p.quartier,
-        p_de_passage: p.dePassage,
-        p_email: p.email,
-        p_dept_principal: p.deptPrincipal,
-        p_dept_secondaires: p.deptSecondaires
-      })
-      .then(verifier);
-  }
-
-  /* ---------- Responsables, fonctions et autorisations ---------- */
-
-  function listerResponsables() {
-    return client
-      .from("department_leaders")
-      .select("member_id, department_id, statut, members!member_id(prenom, nom, photo_path)")
-      .then(verifier)
-      .then(function (lignes) {
-        return lignes.filter(function (l) { return !!l.members; }).map(function (l) {
-          var m = Array.isArray(l.members) ? l.members[0] : l.members;
-          return {
-            membreId: l.member_id,
-            deptId: l.department_id,
-            statut: l.statut,
-            prenom: m ? m.prenom : "",
-            nom: m ? m.nom : "",
-            photo_path: m ? m.photo_path : null
-          };
-        });
-      });
-  }
-
-  function listerPasteurs() {
-    return client.rpc("liste_pasteurs").then(verifier);
-  }
-
-  function nommerResponsable(membreId, departements) {
-    return client
-      .rpc("nommer_responsable", { p_member: membreId, p_departements: departements })
-      .then(verifier);
-  }
-
-  function retirerResponsable(membreId, departementId) {
-    return client
-      .rpc("retirer_responsable", { p_member: membreId, p_departement: departementId })
-      .then(verifier);
-  }
-
-  function chargerFonctions(membreId) {
-    return client
-      .from("member_functions")
-      .select("fonction")
-      .eq("member_id", membreId)
-      .then(verifier)
-      .then(function (lignes) {
-        return lignes.map(function (l) { return l.fonction; });
-      });
-  }
-
-  function chargerAutorisations(membreId) {
-    return Promise.all([
-      client.from("autorisations_catalogue").select("code, libelle, description"),
-      client.from("member_permissions").select("permission").eq("member_id", membreId)
-    ]).then(function (r) {
-      return {
-        catalogue: verifier(r[0]),
-        accordees: verifier(r[1]).map(function (l) { return l.permission; })
-      };
-    });
-  }
-
-  function definirFonctions(membreId, fonctions) {
-    return client
-      .rpc("definir_fonctions", { p_member: membreId, p_fonctions: fonctions })
-      .then(verifier);
-  }
-
-  function definirAutorisation(membreId, code, actif) {
-    return client
-      .rpc("definir_autorisation", { p_member: membreId, p_code: code, p_actif: actif })
-      .then(verifier);
-  }
-
-  /* ---------- Aide et support ---------- */
-
-  function creerTicket(sujet, description, contexte) {
-    return client
-      .rpc("creer_ticket", { p_sujet: sujet, p_description: description, p_contexte: contexte || null })
-      .then(verifier);
-  }
-
-  function listerMesTickets(membreId) {
-    return client
-      .from("tickets_support")
-      .select("id, sujet, description, contexte, statut, created_at, auteur")
-      .eq("auteur", membreId)
-      .then(verifier);
-  }
-
-  function listerTicketsRecus() {
-    return client
-      .from("tickets_support")
-      .select("id, sujet, description, contexte, statut, created_at, auteur, members!auteur(prenom, nom)")
-      .then(verifier)
-      .then(function (lignes) {
-        return lignes.map(function (l) {
-          var m = Array.isArray(l.members) ? l.members[0] : l.members;
-          l.prenom = m ? m.prenom : "";
-          l.nom = m ? m.nom : "";
-          delete l.members;
-          return l;
-        });
-      });
-  }
-
-  function listerMessagesTicket(ticketId) {
-    return client
-      .from("messages_support")
-      .select("id, expediteur, du_support, contenu, created_at")
-      .eq("ticket_id", ticketId)
-      .then(verifier);
-  }
-
-  function envoyerMessageTicket(ticketId, contenu) {
-    return client
-      .rpc("envoyer_message_support", { p_ticket: ticketId, p_contenu: contenu })
-      .then(verifier);
-  }
-
-  function changerStatutTicket(ticketId, statut) {
-    return client
-      .rpc("changer_statut_ticket", { p_ticket: ticketId, p_statut: statut })
-      .then(verifier);
-  }
-
-  /* ---------- Contacts de l'Église ---------- */
-
-  function listerParametres() {
-    return Promise.all([
-      client.from("parametres_eglise").select("*").eq("id", 1).maybeSingle(),
-      client.from("reseaux_sociaux").select("id, nom, url")
-    ]).then(function (r) {
-      return { ligne: verifier(r[0]), reseaux: verifier(r[1]) };
-    });
-  }
-
-  function modifierParametres(champs) {
-    return client
-      .from("parametres_eglise")
-      .update(champs)
-      .eq("id", 1)
-      .select("id")
-      .then(verifier)
-      .then(function (lignes) {
-        if (!lignes || lignes.length === 0) {
-          throw new Error("permission denied");
-        }
-      });
-  }
-
-  function ajouterReseau(nom, url) {
-    return client
-      .from("reseaux_sociaux")
-      .insert({ nom: nom, url: url })
-      .select("id")
-      .then(verifier)
-      .then(function (lignes) {
-        if (!lignes || lignes.length === 0) {
-          throw new Error("permission denied");
-        }
-      });
-  }
-
-  function retirerReseau(id) {
-    return client
-      .from("reseaux_sociaux")
-      .delete()
-      .eq("id", id)
-      .select("id")
-      .then(verifier)
-      .then(function (lignes) {
-        if (!lignes || lignes.length === 0) {
-          throw new Error("permission denied");
-        }
-      });
-  }
-
-  /* ---------- Sujets de prière ---------- */
-
-  function listerMesSujets(membreId) {
-    return client
-      .from("sujets_priere")
-      .select("id, contenu, statut, created_at, auteur")
-      .eq("auteur", membreId)
-      .then(verifier);
-  }
-
-  function listerSujetsRecus() {
-    return client
-      .from("sujets_priere")
-      .select("id, contenu, statut, created_at, auteur, members!auteur(prenom, nom, photo_path)")
-      .then(verifier)
-      .then(function (lignes) {
-        return lignes.map(function (l) {
-          var m = Array.isArray(l.members) ? l.members[0] : l.members;
-          l.prenom = m ? m.prenom : "";
-          l.nom = m ? m.nom : "";
-          l.photo_path = m ? m.photo_path : null;
-          delete l.members;
-          return l;
-        });
-      });
-  }
-
-  function creerSujet(contenu) {
-    return client
-      .from("sujets_priere")
-      .insert({ contenu: contenu })
-      .select("id")
-      .then(verifier)
-      .then(function (lignes) {
-        if (!lignes || lignes.length === 0) {
-          throw new Error("permission denied");
-        }
-        return lignes[0].id;
-      });
-  }
-
-  function modifierSujet(id, contenu) {
-    return client
-      .from("sujets_priere")
-      .update({ contenu: contenu })
-      .eq("id", id)
-      .select("id")
-      .then(verifier)
-      .then(function (lignes) {
-        if (!lignes || lignes.length === 0) {
-          throw new Error("permission denied");
-        }
-      });
-  }
-
-  function supprimerSujet(id) {
-    return client
-      .from("sujets_priere")
-      .delete()
-      .eq("id", id)
-      .select("id")
-      .then(verifier)
-      .then(function (lignes) {
-        if (!lignes || lignes.length === 0) {
-          throw new Error("permission denied");
-        }
-      });
-  }
-
-  function changerStatutPriere(id, statut) {
-    return client.rpc("changer_statut_priere", { p_id: id, p_statut: statut }).then(verifier);
-  }
-
-  function listerMessagesPriere(sujetId) {
-    return client
-      .from("messages_priere")
-      .select("id, expediteur, contenu, created_at")
-      .eq("sujet_id", sujetId)
-      .then(verifier);
-  }
-
-  function envoyerMessagePriere(sujetId, contenu) {
-    return client
-      .from("messages_priere")
-      .insert({ sujet_id: sujetId, contenu: contenu })
-      .select("id")
-      .then(verifier)
-      .then(function (lignes) {
-        if (!lignes || lignes.length === 0) {
-          throw new Error("permission denied");
-        }
-      });
-  }
-
-  /* ---------- Événements ---------- */
-
-  var COLONNES_EVENEMENT = "id, titre, description, date_debut, heure_debut, lieu, infos";
-
-  function listerEvenements() {
-    return client.from("evenements").select(COLONNES_EVENEMENT).then(verifier);
-  }
-
-  function creerEvenement(champs) {
-    return client
-      .from("evenements")
-      .insert(champs)
-      .select("id")
-      .then(verifier)
-      .then(function (lignes) {
-        if (!lignes || lignes.length === 0) {
-          throw new Error("permission denied");
-        }
-        return lignes[0].id;
-      });
-  }
-
-  function modifierEvenement(id, champs) {
-    return client
-      .from("evenements")
-      .update(champs)
-      .eq("id", id)
-      .select("id")
-      .then(verifier)
-      .then(function (lignes) {
-        if (!lignes || lignes.length === 0) {
-          throw new Error("permission denied");
-        }
-      });
-  }
-
-  function supprimerEvenement(id) {
-    return client
-      .from("evenements")
-      .delete()
-      .eq("id", id)
-      .select("id")
-      .then(verifier)
-      .then(function (lignes) {
-        if (!lignes || lignes.length === 0) {
-          throw new Error("permission denied");
-        }
-      });
-  }
-
-  /* ---------- Statut des membres ---------- */
-
-  function convertirVisiteur(membreId, email, principal, secondaires) {
-    return client
-      .rpc("convertir_visiteur", {
-        p_member: membreId,
-        p_email: email,
-        p_dept_principal: principal,
-        p_dept_secondaires: secondaires
-      })
-      .then(verifier);
-  }
-
-  function desactiverMembre(membreId) {
-    return client.rpc("desactiver_membre", { p_member: membreId }).then(verifier);
-  }
-
-  function reactiverMembre(membreId) {
-    return client.rpc("reactiver_membre", { p_member: membreId }).then(verifier);
-  }
-
-  function supprimerMembre(membreId) {
-    return appelerFonction(FONCTION_SUPPRIMER_MEMBRE, { membre_id: membreId });
-  }
-
-  /* ---------- Fonctions serveur (accès et mot de passe) ---------- */
-
-  function appelerFonction(nom, corps) {
-    return client.functions.invoke(nom, { body: corps }).then(function (r) {
-      if (!r.error) {
-        return r.data;
+}
+
+function surChangementSession(rappel) {
+  client.auth.onAuthStateChange(function (evenement) {
+    rappel(evenement);
+  });
+}
+
+/* ---------- Ma fiche ---------- */
+
+function chargerMaFiche(userId) {
+  return client
+    .from("members")
+    .select("")
+    .eq("user_id", userId)
+    .maybeSingle()
+    .then(verifier)
+    .then(function (membre) {
+      if (!membre || !membre.compte_actif || membre.statut !== "membre") {
+        return {
+          membre: membre,
+          prive: null,
+          fonctions: [],
+          departements: [],
+          permissions: []
+        };
       }
-      var contexte = r.error.context;
-      if (contexte && typeof contexte.json === "function") {
-        return contexte.json().then(
-          function (j) {
-            var e = new Error((j && j.error) || "Une erreur est survenue. Veuillez réessayer.");
-            e.code = "FN";
-            throw e;
-          },
-          function () { throw r.error; }
-        );
+
+      return Promise.all([
+        client.from("member_private").select("").eq("member_id", membre.id).maybeSingle(),
+        client.from("member_functions").select("fonction").eq("member_id", membre.id),
+        client.from("member_departments").select("principal, departments(nom)").eq("member_id", membre.id),
+        client.from("member_permissions").select("permission").eq("member_id", membre.id)
+      ]).then(function (r) {
+        return {
+          membre: membre,
+          prive: verifier(r[0]),
+          fonctions: verifier(r[1]).map(function (l) { return l.fonction; }),
+          departements: verifier(r[2]).map(function (l) {
+            return { nom: depNom(l), principal: !!l.principal };
+          }),
+          permissions: verifier(r[3]).map(function (l) { return l.permission; })
+        };
+      });
+    });
+}
+
+function modifierMembre(membreId, champs) {
+  return client
+    .from("members")
+    .update(champs)
+    .eq("id", membreId)
+    .select("id")
+    .then(verifier)
+    .then(function (lignes) {
+      if (!lignes || lignes.length === 0) {
+        throw new Error("permission denied");
       }
-      throw r.error;
     });
-  }
+}
 
-  function creerCompte(membreId, email, action) {
-    return appelerFonction(FONCTION_CREER_COMPTE, {
-      membre_id: membreId,
-      email: email || null,
-      action: action || "creer"
+function modifierPrive(membreId, champs) {
+  return client
+    .from("member_private")
+    .update(champs)
+    .eq("member_id", membreId)
+    .select("member_id")
+    .then(verifier)
+    .then(function (lignes) {
+      if (!lignes || lignes.length === 0) {
+        throw new Error("permission denied");
+      }
     });
-  }
+}
 
-  function demanderCode(email) {
-    return appelerFonction(FONCTION_REINITIALISER_MDP, { action: "demander", email: email });
-  }
+/* ---------- Listes de référence ---------- */
 
-  function reinitialiserMdp(email, code, motDePasse) {
-    return appelerFonction(FONCTION_REINITIALISER_MDP, {
-      action: "verifier",
-      email: email,
-      code: code,
-      password: motDePasse
+function listerCommunes() {
+  return client
+    .from("communes")
+    .select("nom")
+    .eq("actif", true)
+    .then(verifier)
+    .then(function (lignes) {
+      return lignes.map(function (l) { return l.nom; });
     });
-  }
+}
 
-  function changerMdpInitial(motDePasse) {
-    return appelerFonction(FONCTION_CHANGER_MDP, { password: motDePasse });
-  }
+function listerDepartements() {
+  return client
+    .from("departments")
+    .select("id, nom")
+    .then(verifier);
+}
 
-  /* ---------- Photos de profil ---------- */
+/* ---------- Annuaire ---------- */
 
-  function envoyerPhoto(membreId, blob, ancienChemin) {
-    var chemin = membreId + "/" + Date.now() + ".jpg";
-    var depot = client.storage.from("avatars");
+function listerMembres() {
+  return Promise.all([
+    client.from("members").select(
+      "id, nom, prenom, situation_matrimoniale, commune, quartier, photo_path, statut, compte_actif"
+    ),
+    client.from("member_departments").select("member_id, principal, departments(nom)")
+  ]).then(function (r) {
+    var membres = verifier(r[0]);
+    var liens = verifier(r[1]);
+    var parMembre = {};
 
-    return depot
-      .upload(chemin, blob, { contentType: "image/jpeg", upsert: false })
-      .then(function (r) {
-        if (r.error) { throw r.error; }
-        return modifierMembre(membreId, { photo_path: chemin }).catch(function (err) {
-          depot.remove([chemin]);
-          throw err;
-        });
-      })
-      .then(function () {
-        if (ancienChemin) {
-          depot.remove([ancienChemin]);
-        }
-        return chemin;
+    liens.forEach(function (l) {
+      if (!parMembre[l.member_id]) {
+        parMembre[l.member_id] = [];
+      }
+      parMembre[l.member_id].push({
+        nom: depNom(l),
+        principal: !!l.principal
       });
-  }
+    });
 
-  function urlsPhotos(chemins) {
-    if (!chemins.length) {
-      return Promise.resolve({});
+    return membres.map(function (m) {
+      m.departements = parMembre[m.id] || [];
+      return m;
+    });
+  });
+}
+
+function contactVisible(membreId) {
+  return client
+    .rpc("contact_visible", { p_member: membreId })
+    .then(verifier)
+    .then(function (lignes) {
+      return lignes && lignes.length ? lignes[0] : null;
+    });
+}
+
+function detailPrive(membreId) {
+  return client
+    .from("member_private")
+    .select("*")
+    .eq("member_id", membreId)
+    .maybeSingle()
+    .then(verifier);
+}
+
+function creerFiche(p) {
+  return client
+    .rpc("creer_fiche", {
+      p_nom: p.nom,
+      p_prenom: p.prenom,
+      p_telephone: p.telephone,
+      p_situation: p.situation,
+      p_bapteme_eau: p.baptemeEau,
+      p_bapteme_esprit: p.baptemeEsprit,
+      p_commune: p.commune,
+      p_quartier: p.quartier,
+      p_de_passage: p.dePassage,
+      p_email: p.email,
+      p_dept_principal: p.deptPrincipal,
+      p_dept_secondaires: p.deptSecondaires
+    })
+    .then(verifier);
+}
+
+/* ---------- Responsables, fonctions et autorisations ---------- */
+
+function listerResponsables() {
+  return client
+    .from("department_leaders")
+    .select("member_id, department_id, statut, members!member_id(prenom, nom, photo_path)")
+    .then(verifier)
+    .then(function (lignes) {
+      return lignes.filter(function (l) {
+        return !!l.members;
+      }).map(function (l) {
+        var m = Array.isArray(l.members) ? l.members[0] : l.members;
+        return {
+          membreId: l.member_id,
+          deptId: l.department_id,
+          statut: l.statut,
+          prenom: m ? m.prenom : "",
+          nom: m ? m.nom : "",
+          photo_path: m ? m.photo_path : null
+        };
+      });
+    });
+}
+
+function listerPasteurs() {
+  return client.rpc("liste_pasteurs").then(verifier);
+}
+
+function nommerResponsable(membreId, departements) {
+  return client
+    .rpc("nommer_responsable", { p_member: membreId, p_departements: departements })
+    .then(verifier);
+}
+
+function retirerResponsable(membreId, departementId) {
+  return client
+    .rpc("retirer_responsable", { p_member: membreId, p_departement: departementId })
+    .then(verifier);
+}
+
+function chargerFonctions(membreId) {
+  return client
+    .from("member_functions")
+    .select("fonction")
+    .eq("member_id", membreId)
+    .then(verifier)
+    .then(function (lignes) {
+      return lignes.map(function (l) { return l.fonction; });
+    });
+}
+
+function chargerAutorisations(membreId) {
+  return Promise.all([
+    client.from("autorisations_catalogue").select("code, libelle, description"),
+    client.from("member_permissions").select("permission").eq("member_id", membreId)
+  ]).then(function (r) {
+    return {
+      catalogue: verifier(r[0]),
+      accordees: verifier(r[1]).map(function (l) { return l.permission; })
+    };
+  });
+}
+
+function definirFonctions(membreId, fonctions) {
+  return client
+    .rpc("definir_fonctions", { p_member: membreId, p_fonctions: fonctions })
+    .then(verifier);
+}
+
+function definirAutorisation(membreId, code, actif) {
+  return client
+    .rpc("definir_autorisation", { p_member: membreId, p_code: code, p_actif: actif })
+    .then(verifier);
+}
+
+/* ---------- Aide et support ---------- */
+
+function creerTicket(sujet, description, contexte) {
+  return client
+    .rpc("creer_ticket", {
+      p_sujet: sujet,
+      p_description: description,
+      p_contexte: contexte || null
+    })
+    .then(verifier);
+}
+
+function listerMesTickets(membreId) {
+  return client
+    .from("tickets_support")
+    .select("id, sujet, description, contexte, statut, created_at, auteur")
+    .eq("auteur", membreId)
+    .then(verifier);
+}
+
+function listerTicketsRecus() {
+  return client
+    .from("tickets_support")
+    .select("id, sujet, description, contexte, statut, created_at, auteur, members!auteur(prenom, nom)")
+    .then(verifier)
+    .then(function (lignes) {
+      return lignes.map(function (l) {
+        var m = Array.isArray(l.members) ? l.members[0] : l.members;
+        l.prenom = m ? m.prenom : "";
+        l.nom = m ? m.nom : "";
+        delete l.members;
+        return l;
+      });
+    });
+}
+
+function listerMessagesTicket(ticketId) {
+  return client
+    .from("messages_support")
+    .select("id, expediteur, du_support, contenu, created_at")
+    .eq("ticket_id", ticketId)
+    .then(verifier);
+}
+
+function envoyerMessageTicket(ticketId, contenu) {
+  return client
+    .rpc("envoyer_message_support", { p_ticket: ticketId, p_contenu: contenu })
+    .then(verifier);
+}
+
+function changerStatutTicket(ticketId, statut) {
+  return client
+    .rpc("changer_statut_ticket", { p_ticket: ticketId, p_statut: statut })
+    .then(verifier);
+}
+
+/* ---------- Contacts de l'Église ---------- */
+
+function listerParametres() {
+  return Promise.all([
+    client.from("parametres_eglise").select("*").eq("id", 1).maybeSingle(),
+    client.from("reseaux_sociaux").select("id, nom, url")
+  ]).then(function (r) {
+    return { ligne: verifier(r[0]), reseaux: verifier(r[1]) };
+  });
+}
+
+function modifierParametres(champs) {
+  return client
+    .from("parametres_eglise")
+    .update(champs)
+    .eq("id", 1)
+    .select("id")
+    .then(verifier)
+    .then(function (lignes) {
+      if (!lignes || lignes.length === 0) {
+        throw new Error("permission denied");
+      }
+    });
+}
+
+function ajouterReseau(nom, url) {
+  return client
+    .from("reseaux_sociaux")
+    .insert({ nom: nom, url: url })
+    .select("id")
+    .then(verifier)
+    .then(function (lignes) {
+      if (!lignes || lignes.length === 0) {
+        throw new Error("permission denied");
+      }
+    });
+}
+
+function retirerReseau(id) {
+  return client
+    .from("reseaux_sociaux")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .then(verifier)
+    .then(function (lignes) {
+      if (!lignes || lignes.length === 0) {
+        throw new Error("permission denied");
+      }
+    });
+}
+
+/* ---------- Sujets de prière ---------- */
+
+function listerMesSujets(membreId) {
+  return client
+    .from("sujets_priere")
+    .select("id, contenu, statut, created_at, auteur")
+    .eq("auteur", membreId)
+    .then(verifier);
+}
+
+function listerSujetsRecus() {
+  return client
+    .from("sujets_priere")
+    .select("id, contenu, statut, created_at, auteur, members!auteur(prenom, nom, photo_path)")
+    .then(verifier)
+    .then(function (lignes) {
+      return lignes.map(function (l) {
+        var m = Array.isArray(l.members) ? l.members[0] : l.members;
+        l.prenom = m ? m.prenom : "";
+        l.nom = m ? m.nom : "";
+        l.photo_path = m ? m.photo_path : null;
+        delete l.members;
+        return l;
+      });
+    });
+}
+
+function creerSujet(contenu) {
+  return client
+    .from("sujets_priere")
+    .insert({ contenu: contenu })
+    .select("id")
+    .then(verifier)
+    .then(function (lignes) {
+      if (!lignes || lignes.length === 0) {
+        throw new Error("permission denied");
+      }
+      return lignes[0].id;
+    });
+}
+
+function modifierSujet(id, contenu) {
+  return client
+    .from("sujets_priere")
+    .update({ contenu: contenu })
+    .eq("id", id)
+    .select("id")
+    .then(verifier)
+    .then(function (lignes) {
+      if (!lignes || lignes.length === 0) {
+        throw new Error("permission denied");
+      }
+    });
+}
+
+function supprimerSujet(id) {
+  return client
+    .from("sujets_priere")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .then(verifier)
+    .then(function (lignes) {
+      if (!lignes || lignes.length === 0) {
+        throw new Error("permission denied");
+      }
+    });
+}
+
+function changerStatutPriere(id, statut) {
+  return client
+    .rpc("changer_statut_priere", { p_id: id, p_statut: statut })
+    .then(verifier);
+}
+
+function listerMessagesPriere(sujetId) {
+  return client
+    .from("messages_priere")
+    .select("id, expediteur, contenu, created_at")
+    .eq("sujet_id", sujetId)
+    .then(verifier);
+}
+
+function envoyerMessagePriere(sujetId, contenu) {
+  return client
+    .from("messages_priere")
+    .insert({ sujet_id: sujetId, contenu: contenu })
+    .select("id")
+    .then(verifier)
+    .then(function (lignes) {
+      if (!lignes || lignes.length === 0) {
+        throw new Error("permission denied");
+      }
+    });
+}
+
+/* ---------- Événements ---------- */
+
+var COLONNES_EVENEMENT = "id, titre, description, date_debut, heure_debut, lieu, infos";
+
+function listerEvenements() {
+  return client.from("evenements").select(COLONNES_EVENEMENT).then(verifier);
+}
+
+function creerEvenement(champs) {
+  return client
+    .from("evenements")
+    .insert(champs)
+    .select("id")
+    .then(verifier)
+    .then(function (lignes) {
+      if (!lignes || lignes.length === 0) {
+        throw new Error("permission denied");
+      }
+      return lignes[0].id;
+    });
+}
+
+function modifierEvenement(id, champs) {
+  return client
+    .from("evenements")
+    .update(champs)
+    .eq("id", id)
+    .select("id")
+    .then(verifier)
+    .then(function (lignes) {
+      if (!lignes || lignes.length === 0) {
+        throw new Error("permission denied");
+      }
+    });
+}
+
+function supprimerEvenement(id) {
+  return client
+    .from("evenements")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .then(verifier)
+    .then(function (lignes) {
+      if (!lignes || lignes.length === 0) {
+        throw new Error("permission denied");
+      }
+    });
+}
+
+/* ---------- Statut des membres ---------- */
+
+function convertirVisiteur(membreId, email, principal, secondaires) {
+  return client
+    .rpc("convertir_visiteur", {
+      p_member: membreId,
+      p_email: email,
+      p_dept_principal: principal,
+      p_dept_secondaires: secondaires
+    })
+    .then(verifier);
+}
+
+function desactiverMembre(membreId) {
+  return client.rpc("desactiver_membre", { p_member: membreId }).then(verifier);
+}
+
+function reactiverMembre(membreId) {
+  return client.rpc("reactiver_membre", { p_member: membreId }).then(verifier);
+}
+
+function supprimerMembre(membreId) {
+  return appelerFonction(FONCTION_SUPPRIMER_MEMBRE, { membre_id: membreId });
+}
+
+/* ---------- Fonctions serveur (accès et mot de passe) ---------- */
+
+function appelerFonction(nom, corps) {
+  return client.functions.invoke(nom, { body: corps }).then(function (r) {
+    if (!r.error) {
+      return r.data;
     }
-    return client.storage
-      .from("avatars")
-      .createSignedUrls(chemins, 3600)
-      .then(verifier)
-      .then(function (lignes) {
-        var carte = {};
-        lignes.forEach(function (l) {
-          if (l.signedUrl && !l.error) { carte[l.path] = l.signedUrl; }
-        });
-        return carte;
+
+    var contexte = r.error.context;
+    if (contexte && typeof contexte.json === "function") {
+      return contexte.json().then(
+        function (j) {
+          var e = new Error((j && j.error) || "Une erreur est survenue. Veuillez réessayer.");
+          e.code = "FN";
+          throw e;
+        },
+        function () {
+          throw r.error;
+        }
+      );
+    }
+    throw r.error;
+  });
+}
+
+function creerCompte(membreId, email, action) {
+  return appelerFonction(FONCTION_CREER_COMPTE, {
+    membre_id: membreId,
+    email: email || null,
+    action: action || "creer"
+  });
+}
+
+function demanderCode(email) {
+  return appelerFonction(FONCTION_REINITIALISER_MDP, {
+    action: "demander",
+    email: email
+  });
+}
+
+function reinitialiserMdp(email, code, motDePasse) {
+  return appelerFonction(FONCTION_REINITIALISER_MDP, {
+    action: "verifier",
+    email: email,
+    code: code,
+    password: motDePasse
+  });
+}
+
+function changerMdpInitial(motDePasse) {
+  return appelerFonction(FONCTION_CHANGER_MDP, { password: motDePasse });
+}
+
+/* ---------- Photos de profil ---------- */
+
+function envoyerPhoto(membreId, blob, ancienChemin) {
+  var chemin = membreId + "/" + Date.now() + ".jpg";
+  var depot = client.storage.from("avatars");
+
+  return depot
+    .upload(chemin, blob, { contentType: "image/jpeg", upsert: false })
+    .then(function (r) {
+      if (r.error) {
+        throw r.error;
+      }
+      return modifierMembre(membreId, { photo_path: chemin }).catch(function (err) {
+        depot.remove([chemin]);
+        throw err;
       });
-  }
+    })
+    .then(function () {
+      if (ancienChemin) {
+        depot.remove([ancienChemin]);
+      }
+      return chemin;
+    });
+}
 
-  function definirDepartements(membreId, principal, secondaires) {
-    return client
-      .rpc("definir_departements", {
-        p_member: membreId,
-        p_principal: principal,
-        p_secondaires: secondaires
-      })
-      .then(verifier);
+function urlsPhotos(chemins) {
+  if (!chemins.length) {
+    return Promise.resolve({});
   }
+  return client.storage
+    .from("avatars")
+    .createSignedUrls(chemins, 3600)
+    .then(verifier)
+    .then(function (lignes) {
+      var carte = {};
+      lignes.forEach(function (l) {
+        if (l.signedUrl && !l.error) {
+          carte[l.path] = l.signedUrl;
+        }
+      });
+      return carte;
+    });
+}
 
-  window.SionApi = {
-    version: "15",
-    connecter: connecter,
-    deconnecter: deconnecter,
-    utilisateur: utilisateur,
-    surChangementSession: surChangementSession,
-    chargerMaFiche: chargerMaFiche,
-    modifierMembre: modifierMembre,
-    modifierPrive: modifierPrive,
-    listerCommunes: listerCommunes,
-    listerDepartements: listerDepartements,
-    listerMembres: listerMembres,
-    contactVisible: contactVisible,
-    detailPrive: detailPrive,
-    creerFiche: creerFiche,
-    envoyerPhoto: envoyerPhoto,
-    urlsPhotos: urlsPhotos,
-    definirDepartements: definirDepartements,
-    listerResponsables: listerResponsables,
-    listerPasteurs: listerPasteurs,
-    nommerResponsable: nommerResponsable,
-    retirerResponsable: retirerResponsable,
-    chargerFonctions: chargerFonctions,
-    chargerAutorisations: chargerAutorisations,
-    definirFonctions: definirFonctions,
-    definirAutorisation: definirAutorisation,
-    creerCompte: creerCompte,
-    changerMdpInitial: changerMdpInitial,
-    creerTicket: creerTicket,
-    listerMesTickets: listerMesTickets,
-    listerTicketsRecus: listerTicketsRecus,
-    listerMessagesTicket: listerMessagesTicket,
-    envoyerMessageTicket: envoyerMessageTicket,
-    changerStatutTicket: changerStatutTicket,
-    listerParametres: listerParametres,
-    modifierParametres: modifierParametres,
-    ajouterReseau: ajouterReseau,
-    retirerReseau: retirerReseau,
-    listerMesSujets: listerMesSujets,
-    listerSujetsRecus: listerSujetsRecus,
-    creerSujet: creerSujet,
-    modifierSujet: modifierSujet,
-    supprimerSujet: supprimerSujet,
-    changerStatutPriere: changerStatutPriere,
-    listerMessagesPriere: listerMessagesPriere,
-    envoyerMessagePriere: envoyerMessagePriere,
-    listerEvenements: listerEvenements,
-    creerEvenement: creerEvenement,
-    modifierEvenement: modifierEvenement,
-    supprimerEvenement: supprimerEvenement,
-    convertirVisiteur: convertirVisiteur,
-    desactiverMembre: desactiverMembre,
-    reactiverMembre: reactiverMembre,
-    supprimerMembre: supprimerMembre,
-    demanderCode: demanderCode,
-    reinitialiserMdp: reinitialiserMdp,
-    messageErreur: messageErreur
-  };
+function definirDepartements(membreId, principal, secondaires) {
+  return client
+    .rpc("definir_departements", {
+      p_member: membreId,
+      p_principal: principal,
+      p_secondaires: secondaires
+    })
+    .then(verifier);
+}
+
+window.SionApi = {
+  version: "16",
+  connecter: connecter,
+  deconnecter: deconnecter,
+  utilisateur: utilisateur,
+  surChangementSession: surChangementSession,
+  chargerMaFiche: chargerMaFiche,
+  modifierMembre: modifierMembre,
+  modifierPrive: modifierPrive,
+  listerCommunes: listerCommunes,
+  listerDepartements: listerDepartements,
+  listerMembres: listerMembres,
+  contactVisible: contactVisible,
+  detailPrive: detailPrive,
+  creerFiche: creerFiche,
+  envoyerPhoto: envoyerPhoto,
+  urlsPhotos: urlsPhotos,
+  definirDepartements: definirDepartements,
+  listerResponsables: listerResponsables,
+  listerPasteurs: listerPasteurs,
+  nommerResponsable: nommerResponsable,
+  retirerResponsable: retirerResponsable,
+  chargerFonctions: chargerFonctions,
+  chargerAutorisations: chargerAutorisations,
+  definirFonctions: definirFonctions,
+  definirAutorisation: definirAutorisation,
+  creerCompte: creerCompte,
+  changerMdpInitial: changerMdpInitial,
+  creerTicket: creerTicket,
+  listerMesTickets: listerMesTickets,
+  listerTicketsRecus: listerTicketsRecus,
+  listerMessagesTicket: listerMessagesTicket,
+  envoyerMessageTicket: envoyerMessageTicket,
+  changerStatutTicket: changerStatutTicket,
+  listerParametres: listerParametres,
+  modifierParametres: modifierParametres,
+  ajouterReseau: ajouterReseau,
+  retirerReseau: retirerReseau,
+  listerMesSujets: listerMesSujets,
+  listerSujetsRecus: listerSujetsRecus,
+  creerSujet: creerSujet,
+  modifierSujet: modifierSujet,
+  supprimerSujet: supprimerSujet,
+  changerStatutPriere: changerStatutPriere,
+  listerMessagesPriere: listerMessagesPriere,
+  envoyerMessagePriere: envoyerMessagePriere,
+  listerEvenements: listerEvenements,
+  creerEvenement: creerEvenement,
+  modifierEvenement: modifierEvenement,
+  supprimerEvenement: supprimerEvenement,
+  convertirVisiteur: convertirVisiteur,
+  desactiverMembre: desactiverMembre,
+  reactiverMembre: reactiverMembre,
+  supprimerMembre: supprimerMembre,
+  demanderCode: demanderCode,
+  reinitialiserMdp: reinitialiserMdp,
+  messageErreur: messageErreur
+};
 })();
