@@ -1,10 +1,42 @@
-var VERSION = "sion-v15";
+importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
+
+var VERSION = "sion-v19-fcm1";
+
+firebase.initializeApp({
+  apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
+  authDomain: "sion-85622.firebaseapp.com",
+  projectId: "sion-85622",
+  storageBucket: "sion-85622.firebasestorage.app",
+  messagingSenderId: "263128736021",
+  appId: "1:263128736021:web:f58a5d77327f12ec46c91c",
+  measurementId: "G-ZDMC17Q6CK"
+});
+
+var messaging = firebase.messaging();
+messaging.onBackgroundMessage(function (payload) {
+  // Les messages contenant notification sont affichés automatiquement par FCM.
+  // Pour les messages data-only, on affiche une notification générique et sûre.
+  if (payload && payload.notification) { return; }
+  var data = (payload && payload.data) || {};
+  var titre = data.title || "Église SION";
+  var options = {
+    body: data.body || "Vous avez une nouvelle information.",
+    icon: "icons/icon-192.png",
+    badge: "icons/icon-192.png",
+    data: { url: data.url || "./" },
+    tag: data.tag || "sion-notification"
+  };
+  return self.registration.showNotification(titre, options);
+});
+
 var FICHIERS = [
   "./",
   "index.html",
   "manifest.json",
   "css/style.css",
   "js/config.js",
+  "js/firebase.js",
   "js/supabase.js",
   "js/api.js",
   "js/photo.js",
