@@ -506,7 +506,7 @@
     chants.forEach(function (chant) {
       var carte = creer("article", "carte");
       carte.appendChild(creer("strong", null, chant.titre));
-      carte.appendChild(creer("p", "aide", "Tonalité de référence : " + chant.tonalite + " · " + (chant.mode === "mineur" ? "Mineur" : "Majeur")));
+      carte.appendChild(creer("p", "aide", "Tonalité de référence : " + (chant.tonalite || "À définir") + " · " + (chant.mode === "mineur" ? "Mineur" : "Majeur")));
       if (chant.lien_externe) {
         var a = creer("a", "lien-musique", "Ouvrir le lien");
         a.href = chant.lien_externe; a.target = "_blank"; a.rel = "noopener noreferrer";
