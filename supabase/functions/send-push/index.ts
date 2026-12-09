@@ -98,6 +98,15 @@ Deno.serve(async (request) => {
   const rawBody =
     typeof input.body === "string" ? input.body.trim() : "";
 
+  const rawProgrammeId =
+    typeof input.programme_id === "string" ? input.programme_id.trim() : "";
+  const programmeId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawProgrammeId)
+    ? rawProgrammeId
+    : "";
+  const programmeUrl = programmeId
+    ? `https://matheis-rey.github.io/sion/?musicProgramme=${encodeURIComponent(programmeId)}`
+    : "";
+
   if (!memberId || !rawTitle || !rawBody) {
     return json({
       error: "member_id, title et body sont obligatoires.",
@@ -163,10 +172,16 @@ Deno.serve(async (request) => {
                 title,
                 body,
               },
+              data: {
+                title,
+                body,
+                ...(programmeId ? { programme_id: programmeId, url: programmeUrl } : {}),
+              },
               webpush: {
                 notification: {
                   icon: "/icons/icon-192.png",
                 },
+                ...(programmeUrl ? { fcmOptions: { link: programmeUrl } } : {}),
               },
             },
           }),
