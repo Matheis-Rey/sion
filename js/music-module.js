@@ -541,7 +541,7 @@
     formulaireChant.appendChild(creer("h3", null, "Ajouter une chanson au catalogue"));
     var titre = champ("Titre", "text", "", 200);
     var lien = champ("Lien YouTube, TikTok ou Facebook", "url", "", 1000);
-    var tonalite = selectChamp("Tonalité de référence", TONALITES.map(function (x) { return [x,x]; }), "Do");
+    var tonalite = selectChamp("Tonalité de référence (facultative)", [["", "À définir plus tard"]].concat(TONALITES.map(function (x) { return [x,x]; })), "");
     var mode = selectChamp("Mode", [["majeur","Majeur"],["mineur","Mineur"]], "majeur");
     [titre,lien,tonalite,mode].forEach(function (x) { formulaireChant.appendChild(x.bloc); });
     var submit = creer("button", "bouton", "Ajouter au catalogue");
