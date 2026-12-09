@@ -766,6 +766,8 @@
       if (!fiche || !fiche.membre || !fiche.membre.compte_actif || fiche.membre.statut !== "membre") {
         estPasteur = false; estMembreMusique = false; estResponsableMusique = false; lectureSeule = true; membreConnecteId = null;
         if (menuItem) menuItem.hidden = true;
+        var ongletParametres = panneau && panneau.querySelector('[data-musique-onglet="parametres"]');
+        if (ongletParametres) ongletParametres.hidden = true;
         return;
       }
       membreConnecteId = fiche.membre.id;
@@ -773,7 +775,7 @@
       estMembreMusique = (fiche.departements || []).some(function (d) { return d.nom === "Groupe musical"; });
       lectureSeule = estPasteur || !estMembreMusique;
       menuItem.hidden = !(estPasteur || estMembreMusique);
-      return SionApi.listerResponsables().then(function (responsables) {
+      return SionApi.listerResponsables().catch(function () { return []; }).then(function (responsables) {
         estResponsableMusique = (responsables || []).some(function (x) {
           return x.membreId === membreConnecteId && String(x.deptId) === "1" && x.statut === "actif";
         });
