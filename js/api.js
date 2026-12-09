@@ -918,7 +918,8 @@
         titre: p.titre,
         tonalite: p.tonalite,
         mode: p.mode || "majeur",
-        informations: p.informations || null
+        informations: p.informations || null,
+        lien_externe: p.lien_externe || null
       })
       .select("id")
       .single()
