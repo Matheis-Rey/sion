@@ -73,14 +73,6 @@
       details.hidden = true;
       details.appendChild(creer("p", null, notification.body || ""));
       if (notification.programme_id) {
-        details.appendChild(creer("button", "bouton bouton-secondaire", "Ouvrir le programme"))
-          .addEventListener("click", function () {
-            document.dispatchEvent(new CustomEvent("sion:ouvrir-programme-musique", {
-              detail: { programmeId: notification.programme_id }
-            }));
-          });
-      }
-      if (notification.programme_id) {
         var ouvrirProgramme = creer("button", "bouton bouton-secondaire", "Ouvrir le programme");
         ouvrirProgramme.type = "button";
         ouvrirProgramme.addEventListener("click", function () {
@@ -179,7 +171,7 @@
     if (!window.SionApi) return;
 
     document.querySelectorAll(".version").forEach(function (zone) {
-      zone.textContent = "Version 26 · api " + (SionApi.version || "24");
+      zone.textContent = "Version 27 · api " + (SionApi.version || "24");
     });
 
     var vuePlus = document.getElementById("vue-plus");
