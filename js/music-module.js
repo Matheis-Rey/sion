@@ -133,13 +133,16 @@
   }
 
   function libelleMoment(code) {
+    var ref = (referencesMusique.all || []).filter(function (x) { return x.category === "moment" && x.code === code; })[0];
     var m = MOMENTS.filter(function (x) { return x[0] === code; })[0];
-    return m ? m[1] : code || "";
+    return ref ? ref.label : (m ? m[1] : code || "");
   }
 
   function libelleRole(role) {
     if (role === "lead") return "Lead";
+    var ref = (referencesMusique.all || []).filter(function (x) { return x.category === "instrument" && x.code === role; })[0];
     var r = ROLES_INSTRUMENTS.filter(function (x) { return x[0] === role; })[0];
+    if (ref) return ref.label;
     if (r) return r[1];
     return role === "guitariste" ? "Guitare" : role;
   }
@@ -630,7 +633,8 @@
     zoneParametres.appendChild(form);
     SionApi.listerReferencesMusique().then(function (refs) {
       appliquerReferences(refs);
-      [["moment", "Moments du Lead", refs.moments || []], ["instrument", "Instruments", refs.instruments || []]].forEach(function (groupe) {
+      [["moment", "Moments du Lead"], ["instrument", "Instruments"]].forEach(function (groupe) {
+        groupe.push((refs.all || []).filter(function (x) { return x.category === groupe[0]; }));
         var section = creer("section", "carte");
         section.appendChild(creer("h4", null, groupe[1]));
         groupe[2].forEach(function (item) {
@@ -647,16 +651,27 @@
               .catch(function (err) { statut(SionApi.messageErreur(err), true); })
               .finally(function () { enregistrer.disabled = false; });
           });
-          var archiver = bouton("Archiver", "bouton bouton-danger", function () {
-            if (!window.confirm("Archiver « " + item.label + " » ? Il ne sera plus proposé dans les nouveaux programmes.")) return;
-            archiver.disabled = true;
-            SionApi.archiverReferenceMusique(item.id).then(function () {
-              statut("Élément archivé."); return chargerParametresMusique();
-            }).then(chargerProgrammes)
-              .catch(function (err) { statut(SionApi.messageErreur(err), true); })
-              .finally(function () { archiver.disabled = false; });
+          var actionReference = bouton(item.actif ? "Archiver" : "Réactiver", item.actif ? "bouton bouton-danger" : "bouton bouton-secondaire", function () {
+            if (item.actif) {
+              var actifs = groupe[2].filter(function (x) { return x.actif; });
+              if (actifs.length <= 1) { statut("Conservez au moins un élément actif dans chaque liste.", true); return; }
+              if (!window.confirm("Archiver « " + item.label + " » ? Il ne sera plus proposé dans les nouveaux programmes.")) return;
+              actionReference.disabled = true;
+              SionApi.archiverReferenceMusique(item.id).then(function () {
+                statut("Élément archivé."); return chargerParametresMusique();
+              }).then(chargerProgrammes)
+                .catch(function (err) { statut(SionApi.messageErreur(err), true); })
+                .finally(function () { actionReference.disabled = false; });
+            } else {
+              actionReference.disabled = true;
+              SionApi.enregistrerReferenceMusique({id:item.id,category:item.category,code:item.code,label:nom.input.value.trim()||item.label,ordre:item.ordre})
+                .then(function(){statut("Élément réactivé.");return chargerParametresMusique();})
+                .then(chargerProgrammes)
+                .catch(function(err){statut(SionApi.messageErreur(err),true);})
+                .finally(function(){actionReference.disabled=false;});
+            }
           });
-          ligne.appendChild(nom.bloc); ligne.appendChild(enregistrer); ligne.appendChild(archiver);
+          ligne.appendChild(nom.bloc); ligne.appendChild(enregistrer); ligne.appendChild(actionReference);
           section.appendChild(ligne);
         });
         zoneParametres.appendChild(section);
