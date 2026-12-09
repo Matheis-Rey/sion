@@ -765,6 +765,64 @@
     return lignes;
   }
 
+  function listerReferencesMusique() {
+    return client.from("music_reference_items")
+      .select("id, category, code, label, actif, ordre")
+      .order("ordre", { ascending: true })
+      .order("label", { ascending: true })
+      .then(verifier)
+      .then(function (lignes) {
+        return {
+          all: lignes,
+          moments: lignes.filter(function (x) { return x.category === "moment" && x.actif && x.code !== "sortie"; }),
+          instruments: lignes.filter(function (x) { return x.category === "instrument" && x.actif; })
+        };
+      });
+  }
+
+  function enregistrerReferenceMusique(p) {
+    var valeurs = {
+      category: p.category,
+      code: p.code,
+      label: p.label,
+      ordre: Number.isFinite(Number(p.ordre)) ? Number(p.ordre) : 100,
+      actif: true,
+      updated_at: new Date().toISOString()
+    };
+    var requete = p.id
+      ? client.from("music_reference_items").update(valeurs).eq("id", p.id)
+      : client.from("music_reference_items").insert(valeurs);
+    return requete.select("id").then(verifier).then(verifierLignesModifiees);
+  }
+
+  function archiverReferenceMusique(id) {
+    return client.from("music_reference_items")
+      .update({ actif: false, updated_at: new Date().toISOString() })
+      .eq("id", id).select("id").then(verifier).then(verifierLignesModifiees);
+  }
+
+  function listerValidationsMomentsMusique(programmeId) {
+    return client.from("music_repertoire_moment_validations")
+      .select("id, type_moment, validated_by, validated_at, members!music_repertoire_moment_validations_validated_by_fkey(prenom, nom)")
+      .eq("programme_id", programmeId)
+      .then(verifier)
+      .then(function (lignes) {
+        return lignes.map(function (l) {
+          var m = Array.isArray(l.members) ? l.members[0] : l.members;
+          l.validateur = m ? [m.prenom, m.nom].filter(Boolean).join(" ") : "Membre";
+          delete l.members;
+          return l;
+        });
+      });
+  }
+
+  function validerMomentRepertoireMusique(programmeId, moment) {
+    return client.rpc("valider_moment_repertoire_musique", {
+      p_programme_id: programmeId,
+      p_type_moment: moment
+    }).then(verifier);
+  }
+
   function listerProgrammesMusique() {
     return client.from("music_programmes")
       .select("id, date_programme, heure_debut, type_programme, statut, titre, notes, repertoire_statut, repertoire_valide_par, repertoire_valide_le, cree_le, modifie_le")
@@ -1072,7 +1130,7 @@
   }
 
   window.SionApi = {
-    version: "29",
+    version: "30",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
@@ -1134,6 +1192,11 @@
     listerNotificationsMusique: listerNotificationsMusique,
     marquerNotificationMusiqueLue: marquerNotificationMusiqueLue,
     listerMembresMusique: listerMembresMusique,
+    listerReferencesMusique: listerReferencesMusique,
+    enregistrerReferenceMusique: enregistrerReferenceMusique,
+    archiverReferenceMusique: archiverReferenceMusique,
+    listerValidationsMomentsMusique: listerValidationsMomentsMusique,
+    validerMomentRepertoireMusique: validerMomentRepertoireMusique,
     listerProgrammesMusique: listerProgrammesMusique,
     creerProgrammeMusique: creerProgrammeMusique,
     creerProgrammeCompletMusique: creerProgrammeCompletMusique,
