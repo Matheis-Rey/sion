@@ -9,6 +9,7 @@
   var messagingSdk = null;
   var waiters = [];
   var ecouteurInstalle = false;
+  var activationExpliciteEnCours = false;
 
   function stockerFid(fid) {
     try { window.localStorage.setItem("sion_fcm_fid", fid); } catch (_e) {}
@@ -56,8 +57,13 @@
         var app = modules[0].initializeApp(firebaseConfig);
         messaging = messagingSdk.getMessaging(app);
         messagingSdk.onRegistered(messaging, function (fid) {
-          // Un renouvellement FCM ne doit jamais autoriser implicitement un compte.
           stockerFid(fid);
+          if (activationExpliciteEnCours) {
+            // L'utilisateur vient de cliquer sur « Autoriser ce compte ».
+            enregistrerFid(fid).catch(function () {});
+            return;
+          }
+          // Un renouvellement FCM ne doit jamais autoriser implicitement un compte.
           if (window.SionApi && typeof window.SionApi.actualiserAppareilPush === "function") {
             window.SionApi.actualiserAppareilPush(
               fid, plateforme(), (navigator.userAgent || "").slice(0, 500)
@@ -117,9 +123,18 @@
     }).then(function (instance) {
       return navigator.serviceWorker.ready.then(function (registration) {
         var attente = attendreEnregistrement();
+        activationExpliciteEnCours = true;
         return messagingSdk.register(instance, { vapidKey: vapidKey, serviceWorkerRegistration: registration })
           .then(function () { return attente; })
-          .catch(function (err) { terminerAttentes(err); throw err; });
+          .then(function (fid) {
+            activationExpliciteEnCours = false;
+            return fid;
+          })
+          .catch(function (err) {
+            activationExpliciteEnCours = false;
+            terminerAttentes(err);
+            throw err;
+          });
       });
     }).then(function (fid) { return { installationId: fid, platform: plateforme() }; });
   }
