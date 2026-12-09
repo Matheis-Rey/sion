@@ -750,7 +750,7 @@
   function listerMembresMusique() {
     return listerMembres().then(function (membres) {
       return membres.filter(function (m) {
-        return m.statut === "membre" &&
+        return m.statut === "membre" && m.compte_actif === true &&
           (m.departements || []).some(function (d) {
             return d.nom === "Groupe musical";
           });
