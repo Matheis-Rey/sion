@@ -65,7 +65,7 @@
       ));
 
       if (!notification.read_at) {
-        carte.appendChild(creer("p", "aide", "Non lue · Ouvrir pour marquer comme lue"));
+        carte.appendChild(creer("p", "aide", estPasteur ? "Non lue" : "Non lue · Ouvrir pour marquer comme lue"));
         carte.classList.add("notification-non-lue");
 
         if (!estPasteur) {
