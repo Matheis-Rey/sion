@@ -482,10 +482,15 @@
         statut("La date et l'heure sont obligatoires.", true);
         return;
       }
-      var participants = [], signatures = {};
+      var participants = [], signatures = {}, momentsAffectes = {};
       for (var i = 0; i < lignesLeads.length; i++) {
         var l = lignesLeads[i], id = l.membre.input.value, moment = l.moment.input.value;
         if (!id) continue;
+        if (momentsAffectes[moment]) {
+          statut("Un seul Lead peut être affecté à chaque moment du programme.", true);
+          return;
+        }
+        momentsAffectes[moment] = true;
         var key = id + "|lead|" + moment;
         if (signatures[key]) { statut("Cette personne est déjà affectée à ce moment.", true); return; }
         signatures[key] = true;
