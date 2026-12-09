@@ -170,6 +170,34 @@
       if (ecouteurInstalle) { return; }
       ecouteurInstalle = true;
       messagingSdk.onMessage(instance, function (payload) {
+        // En premier plan, Firebase transmet le message à la page mais
+        // n'affiche pas automatiquement la notification : on la montre
+        // explicitement via le Service Worker de SION.
+        var notification = (payload && payload.notification) || {};
+        var data = (payload && payload.data) || {};
+        var titre = notification.title || data.title || "Église SION";
+        var corps = notification.body || data.body || "Vous avez une nouvelle information.";
+        var options = {
+          body: corps,
+          icon: "icons/icon-192.png",
+          badge: "icons/icon-192.png",
+          data: { url: data.url || "./" },
+          tag: data.tag || ("sion-" + Date.now()),
+          renotify: false
+        };
+
+        navigator.serviceWorker.ready
+          .then(function (registration) {
+            return registration.showNotification(titre, options);
+          })
+          .catch(function () {
+            // Repli pour les navigateurs qui ne peuvent pas utiliser
+            // showNotification malgré une permission déjà accordée.
+            if (Notification.permission === "granted") {
+              try { new Notification(titre, options); } catch (_e) {}
+            }
+          });
+
         window.dispatchEvent(new CustomEvent("sion:push", { detail: payload }));
       });
     }).catch(function () {});
