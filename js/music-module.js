@@ -106,6 +106,25 @@
     return m ? [m.prenom, m.nom].filter(Boolean).join(" ") : "Membre du groupe";
   }
 
+  function infoCreationProgramme(programme) {
+    if (!programme || !programme.cree_le) return "Enregistrement : date indisponible";
+    var date = new Date(programme.cree_le);
+    var dateTexte = isNaN(date.getTime()) ? "date inconnue" : date.toLocaleString("fr-FR", {
+      day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
+    });
+    return "Enregistré par : " + nomMembre(programme.cree_par) + " · le " + dateTexte;
+  }
+
+  function infoModificationProgramme(programme) {
+    if (!programme || !programme.modifie_par || !programme.modifie_le) return "";
+    var date = new Date(programme.modifie_le);
+    if (isNaN(date.getTime())) return "";
+    return "Dernière modification par : " + nomMembre(programme.modifie_par) + " · le " +
+      date.toLocaleString("fr-FR", {
+        day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+  }
+
   function libelleMoment(code) {
     if (code === "sortie") return "Offrande";
     var m = MOMENTS.filter(function (x) { return x[0] === code; })[0];
@@ -201,6 +220,9 @@
       var carte = creer("article", "carte");
       carte.appendChild(creer("h3", null, p.titre || (p.type_programme === "repetition" ? "Répétition" : "Culte")));
       carte.appendChild(creer("p", "fonctions", dateFr(p.date_programme, p.heure_debut)));
+      carte.appendChild(creer("p", "aide", infoCreationProgramme(p)));
+      var modification = infoModificationProgramme(p);
+      if (modification) carte.appendChild(creer("p", "aide", modification));
       carte.appendChild(creer("p", "aide", p.type_programme === "repetition" ? "Répétition" : "Culte"));
       var etat = p.repertoire_statut === "valide" ? "Répertoire validé" :
         p.repertoire_statut === "en_preparation" ? "Répertoire en préparation" : "Répertoire à préparer";
@@ -225,6 +247,9 @@
     zoneDetail.hidden = false;
     zoneDetail.appendChild(creer("h3", null, "Programme — " + (p.titre || dateFr(p.date_programme, p.heure_debut))));
     zoneDetail.appendChild(creer("p", "fonctions", dateFr(p.date_programme, p.heure_debut)));
+    zoneDetail.appendChild(creer("p", "aide", infoCreationProgramme(p)));
+    var modificationDetail = infoModificationProgramme(p);
+    if (modificationDetail) zoneDetail.appendChild(creer("p", "aide", modificationDetail));
     zoneDetail.appendChild(creer("p", "aide", p.type_programme === "repetition" ? "Répétition" : "Culte"));
     statut("Chargement de l'équipe et du répertoire…");
 

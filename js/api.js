@@ -785,7 +785,7 @@
 
   function listerProgrammesMusique() {
     return client.from("music_programmes")
-      .select("id, date_programme, heure_debut, type_programme, statut, titre, notes, repertoire_statut, repertoire_valide_par, repertoire_valide_le, cree_le, modifie_le")
+      .select("id, date_programme, heure_debut, type_programme, statut, titre, notes, repertoire_statut, repertoire_valide_par, repertoire_valide_le, cree_par, cree_le, modifie_par, modifie_le")
       .order("date_programme", { ascending: false })
       .order("heure_debut", { ascending: false })
       .limit(100)
