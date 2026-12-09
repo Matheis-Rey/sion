@@ -797,18 +797,10 @@
 
   function listerParticipantsMusique(programmeId) {
     return client.from("music_programme_participants")
-      .select("id, programme_id, member_id, role, type_lead, ajoute_le, members!member_id(id, nom, prenom)")
+      .select("id, programme_id, member_id, role, type_lead, ajoute_le")
       .eq("programme_id", programmeId)
       .order("ajoute_le", { ascending: true })
-      .then(verifier)
-      .then(function (lignes) {
-        return lignes.map(function (l) {
-          var m = Array.isArray(l.members) ? l.members[0] : l.members;
-          l.membre = m || null;
-          delete l.members;
-          return l;
-        });
-      });
+      .then(verifier);
   }
 
   function ajouterParticipantMusique(p) {
