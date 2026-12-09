@@ -5,13 +5,15 @@
   var listeProgrammes, listeChants, listeHistorique, formulaireProgramme, formulaireChant, zoneDetail;
   var membres = [], programmes = [], chants = [], lignesLeads = [], lignesInstrumentistes = [];
   var zoneLeads, zoneInstrumentistes, programmeOuvert = null, membreConnecteId = null;
-  var estPasteur = false, estMembreMusique = false, lectureSeule = true;
+  var estPasteur = false, estMembreMusique = false, estResponsableMusique = false, lectureSeule = true;
   var ongletActif = "programmes";
 
   var TONALITES = ["Do", "Do dièse", "Ré", "Ré dièse", "Mi", "Fa", "Fa dièse", "Sol", "Sol dièse", "La", "La dièse", "Si"];
   var MOMENTS = [
-    ["pre_culte", "Pré-culte"], ["louange", "Louange"],
-    ["adoration", "Adoration"], ["sortie", "Sortie"]
+    ["pre_culte", "Prélude / Pré-culte"],
+    ["louange", "Louange"],
+    ["adoration", "Adoration"],
+    ["offrande", "Offrande"]
   ];
   var ROLES_INSTRUMENTS = [
     ["batteur", "Batterie"], ["pianiste", "Piano"], ["guitariste_solo", "Guitare solo"],
@@ -105,6 +107,7 @@
   }
 
   function libelleMoment(code) {
+    if (code === "sortie") return "Offrande";
     var m = MOMENTS.filter(function (x) { return x[0] === code; })[0];
     return m ? m[1] : code || "";
   }
@@ -216,7 +219,7 @@
     });
   }
 
-  function afficherDetailProgramme(p) {
+  function afficherDetailProgramme(p, messageApres) {
     programmeOuvert = p;
     zoneDetail.textContent = "";
     zoneDetail.hidden = false;
@@ -229,12 +232,14 @@
       SionApi.listerParticipantsMusique(p.id),
       SionApi.listerOccurrencesMusique(p.id),
       SionApi.peutPreparerRepertoireMusique(p.id),
-      SionApi.listerChantsMusique()
+      SionApi.listerChantsMusique(),
+      SionApi.listerValidationsMomentsMusique(p.id)
     ]).then(function (r) {
       var participants = r[0] || [];
       var occurrences = r[1] || [];
       var peutPreparer = !!r[2];
       chants = r[3] || [];
+      var validations = r[4] || [];
       var equipe = creer("section", "carte");
       equipe.appendChild(creer("h4", null, "Leads et instrumentistes"));
       if (!participants.length) equipe.appendChild(creer("p", "aide", "Aucun participant."));
@@ -251,38 +256,21 @@
       if (p.repertoire_statut !== "valide" && !peutPreparer) {
         repertoire.appendChild(creer("p", "aide", "Le répertoire est en préparation. Il sera visible par tous les membres après sa validation."));
       } else {
-        afficherListeOccurrences(repertoire, occurrences, peutPreparer, p, participants);
+        afficherListeOccurrences(repertoire, occurrences, peutPreparer, p, participants, validations);
       }
 
       if (peutPreparer && p.repertoire_statut !== "valide") {
         repertoire.appendChild(construireFormulaireAjoutChant(p, participants));
-        var valider = bouton("Valider le répertoire complet", "bouton", function () {
-          if (!window.confirm("Valider définitivement le répertoire ? Les membres du groupe musical seront notifiés.")) return;
-          valider.disabled = true;
-          SionApi.validerRepertoireMusique(p.id).then(function () {
-            statut("Répertoire validé. Tous les autres membres du groupe musical seront notifiés.");
-            return SionApi.listerProgrammesMusique().then(function (l) {
-              programmes = l || [];
-              var maj = programmes.filter(function (x) { return x.id === p.id; })[0] || p;
-              afficherDetailProgramme(maj);
-              afficherProgrammes();
-            });
-          }).catch(function (e) {
-            statut(SionApi.messageErreur(e), true);
-            valider.disabled = false;
-          });
-        });
-        repertoire.appendChild(valider);
       } else if (p.repertoire_statut === "valide") {
         repertoire.appendChild(creer("p", "aide", "Répertoire validé · " +
           (p.repertoire_valide_le ? new Date(p.repertoire_valide_le).toLocaleString("fr-FR") : "")));
       }
       zoneDetail.appendChild(repertoire);
-      statut("");
+      statut(messageApres || "");
     }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
   }
 
-  function afficherListeOccurrences(parent, occurrences, peutPreparer, programme, participants) {
+  function afficherListeOccurrences(parent, occurrences, peutPreparer, programme, participants, validations) {
     var leads = (participants || []).filter(function (x) { return x.role === "lead"; });
     if (!leads.length) {
       parent.appendChild(creer("p", "aide", "Aucun Lead n'est affecté à ce programme."));
@@ -349,6 +337,38 @@
         }
         groupe.appendChild(carte);
       });
+      var validationMoment = (validations || []).filter(function (v) {
+        return v.type_moment === lead.type_lead;
+      })[0];
+      if (validationMoment) {
+        groupe.appendChild(creer("p", "message succes", "Répertoire de ce moment validé."));
+      } else if (
+        peutPreparer &&
+        programme.repertoire_statut !== "valide" &&
+        chantsLead.length > 0 &&
+        (estResponsableMusique || lead.member_id === membreConnecteId)
+      ) {
+        var validerMoment = bouton("Valider le répertoire de " + libelleMoment(lead.type_lead), "bouton", function () {
+          if (!window.confirm("Confirmer que le répertoire de " + libelleMoment(lead.type_lead) + " est terminé ?")) return;
+          validerMoment.disabled = true;
+          SionApi.validerMomentRepertoireMusique(programme.id, lead.type_lead)
+            .then(function (complet) {
+              return SionApi.listerProgrammesMusique().then(function (lignes) {
+                programmes = lignes || [];
+                var programmeMaj = programmes.filter(function (x) { return x.id === programme.id; })[0] || programme;
+                afficherProgrammes();
+                afficherDetailProgramme(programmeMaj, complet
+                  ? "Tous les moments sont validés : le répertoire est complet et le groupe a été notifié."
+                  : "Moment validé. Le répertoire sera finalisé lorsque les autres Leads auront validé leur moment.");
+              });
+            })
+            .catch(function (err) {
+              statut(SionApi.messageErreur(err), true);
+              validerMoment.disabled = false;
+            });
+        });
+        groupe.appendChild(validerMoment);
+      }
       parent.appendChild(groupe);
     });
   }
@@ -709,7 +729,7 @@
       return SionApi.chargerMaFiche(user.id);
     }).then(function (fiche) {
       if (!fiche || !fiche.membre || !fiche.membre.compte_actif || fiche.membre.statut !== "membre") {
-        estPasteur = false; estMembreMusique = false; lectureSeule = true; membreConnecteId = null;
+        estPasteur = false; estMembreMusique = false; estResponsableMusique = false; lectureSeule = true; membreConnecteId = null;
         if (menuItem) menuItem.hidden = true;
         return;
       }
@@ -721,7 +741,16 @@
       if (formulaireProgramme) formulaireProgramme.hidden = lectureSeule;
       if (formulaireChant) formulaireChant.hidden = lectureSeule;
       if (menuItem.hidden) { panneau.hidden = true; menuListe.hidden = false; }
+      estResponsableMusique = false;
+      if (estMembreMusique && !estPasteur) {
+        return SionApi.listerResponsables().then(function (lignes) {
+          estResponsableMusique = (lignes || []).some(function (x) {
+            return x.membreId === membreConnecteId && x.deptId === 1 && x.statut === "actif";
+          });
+        }).catch(function () { estResponsableMusique = false; });
+      }
     }).catch(function () {
+      estResponsableMusique = false;
       menuItem.hidden = true; panneau.hidden = true;
     });
   }
@@ -746,21 +775,6 @@
     });
     actualiserAcces();
 
-    document.addEventListener("sion:ouvrir-programme-musique", function (event) {
-      var programmeId = event.detail && event.detail.programmeId;
-      if (!programmeId) return;
-      menuListe.hidden = true;
-      panneau.hidden = false;
-      choisirOnglet("programmes");
-      statut("Ouverture du programme…");
-      SionApi.listerProgrammesMusique().then(function (lignes) {
-        programmes = lignes || [];
-        var cible = programmes.filter(function (x) { return x.id === programmeId; })[0];
-        afficherProgrammes();
-        if (cible) afficherDetailProgramme(cible);
-        else statut("Ce programme n'est plus disponible.", true);
-      }).catch(function (err) { statut(SionApi.messageErreur(err), true); });
-    });
   }
 
 
