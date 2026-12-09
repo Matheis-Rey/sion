@@ -775,9 +775,10 @@
   }
 
   function creerProgrammeMusiqueV2(p) {
-    return client.rpc("creer_programme_musique_v2", {
-      p_date: p.date, p_heure: p.heure, p_type_programme: p.type_programme,
-      p_titre: p.titre || null, p_notes: p.notes || null,
+    return client.rpc("creer_programme_collaboratif_musique", {
+      p_date: p.date,
+      p_heure: p.heure,
+      p_type_programme: p.type_programme,
       p_participants: p.participants || []
     }).then(verifier);
   }
@@ -787,11 +788,16 @@
   }
 
   function ajouterChantRepertoireMusique(p) {
-    return client.rpc("ajouter_chant_repertoire_musique", {
-      p_programme_id: p.programme_id, p_song_id: p.song_id || null,
-      p_titre: p.titre || null, p_url_chanson: p.url_chanson || null,
-      p_type_prestation: p.type_prestation, p_lead_member_id: p.lead_member_id,
-      p_tonalite: p.tonalite || null
+    return client.rpc("ajouter_chant_programme_musique", {
+      p_programme_id: p.programme_id,
+      p_song_id: p.song_id || null,
+      p_titre: p.titre || null,
+      p_lien: p.lien || null,
+      p_tonalite: p.tonalite,
+      p_mode: p.mode || "majeur",
+      p_type_prestation: p.type_prestation,
+      p_participant_id: p.participant_id,
+      p_notes: p.notes || null
     }).then(verifier);
   }
 
@@ -902,7 +908,7 @@
 
   function listerChantsMusique() {
     return client.from("music_songs")
-      .select("id, titre, tonalite, mode, informations, url_chanson, actif, cree_le, modifie_le")
+      .select("id, titre, tonalite, mode, informations, lien_externe, actif, cree_le, modifie_le")
       .eq("actif", true).order("titre", { ascending: true }).limit(500).then(verifier);
   }
 
@@ -944,16 +950,14 @@
 
   function listerOccurrencesMusique(programmeId) {
     return client.from("music_song_occurrences")
-      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, notes, ajoute_le, music_songs!music_song_occurrences_song_id_fkey(id, titre, url_chanson), music_song_occurrence_leads(id, participant_id, type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(id, member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
+      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, notes, titre_utilise, lien_utilise, ajoute_le, music_song_occurrence_leads(id, participant_id, type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(id, member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
       .eq("programme_id", programmeId)
       .order("ordre", { ascending: true, nullsFirst: false })
       .order("ajoute_le", { ascending: true })
       .then(verifier)
       .then(function (lignes) {
         return lignes.map(function (l) {
-          var chant = Array.isArray(l.music_songs) ? l.music_songs[0] : l.music_songs;
-          l.chant = chant || null;
-          delete l.music_songs;
+          l.chant = { id: l.song_id, titre: l.titre_utilise, lien_externe: l.lien_utilise };
           l.responsables = (l.music_song_occurrence_leads || []).map(function (lead) {
             var part = Array.isArray(lead.music_programme_participants) ? lead.music_programme_participants[0] : lead.music_programme_participants;
             var membre = part && (Array.isArray(part.members) ? part.members[0] : part.members);
@@ -969,21 +973,21 @@
 
   function listerHistoriqueChantsMusique() {
     return client.from("music_song_occurrences")
-      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, ajoute_le, music_songs!music_song_occurrences_song_id_fkey(titre, url_chanson), music_programmes!music_occurrence_programme_fk(date_programme, heure_debut, titre), music_song_occurrence_leads(type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
+      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, ajoute_le, titre_utilise, lien_utilise, music_programmes!music_occurrence_programme_fk!inner(date_programme, heure_debut, titre, repertoire_statut), music_song_occurrence_leads(type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
+      .eq("music_programmes.repertoire_statut", "valide")
       .order("ajoute_le", { ascending: false }).limit(500).then(verifier)
       .then(function (lignes) {
         return lignes.map(function (l) {
-          var chant = Array.isArray(l.music_songs) ? l.music_songs[0] : l.music_songs;
           var programme = Array.isArray(l.music_programmes) ? l.music_programmes[0] : l.music_programmes;
-          l.titre_chant = chant ? chant.titre : "Chant archivé";
-          l.url_chanson = chant ? chant.url_chanson : null;
+          l.titre_chant = l.titre_utilise || "Chant";
+          l.lien_externe = l.lien_utilise || null;
           l.programme = programme || null;
           l.responsables = (l.music_song_occurrence_leads || []).map(function (lead) {
             var part = Array.isArray(lead.music_programme_participants) ? lead.music_programme_participants[0] : lead.music_programme_participants;
             var membre = part && (Array.isArray(part.members) ? part.members[0] : part.members);
             return membre ? [membre.prenom, membre.nom].filter(Boolean).join(" ") : "Lead";
           });
-          delete l.music_songs; delete l.music_programmes; delete l.music_song_occurrence_leads;
+          delete l.music_programmes; delete l.music_song_occurrence_leads;
           return l;
         });
       });
@@ -1060,7 +1064,7 @@
   }
 
   window.SionApi = {
-    version: "25",
+    version: "26",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
@@ -1125,6 +1129,10 @@
     listerProgrammesMusique: listerProgrammesMusique,
     creerProgrammeMusique: creerProgrammeMusique,
     creerProgrammeCompletMusique: creerProgrammeCompletMusique,
+    creerProgrammeMusiqueV2: creerProgrammeMusiqueV2,
+    peutPreparerRepertoireMusique: peutPreparerRepertoireMusique,
+    ajouterChantRepertoireMusique: ajouterChantRepertoireMusique,
+    validerRepertoireMusique: validerRepertoireMusique,
     modifierProgrammeMusique: modifierProgrammeMusique,
     validerProgrammeMusique: validerProgrammeMusique,
     annulerProgrammeMusique: annulerProgrammeMusique,
