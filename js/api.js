@@ -723,8 +723,25 @@
       .update({ read_at: new Date().toISOString() })
       .eq("id", notificationId)
       .is("read_at", null)
-      .select("id")
-      .then(verifier);
+      .select("id, read_at")
+      .then(verifier)
+      .then(function (lignes) {
+        if (lignes && lignes.length) return lignes[0];
+
+        // Une autre ouverture a peut-être déjà marqué la notification.
+        return client
+          .from("music_notifications")
+          .select("id, read_at")
+          .eq("id", notificationId)
+          .maybeSingle()
+          .then(verifier)
+          .then(function (notification) {
+            if (!notification || !notification.read_at) {
+              throw new Error("Impossible de confirmer la lecture de cette notification.");
+            }
+            return notification;
+          });
+      });
   }
 
 
@@ -1009,7 +1026,7 @@
   }
 
   window.SionApi = {
-    version: "23",
+    version: "24",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
