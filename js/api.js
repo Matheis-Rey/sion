@@ -708,6 +708,24 @@
     return client.rpc("disable_push_device", { p_installation_id: installationId }).then(verifier);
   }
 
+  // Vérifie l'autorisation du compte courant sans jamais la créer.
+  function appareilPushAutorise(installationId) {
+    if (!installationId) { return Promise.resolve(false); }
+    return client.rpc("push_device_is_registered", {
+      p_installation_id: installationId
+    }).then(verifier).then(function (autorise) {
+      return autorise === true;
+    });
+  }
+
+  // Un renouvellement FCM ne met à jour que les associations déjà autorisées.
+  function actualiserAppareilPush(installationId, plateforme, agent) {
+    return appareilPushAutorise(installationId).then(function (autorise) {
+      if (!autorise) { return false; }
+      return enregistrerAppareilPush(installationId, plateforme, agent);
+    });
+  }
+
     function listerNotificationsMusique() {
     return client
       .from("music_notifications")
@@ -1131,6 +1149,8 @@
     messageErreur: messageErreur,
     enregistrerAppareilPush: enregistrerAppareilPush,
     desactiverAppareilPush: desactiverAppareilPush,
+    appareilPushAutorise: appareilPushAutorise,
+    actualiserAppareilPush: actualiserAppareilPush,
     listerNotificationsMusique: listerNotificationsMusique,
     marquerNotificationMusiqueLue: marquerNotificationMusiqueLue,
     listerMembresMusique: listerMembresMusique,
