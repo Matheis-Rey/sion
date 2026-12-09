@@ -24,7 +24,7 @@ async function googleAccessToken() {
 
   const now = Math.floor(Date.now() / 1000);
 
-  const assertion = await new SignJWT({
+  const assertion = new SignJWT({
     scope: "https://www.googleapis.com/auth/firebase.messaging",
   })
     .setProtectedHeader({ alg: "RS256", typ: "JWT" })
@@ -32,9 +32,9 @@ async function googleAccessToken() {
     .setSubject(CLIENT_EMAIL)
     .setAudience("https://oauth2.googleapis.com/token")
     .setIssuedAt(now)
-    .setExpirationTime(now + 3600)
-    .sign(privateKey);
+    .setExpirationTime(now + 3600);
 
+  const signedAssertion = await assertion.sign(privateKey);
   const response = await fetch(
     "https://oauth2.googleapis.com/token",
     {
@@ -44,7 +44,7 @@ async function googleAccessToken() {
       },
       body: new URLSearchParams({
         grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        assertion,
+        assertion: signedAssertion,
       }),
     },
   );
@@ -89,26 +89,24 @@ Deno.serve(async (request) => {
   }
 
   const memberId =
-    typeof input.member_id === "string" ? input.member_id : "";
+    typeof input.member_id === "string" ? input.member_id.trim() : "";
 
-  const title =
+  const rawTitle =
     typeof input.title === "string" ? input.title.trim() : "";
 
-  const body =
+  const rawBody =
     typeof input.body === "string" ? input.body.trim() : "";
 
-  if (
-    !memberId ||
-    !title ||
-    !body ||
-    title.length > 80 ||
-    body.length > 180
-  ) {
+  if (!memberId || !rawTitle || !rawBody) {
     return json({
-      error:
-        "member_id, title et body sont obligatoires (limites : 80/180 caractères).",
+      error: "member_id, title et body sont obligatoires.",
     }, 400);
   }
+
+  // Les historiques peuvent conserver des textes plus longs (jusqu'à 120/500).
+  // FCM reçoit un aperçu compatible avec les limites de notification SION (80/180).
+  const title = Array.from(rawTitle).slice(0, 80).join("");
+  const body = Array.from(rawBody).slice(0, 180).join("");
 
   const supabase = createClient(
     SUPABASE_URL,
@@ -184,7 +182,8 @@ Deno.serve(async (request) => {
 
         if (
           errorText.includes("UNREGISTERED") ||
-          errorText.includes("registration-token-not-registered")
+          errorText.includes("registration-token-not-registered") ||
+          errorText.includes("FID_NOT_FOUND")
         ) {
           await supabase
             .from("member_push_devices")
