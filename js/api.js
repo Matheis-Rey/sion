@@ -7,7 +7,7 @@
   // Attention : la fonction du mot de passe est déployée avec un tiret final.
   var FONCTION_CREER_COMPTE = "creer-compte";
   var FONCTION_CHANGER_MDP = "changer-mdp-initial-";
-  var FONCTION_REINITIALISER_MDP = "reinitialiser-mdp";
+  var FONCTION_REINITIALISER_MDP = "reinitialiser-mdp-";
   var FONCTION_SUPPRIMER_MEMBRE = "supprimer-membre";
   var FONCTION_STATUT_ACCES = "statut-acces";
 
