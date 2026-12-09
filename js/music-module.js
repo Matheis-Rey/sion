@@ -2,25 +2,24 @@
   "use strict";
 
   var menuItem, menuListe, panneau, message, zoneProgrammes, zoneChants, zoneHistorique;
-  var listeProgrammes, listeChants, listeHistorique, formulaireProgramme, listeDetail;
-  var membres = [], programmes = [], chants = [];
-  var programmeOuvert = null;
+  var listeProgrammes, listeChants, listeHistorique, formulaireProgramme, formulaireChant, zoneDetail;
+  var membres = [], programmes = [], chants = [], lignesLeads = [], lignesInstrumentistes = [];
+  var zoneLeads, zoneInstrumentistes, programmeOuvert = null, membreConnecteId = null;
   var estPasteur = false, estMembreMusique = false, lectureSeule = true;
   var ongletActif = "programmes";
+
   var TONALITES = ["Do", "Do dièse", "Ré", "Ré dièse", "Mi", "Fa", "Fa dièse", "Sol", "Sol dièse", "La", "La dièse", "Si"];
   var MOMENTS = [
-    ["pre_culte", "Pré-culte"],
-    ["louange", "Louange"],
-    ["adoration", "Adoration"],
-    ["sortie", "Sortie"]
+    ["pre_culte", "Pré-culte"], ["louange", "Louange"],
+    ["adoration", "Adoration"], ["sortie", "Sortie"]
   ];
   var ROLES_INSTRUMENTS = [
-    ["batterie", "Batterie"],
-    ["piano", "Piano"],
-    ["guitare_solo", "Guitare solo"],
-    ["guitare_rythmique", "Guitare rythmique"],
-    ["basse", "Basse"],
-    ["choriste", "Choriste"]
+    ["batteur", "Batterie"], ["pianiste", "Piano"], ["guitariste_solo", "Guitare solo"],
+    ["guitariste_rythmique", "Guitare rythmique"], ["bassiste", "Basse"],
+    ["percussionniste", "Percussions"], ["clavier", "Clavier"],
+    ["choriste", "Choriste"], ["violoniste", "Violon"],
+    ["saxophoniste", "Saxophone"], ["trompettiste", "Trompette"],
+    ["autre_instrumentiste", "Autre instrument"]
   ];
 
   function creer(tag, classe, texte) {
@@ -37,7 +36,7 @@
     return b;
   }
 
-  function champ(label, type, valeur, max, placeholder) {
+  function champ(label, type, valeur, max) {
     var bloc = creer("div", "champ-musique");
     var id = "musique-" + Math.random().toString(36).slice(2);
     var l = creer("label", null, label);
@@ -47,7 +46,6 @@
     if (type !== "textarea") input.type = type;
     if (max) input.maxLength = max;
     if (valeur !== undefined && valeur !== null) input.value = valeur;
-    if (placeholder) input.placeholder = placeholder;
     bloc.appendChild(l);
     bloc.appendChild(input);
     return { bloc: bloc, input: input };
@@ -60,7 +58,7 @@
     l.htmlFor = id;
     var select = document.createElement("select");
     select.id = id;
-    (options || []).forEach(function (o) {
+    options.forEach(function (o) {
       var option = document.createElement("option");
       option.value = o[0];
       option.textContent = o[1];
@@ -93,40 +91,87 @@
   }
 
   function libelleMoment(code) {
-    var x = MOMENTS.filter(function (m) { return m[0] === code; })[0];
-    return x ? x[1] : (code || "Moment non précisé");
+    var m = MOMENTS.filter(function (x) { return x[0] === code; })[0];
+    return m ? m[1] : code || "";
   }
 
-  function libelleRole(code) {
-    if (code === "lead") return "Lead";
-    var x = ROLES_INSTRUMENTS.filter(function (r) { return r[0] === code; })[0];
-    var anciens = { batteur: "Batterie", bassiste: "Basse", soliste: "Guitare solo", guitariste: "Guitare", pianiste: "Piano" };
-    return x ? x[1] : (anciens[code] || code || "Instrumentiste");
+  function libelleRole(role) {
+    if (role === "lead") return "Lead";
+    var r = ROLES_INSTRUMENTS.filter(function (x) { return x[0] === role; })[0];
+    if (r) return r[1];
+    return role === "guitariste" ? "Guitare" : role;
   }
 
-  function nomProgramme(p) {
-    return p.titre || (p.type_programme === "repetition" ? "Répétition" : "Culte");
-  }
-
-  function chargerDonneesBase() {
-    var appels = [SionApi.listerMembresMusique(), SionApi.listerChantsMusique()];
-    return Promise.all(appels).then(function (r) {
-      membres = r[0] || [];
-      chants = r[1] || [];
+  function optionsMembres(select) {
+    var valeur = select.value;
+    select.textContent = "";
+    var vide = document.createElement("option");
+    vide.value = "";
+    vide.textContent = membres.length ? "Choisir un membre" : "Aucun membre disponible";
+    select.appendChild(vide);
+    membres.forEach(function (m) {
+      var option = document.createElement("option");
+      option.value = m.id;
+      option.textContent = [m.prenom, m.nom].filter(Boolean).join(" ");
+      select.appendChild(option);
     });
+    if (membres.some(function (m) { return m.id === valeur; })) select.value = valeur;
+  }
+
+  function rafraichirOptionsParticipants() {
+    lignesLeads.concat(lignesInstrumentistes).forEach(function (ligne) {
+      optionsMembres(ligne.membre.input);
+    });
+  }
+
+  function ajouterLigneLead() {
+    var bloc = creer("article", "carte");
+    var membre = selectChamp("Lead", [], "");
+    var moment = selectChamp("Moment du Lead", MOMENTS, "louange");
+    var actions = creer("div", "actions");
+    actions.appendChild(bouton("Retirer", "bouton bouton-danger", function () {
+      if (bloc.parentNode) bloc.parentNode.removeChild(bloc);
+      lignesLeads = lignesLeads.filter(function (x) { return x.bloc !== bloc; });
+    }));
+    bloc.appendChild(membre.bloc);
+    bloc.appendChild(moment.bloc);
+    bloc.appendChild(actions);
+    zoneLeads.appendChild(bloc);
+    lignesLeads.push({ bloc: bloc, membre: membre, moment: moment });
+    optionsMembres(membre.input);
+  }
+
+  function ajouterLigneInstrumentiste() {
+    var bloc = creer("article", "carte");
+    var membre = selectChamp("Instrumentiste", [], "");
+    var role = selectChamp("Instrument / rôle", ROLES_INSTRUMENTS, "batteur");
+    var actions = creer("div", "actions");
+    actions.appendChild(bouton("Retirer", "bouton bouton-danger", function () {
+      if (bloc.parentNode) bloc.parentNode.removeChild(bloc);
+      lignesInstrumentistes = lignesInstrumentistes.filter(function (x) { return x.bloc !== bloc; });
+    }));
+    bloc.appendChild(membre.bloc);
+    bloc.appendChild(role.bloc);
+    bloc.appendChild(actions);
+    zoneInstrumentistes.appendChild(bloc);
+    lignesInstrumentistes.push({ bloc: bloc, membre: membre, role: role });
+    optionsMembres(membre.input);
   }
 
   function chargerProgrammes() {
     statut("Chargement des programmes…");
-    SionApi.listerProgrammesMusique().then(function (lignes) {
-      programmes = lignes || [];
-      return (estMembreMusique ? chargerDonneesBase() : Promise.resolve()).then(function () {
-        afficherProgrammes();
-        statut("");
-      });
-    }).catch(function (e) {
-      statut(SionApi.messageErreur(e), true);
-    });
+    Promise.all([
+      SionApi.listerProgrammesMusique(),
+      SionApi.listerMembresMusique(),
+      SionApi.listerChantsMusique()
+    ]).then(function (r) {
+      programmes = r[0] || [];
+      membres = r[1] || [];
+      chants = r[2] || [];
+      rafraichirOptionsParticipants();
+      afficherProgrammes();
+      statut("");
+    }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
   }
 
   function afficherProgrammes() {
@@ -137,53 +182,215 @@
     }
     programmes.forEach(function (p) {
       var carte = creer("article", "carte");
-      carte.appendChild(creer("h3", null, nomProgramme(p)));
+      carte.appendChild(creer("h3", null, p.titre || (p.type_programme === "repetition" ? "Répétition" : "Culte")));
       carte.appendChild(creer("p", "fonctions", dateFr(p.date_programme, p.heure_debut)));
       carte.appendChild(creer("p", "aide", p.type_programme === "repetition" ? "Répétition" : "Culte"));
-      carte.appendChild(creer("p", "aide", p.repertoire_statut === "valide" ? "Répertoire : validé" : "Répertoire : en préparation"));
-      var actions = creer("div", "actions");
-      actions.appendChild(bouton("Ouvrir le programme", "bouton bouton-secondaire", function () {
+      var etat = p.repertoire_statut === "valide" ? "Répertoire validé" :
+        p.repertoire_statut === "en_preparation" ? "Répertoire en préparation" : "Répertoire à préparer";
+      carte.appendChild(creer("p", "aide", etat));
+      carte.appendChild(bouton("Voir le programme et le répertoire", "bouton bouton-secondaire", function () {
         afficherDetailProgramme(p);
       }));
-      carte.appendChild(actions);
+      if (!lectureSeule && p.statut !== "annule") {
+        carte.appendChild(bouton("Annuler le programme", "bouton bouton-danger", function () {
+          if (!window.confirm("Annuler ce programme musical ?")) return;
+          SionApi.annulerProgrammeMusique(p.id).then(chargerProgrammes)
+            .catch(function (e) { statut(SionApi.messageErreur(e), true); });
+        }));
+      }
       listeProgrammes.appendChild(carte);
     });
   }
 
-  function ajouterLigneLead(zone, lignes) {
-    var ligne = creer("article", "carte musique-ligne-affectation");
-    var personne = selectChamp("Lead", [["", "Choisir un membre"]].concat(membres.map(function (m) {
-      return [m.id, [m.prenom, m.nom].filter(Boolean).join(" ")];
-    })), "");
-    var moment = selectChamp("Moment du Lead", MOMENTS, "louange");
-    ligne.appendChild(personne.bloc);
-    ligne.appendChild(moment.bloc);
-    ligne.appendChild(bouton("Retirer", "bouton bouton-danger", function () {
-      if (ligne.parentNode) ligne.parentNode.removeChild(ligne);
-      var i = lignes.indexOf(obj);
-      if (i >= 0) lignes.splice(i, 1);
-    }));
-    var obj = { bloc: ligne, personne: personne, moment: moment };
-    lignes.push(obj);
-    zone.appendChild(ligne);
+  function afficherDetailProgramme(p) {
+    programmeOuvert = p;
+    zoneDetail.textContent = "";
+    zoneDetail.hidden = false;
+    zoneDetail.appendChild(creer("h3", null, "Programme — " + (p.titre || dateFr(p.date_programme, p.heure_debut))));
+    zoneDetail.appendChild(creer("p", "fonctions", dateFr(p.date_programme, p.heure_debut)));
+    zoneDetail.appendChild(creer("p", "aide", p.type_programme === "repetition" ? "Répétition" : "Culte"));
+    statut("Chargement de l'équipe et du répertoire…");
+
+    Promise.all([
+      SionApi.listerParticipantsMusique(p.id),
+      SionApi.listerOccurrencesMusique(p.id),
+      SionApi.peutPreparerRepertoireMusique(p.id),
+      SionApi.listerChantsMusique()
+    ]).then(function (r) {
+      var participants = r[0] || [];
+      var occurrences = r[1] || [];
+      var peutPreparer = !!r[2];
+      chants = r[3] || [];
+      var equipe = creer("section", "carte");
+      equipe.appendChild(creer("h4", null, "Leads et instrumentistes"));
+      if (!participants.length) equipe.appendChild(creer("p", "aide", "Aucun participant."));
+      participants.forEach(function (part) {
+        var personne = part.membre;
+        var nom = personne ? [personne.prenom, personne.nom].filter(Boolean).join(" ") : nomMembre(part.member_id);
+        var detail = part.role === "lead" ? "Lead · " + libelleMoment(part.type_lead) : libelleRole(part.role);
+        equipe.appendChild(creer("p", "aide", nom + " — " + detail));
+      });
+      zoneDetail.appendChild(equipe);
+
+      var repertoire = creer("section", "carte");
+      repertoire.appendChild(creer("h4", null, "Répertoire des chants"));
+      if (p.repertoire_statut !== "valide" && !peutPreparer) {
+        repertoire.appendChild(creer("p", "aide", "Le répertoire est en préparation. Il sera visible par tous les membres après sa validation."));
+      } else {
+        afficherListeOccurrences(repertoire, occurrences);
+      }
+
+      if (peutPreparer && p.repertoire_statut !== "valide") {
+        repertoire.appendChild(construireFormulaireAjoutChant(p, participants));
+        var valider = bouton("Valider le répertoire complet", "bouton", function () {
+          if (!window.confirm("Valider définitivement le répertoire ? Les membres du groupe musical seront notifiés.")) return;
+          valider.disabled = true;
+          SionApi.validerRepertoireMusique(p.id).then(function () {
+            statut("Répertoire validé. Tous les autres membres du groupe musical seront notifiés.");
+            return SionApi.listerProgrammesMusique().then(function (l) {
+              programmes = l || [];
+              var maj = programmes.filter(function (x) { return x.id === p.id; })[0] || p;
+              afficherDetailProgramme(maj);
+              afficherProgrammes();
+            });
+          }).catch(function (e) {
+            statut(SionApi.messageErreur(e), true);
+            valider.disabled = false;
+          });
+        });
+        repertoire.appendChild(valider);
+      } else if (p.repertoire_statut === "valide") {
+        repertoire.appendChild(creer("p", "aide", "Répertoire validé · " +
+          (p.repertoire_valide_le ? new Date(p.repertoire_valide_le).toLocaleString("fr-FR") : "")));
+      }
+      zoneDetail.appendChild(repertoire);
+      statut("");
+    }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
   }
 
-  function ajouterLigneInstrument(zone, lignes) {
-    var ligne = creer("article", "carte musique-ligne-affectation");
-    var personne = selectChamp("Instrumentiste", [["", "Choisir un membre"]].concat(membres.map(function (m) {
-      return [m.id, [m.prenom, m.nom].filter(Boolean).join(" ")];
-    })), "");
-    var role = selectChamp("Instrument / rôle", ROLES_INSTRUMENTS, "batterie");
-    ligne.appendChild(personne.bloc);
-    ligne.appendChild(role.bloc);
-    var obj = { bloc: ligne, personne: personne, role: role };
-    ligne.appendChild(bouton("Retirer", "bouton bouton-danger", function () {
-      if (ligne.parentNode) ligne.parentNode.removeChild(ligne);
-      var i = lignes.indexOf(obj);
-      if (i >= 0) lignes.splice(i, 1);
+  function afficherListeOccurrences(parent, occurrences) {
+    if (!occurrences.length) {
+      parent.appendChild(creer("p", "aide", "Aucun chant n'a encore été ajouté."));
+      return;
+    }
+    occurrences.forEach(function (occ, i) {
+      var carte = creer("article", "carte");
+      carte.appendChild(creer("strong", null, (i + 1) + ". " + (occ.titre_utilise || (occ.chant && occ.chant.titre) || "Chant")));
+      carte.appendChild(creer("p", "fonctions", libelleMoment(occ.type_prestation) + " · " + occ.tonalite_utilisee + " · " +
+        (occ.mode_utilise === "mineur" ? "Mineur" : "Majeur")));
+      (occ.responsables || []).forEach(function (r) {
+        carte.appendChild(creer("p", "aide", "Lead : " + r.nom));
+      });
+      if (occ.notes) carte.appendChild(creer("p", "aide", occ.notes));
+      var lien = occ.lien_utilise || (occ.chant && occ.chant.lien_externe);
+      if (lien) {
+        var a = creer("a", "lien-musique", "Ouvrir le lien du chant");
+        a.href = lien;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        carte.appendChild(a);
+      }
+      parent.appendChild(carte);
+    });
+  }
+
+  function construireFormulaireAjoutChant(programme, participants) {
+    var form = creer("form", "carte");
+    form.noValidate = true;
+    form.appendChild(creer("h4", null, "Préparer le répertoire"));
+    form.appendChild(creer("p", "aide", "Vous pouvez préparer les chants de tous les Leads du programme. Chaque ajout crée une nouvelle entrée d'historique pour cette utilisation."));
+    var choix = [["__nouveau__", "Ajouter une nouvelle chanson"]].concat(chants.map(function (c) {
+      return [c.id, c.titre];
     }));
-    lignes.push(obj);
-    zone.appendChild(ligne);
+    var source = selectChamp("Chanson", choix, "__nouveau__");
+    var titre = champ("Titre de la chanson", "text", "", 200);
+    var lien = champ("Lien YouTube, TikTok ou Facebook (https://)", "url", "", 1000);
+    var momentOptions = participants.filter(function (x) { return x.role === "lead"; })
+      .map(function (x) { return [x.type_lead, libelleMoment(x.type_lead)]; })
+      .filter(function (x, i, a) { return a.findIndex(function (y) { return y[0] === x[0]; }) === i; });
+    var moment = selectChamp("Moment du chant", momentOptions, momentOptions.length ? momentOptions[0][0] : "");
+    var leads = participants.filter(function (x) { return x.role === "lead"; });
+    var lead = selectChamp("Lead responsable du chant", [], "");
+    var tonalite = selectChamp("Tonalité", TONALITES.map(function (x) { return [x, x]; }), "Do");
+    var mode = selectChamp("Mode", [["majeur", "Majeur"], ["mineur", "Mineur"]], "majeur");
+    var notes = champ("Notes (facultatif)", "textarea", "", 1000);
+    [source, titre, lien, moment, lead, tonalite, mode, notes].forEach(function (x) { form.appendChild(x.bloc); });
+
+    function remplirLeads() {
+      var valeur = lead.input.value;
+      lead.input.textContent = "";
+      leads.filter(function (x) { return x.type_lead === moment.input.value; }).forEach(function (x) {
+        var o = document.createElement("option");
+        o.value = x.id;
+        o.textContent = x.membre ? [x.membre.prenom, x.membre.nom].filter(Boolean).join(" ") : nomMembre(x.member_id);
+        lead.input.appendChild(o);
+      });
+      if (Array.prototype.some.call(lead.input.options, function (o) { return o.value === valeur; })) lead.input.value = valeur;
+    }
+    function afficherSource() {
+      var nouveau = source.input.value === "__nouveau__";
+      titre.bloc.hidden = !nouveau;
+      titre.input.required = nouveau;
+      if (!nouveau) {
+        var selected = chants.filter(function (x) { return x.id === source.input.value; })[0];
+        titre.input.value = selected ? selected.titre : "";
+        lien.input.value = selected ? (selected.lien_externe || "") : "";
+        if (selected) {
+          tonalite.input.value = selected.tonalite || "Do";
+          mode.input.value = selected.mode || "majeur";
+        }
+      } else {
+        titre.input.value = "";
+        lien.input.value = "";
+      }
+    }
+    source.input.addEventListener("change", afficherSource);
+    moment.input.addEventListener("change", remplirLeads);
+    afficherSource();
+    remplirLeads();
+
+    var ajouter = creer("button", "bouton", "Ajouter cette chanson");
+    ajouter.type = "submit";
+    form.appendChild(ajouter);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!lead.input.value) {
+        statut("Aucun Lead n'est affecté au moment choisi.", true);
+        return;
+      }
+      var nouveau = source.input.value === "__nouveau__";
+      if (nouveau && !titre.input.value.trim()) {
+        statut("Le titre de la chanson est obligatoire.", true);
+        return;
+      }
+      if (nouveau && !lien.input.value.trim()) {
+        statut("Ajoutez un lien YouTube, TikTok ou Facebook pour cette nouvelle chanson.", true);
+        return;
+      }
+      if (lien.input.value.trim() && !/^https:\/\/(.*\.)?(youtube\.com|youtu\.be|tiktok\.com|facebook\.com|fb\.watch)(\/|$)/i.test(lien.input.value.trim())) {
+        statut("Le lien doit provenir de YouTube, TikTok ou Facebook et commencer par https://.", true);
+        return;
+      }
+      ajouter.disabled = true;
+      SionApi.ajouterChantRepertoireMusique({
+        programme_id: programme.id,
+        song_id: nouveau ? null : source.input.value,
+        titre: nouveau ? titre.input.value.trim() : null,
+        lien: lien.input.value.trim() || null,
+        tonalite: tonalite.input.value,
+        mode: mode.input.value,
+        type_prestation: moment.input.value,
+        participant_id: lead.input.value,
+        notes: notes.input.value.trim()
+      }).then(function () {
+        statut("Chanson ajoutée au répertoire.");
+        afficherDetailProgramme(programme);
+      }).catch(function (err) {
+        statut(SionApi.messageErreur(err), true);
+        ajouter.disabled = false;
+      });
+    });
+    return form;
   }
 
   function construireFormulaireProgramme() {
@@ -195,344 +402,162 @@
     var type = selectChamp("Type de programme", [["culte", "Culte"], ["repetition", "Répétition"]], "culte");
     [date, heure, type].forEach(function (x) { formulaireProgramme.appendChild(x.bloc); });
 
-    var zoneLeads = creer("div");
-    var leads = [];
     formulaireProgramme.appendChild(creer("h4", null, "Leads"));
-    formulaireProgramme.appendChild(creer("p", "aide", "Attribuez un Lead à chaque moment du programme."));
+    formulaireProgramme.appendChild(creer("p", "aide", "Choisissez chaque Lead et le moment qu'il dirigera."));
+    zoneLeads = creer("div");
     formulaireProgramme.appendChild(zoneLeads);
-    formulaireProgramme.appendChild(bouton("+ Ajouter un Lead", "bouton bouton-secondaire", function () {
-      ajouterLigneLead(zoneLeads, leads);
-    }));
-    ajouterLigneLead(zoneLeads, leads);
+    formulaireProgramme.appendChild(bouton("+ Ajouter un Lead", "bouton bouton-secondaire", ajouterLigneLead));
 
-    var zoneInstruments = creer("div");
-    var instruments = [];
     formulaireProgramme.appendChild(creer("h4", null, "Instrumentistes"));
-    formulaireProgramme.appendChild(zoneInstruments);
-    formulaireProgramme.appendChild(bouton("+ Ajouter un instrumentiste", "bouton bouton-secondaire", function () {
-      ajouterLigneInstrument(zoneInstruments, instruments);
-    }));
+    formulaireProgramme.appendChild(creer("p", "aide", "Choisissez les membres et leurs instruments."));
+    zoneInstrumentistes = creer("div");
+    formulaireProgramme.appendChild(zoneInstrumentistes);
+    formulaireProgramme.appendChild(bouton("+ Ajouter un instrumentiste", "bouton bouton-secondaire", ajouterLigneInstrumentiste));
 
-    var submit = creer("button", "bouton", "Valider le programme");
+    var submit = creer("button", "bouton", "Valider le programme et notifier le groupe");
     submit.type = "submit";
     formulaireProgramme.appendChild(submit);
     formulaireProgramme.addEventListener("submit", function (e) {
       e.preventDefault();
       if (!date.input.value || !heure.input.value) {
-        statut("La date et l’heure du programme sont obligatoires.", true);
+        statut("La date et l'heure sont obligatoires.", true);
         return;
       }
-      if (!leads.length) {
-        statut("Ajoutez au moins un Lead.", true);
+      var participants = [], signatures = {};
+      for (var i = 0; i < lignesLeads.length; i++) {
+        var l = lignesLeads[i], id = l.membre.input.value, moment = l.moment.input.value;
+        if (!id) { statut("Sélectionnez un membre pour chaque Lead ou retirez la ligne vide.", true); return; }
+        var key = id + "|lead|" + moment;
+        if (signatures[key]) { statut("Cette personne est déjà affectée à ce moment.", true); return; }
+        signatures[key] = true;
+        participants.push({ member_id: id, role: "lead", type_lead: moment });
+      }
+      for (var j = 0; j < lignesInstrumentistes.length; j++) {
+        var x = lignesInstrumentistes[j], memberId = x.membre.input.value, role = x.role.input.value;
+        if (!memberId) { statut("Sélectionnez un membre pour chaque instrumentiste ou retirez la ligne vide.", true); return; }
+        var signature = memberId + "|" + role;
+        if (signatures[signature]) { statut("Cette personne possède déjà cette affectation dans le programme.", true); return; }
+        signatures[signature] = true;
+        participants.push({ member_id: memberId, role: role, type_lead: null });
+      }
+      if (!lignesLeads.length || !participants.some(function (x) { return x.role === "lead"; })) {
+        statut("Affectez au moins un Lead au programme.", true);
         return;
       }
-      var participants = [];
-      var signatures = {};
-      for (var i = 0; i < leads.length; i++) {
-        var l = leads[i];
-        if (!l.personne.input.value) {
-          statut("Sélectionnez un membre pour chaque Lead ou retirez la ligne vide.", true);
-          return;
-        }
-        var keyLead = l.personne.input.value + "|lead|" + l.moment.input.value;
-        if (signatures[keyLead]) {
-          statut("Cette personne est déjà affectée comme Lead à ce moment.", true);
-          return;
-        }
-        signatures[keyLead] = true;
-        participants.push({
-          member_id: l.personne.input.value,
-          role: "lead",
-          type_lead: l.moment.input.value
-        });
-      }
-      for (var j = 0; j < instruments.length; j++) {
-        var ins = instruments[j];
-        if (!ins.personne.input.value) {
-          statut("Sélectionnez un membre pour chaque instrumentiste ou retirez la ligne vide.", true);
-          return;
-        }
-        var keyInstrument = ins.personne.input.value + "|" + ins.role.input.value;
-        if (signatures[keyInstrument]) {
-          statut("Cette personne possède déjà cette affectation dans le programme.", true);
-          return;
-        }
-        signatures[keyInstrument] = true;
-        participants.push({
-          member_id: ins.personne.input.value,
-          role: ins.role.input.value,
-          type_lead: null
-        });
-      }
-
       submit.disabled = true;
-      statut("Création et validation du programme…");
       SionApi.creerProgrammeMusiqueV2({
         date: date.input.value,
         heure: heure.input.value,
         type_programme: type.input.value,
         participants: participants
-      }).then(function (id) {
+      }).then(function () {
         formulaireProgramme.reset();
         zoneLeads.textContent = "";
-        zoneInstruments.textContent = "";
-        leads.length = 0;
-        instruments.length = 0;
-        ajouterLigneLead(zoneLeads, leads);
+        zoneInstrumentistes.textContent = "";
+        lignesLeads = [];
+        lignesInstrumentistes = [];
+        ajouterLigneLead();
         statut("Programme créé. Les autres membres du groupe musical ont été notifiés.");
-        return SionApi.listerProgrammesMusique().then(function (lignes) {
-          programmes = lignes || [];
-          afficherProgrammes();
-          var p = programmes.filter(function (x) { return x.id === id; })[0];
-          if (p) afficherDetailProgramme(p);
-        });
+        chargerProgrammes();
       }).catch(function (err) {
         statut(SionApi.messageErreur(err), true);
-      }).finally(function () {
-        submit.disabled = false;
-      });
+      }).finally(function () { submit.disabled = false; });
     });
+    ajouterLigneLead();
+    ajouterLigneInstrumentiste();
     return formulaireProgramme;
-  }
-
-  function lienChant(parent, url) {
-    if (!url) return;
-    var a = creer("a", "lien-contact", "Ouvrir le lien du chant");
-    a.href = url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    parent.appendChild(a);
-  }
-
-  function afficherDetailProgramme(p) {
-    programmeOuvert = p;
-    zoneDetailProgramme(p);
-  }
-
-  function zoneDetailProgramme(p) {
-    listeDetail.textContent = "";
-    zoneProgrammes.querySelector(".detail-programme").hidden = false;
-    var entete = creer("section", "carte");
-    entete.appendChild(creer("h3", null, nomProgramme(p)));
-    entete.appendChild(creer("p", "fonctions", dateFr(p.date_programme, p.heure_debut)));
-    entete.appendChild(creer("p", "aide", p.type_programme === "repetition" ? "Répétition" : "Culte"));
-    entete.appendChild(creer("p", "aide", p.repertoire_statut === "valide" ? "Répertoire validé" : "Répertoire à préparer"));
-    entete.appendChild(bouton("← Retour aux programmes", "bouton-texte", function () {
-      zoneProgrammes.querySelector(".detail-programme").hidden = true;
-    }));
-    listeDetail.appendChild(entete);
-    statut("Chargement de l’équipe et du répertoire…");
-
-    Promise.all([
-      SionApi.listerParticipantsMusique(p.id),
-      SionApi.listerOccurrencesMusique(p.id),
-      SionApi.listerChantsMusique(),
-      lectureSeule ? Promise.resolve(false) : SionApi.peutPreparerRepertoireMusique(p.id)
-    ]).then(function (r) {
-      var participants = r[0] || [];
-      var occurrences = r[1] || [];
-      chants = r[2] || [];
-      var peutPreparer = r[3] === true;
-      var leads = participants.filter(function (x) { return x.role === "lead"; });
-      var instruments = participants.filter(function (x) { return x.role !== "lead"; });
-
-      var sectionLeads = creer("section", "carte");
-      sectionLeads.appendChild(creer("h3", null, "Leads"));
-      if (!leads.length) sectionLeads.appendChild(creer("p", "aide", "Aucun Lead affecté."));
-      leads.forEach(function (x) {
-        var m = x.membre || {};
-        sectionLeads.appendChild(creer("p", "texte-long",
-          [m.prenom, m.nom].filter(Boolean).join(" ") + " — " + libelleMoment(x.type_lead)));
-      });
-      listeDetail.appendChild(sectionLeads);
-
-      var sectionInstruments = creer("section", "carte");
-      sectionInstruments.appendChild(creer("h3", null, "Instrumentistes"));
-      if (!instruments.length) sectionInstruments.appendChild(creer("p", "aide", "Aucun instrumentiste affecté."));
-      instruments.forEach(function (x) {
-        var m = x.membre || {};
-        sectionInstruments.appendChild(creer("p", "texte-long",
-          [m.prenom, m.nom].filter(Boolean).join(" ") + " — " + libelleRole(x.role)));
-      });
-      listeDetail.appendChild(sectionInstruments);
-
-      afficherRepertoire(p, occurrences, leads, peutPreparer);
-      statut("");
-    }).catch(function (e) {
-      statut(SionApi.messageErreur(e), true);
-    });
-  }
-
-  function afficherRepertoire(programme, occurrences, leads, peutPreparer) {
-    var section = creer("section", "carte");
-    section.appendChild(creer("h3", null, "Répertoire des chants"));
-    if (!occurrences.length) {
-      section.appendChild(creer("p", "aide", "Aucun chant ajouté pour le moment."));
-    }
-
-    occurrences.forEach(function (occ) {
-      var carte = creer("article", "carte");
-      carte.appendChild(creer("h4", null, (occ.ordre ? occ.ordre + ". " : "") + (occ.chant ? occ.chant.titre : "Chant")));
-      carte.appendChild(creer("p", "aide", libelleMoment(occ.type_prestation)));
-      var responsables = occ.responsables || [];
-      carte.appendChild(creer("p", "fonctions", "Lead : " + (responsables.map(function (x) { return x.nom; }).join(", ") || "Non attribué")));
-      if (occ.tonalite_utilisee) {
-        carte.appendChild(creer("p", "aide", "Tonalité : " + occ.tonalite_utilisee));
-      } else {
-        carte.appendChild(creer("p", "aide", "Tonalité à compléter"));
-      }
-      if (occ.chant) lienChant(carte, occ.chant.url_chanson);
-
-      if (!lectureSeule) {
-        var tonalite = selectChamp("Tonalité utilisée", [["", "À définir"]].concat(TONALITES.map(function (x) { return [x, x]; })), occ.tonalite_utilisee || "");
-        var saveKey = bouton("Enregistrer la tonalité", "bouton bouton-secondaire", function () {
-          saveKey.disabled = true;
-          SionApi.modifierTonaliteOccurrenceMusique(occ.id, tonalite.input.value || null)
-            .then(function () { statut("Tonalité mise à jour."); zoneDetailProgramme(programme); })
-            .catch(function (e) { statut(SionApi.messageErreur(e), true); saveKey.disabled = false; });
-        });
-        carte.appendChild(tonalite.bloc);
-        carte.appendChild(saveKey);
-      }
-      section.appendChild(carte);
-    });
-
-    if (peutPreparer && programme.repertoire_statut !== "valide") {
-      var form = creer("form", "carte");
-      form.noValidate = true;
-      form.appendChild(creer("h4", null, "Ajouter une chanson"));
-      form.appendChild(creer("p", "aide", "Vous pouvez ajouter un nouveau chant ou réutiliser un chant déjà présent dans le catalogue et l’historique. Chaque ajout crée une nouvelle ligne d’historique pour ce programme."));
-
-      var songOptions = [["", "Nouveau chant…"]].concat(chants.map(function (x) {
-        return [x.id, x.titre];
-      }));
-      var song = selectChamp("Choisir un chant existant (facultatif)", songOptions, "");
-      var titre = champ("Titre du nouveau chant", "text", "", 200);
-      var url = champ("Lien YouTube, TikTok ou Facebook", "url", "", 1000, "https://…");
-      var moment = selectChamp("Moment du chant", MOMENTS, leads.length ? leads[0].type_lead : "louange");
-      var lead = selectChamp("Lead responsable de ce chant", [], "");
-      var tonalite = selectChamp("Tonalité (facultative)", [["", "À définir plus tard"]].concat(TONALITES.map(function (x) { return [x, x]; })), "");
-      [song, titre, url, moment, lead, tonalite].forEach(function (x) { form.appendChild(x.bloc); });
-
-      function rafraichirLeads() {
-        var momentChoisi = moment.input.value;
-        lead.input.textContent = "";
-        var disponibles = leads.filter(function (x) { return x.type_lead === momentChoisi; });
-        var vide = document.createElement("option");
-        vide.value = "";
-        vide.textContent = disponibles.length ? "Choisir un Lead" : "Aucun Lead affecté à ce moment";
-        lead.input.appendChild(vide);
-        disponibles.forEach(function (x) {
-          var m = x.membre || {};
-          var option = document.createElement("option");
-          option.value = x.member_id;
-          option.textContent = [m.prenom, m.nom].filter(Boolean).join(" ");
-          lead.input.appendChild(option);
-        });
-      }
-      function rafraichirModeChant() {
-        var nouveau = !song.input.value;
-        titre.bloc.hidden = !nouveau;
-        url.bloc.hidden = !nouveau;
-      }
-      song.input.addEventListener("change", rafraichirModeChant);
-      moment.input.addEventListener("change", rafraichirLeads);
-      rafraichirModeChant();
-      rafraichirLeads();
-
-      var add = creer("button", "bouton", "Ajouter une chanson");
-      add.type = "submit";
-      form.appendChild(add);
-      form.addEventListener("submit", function (e) {
-        e.preventDefault();
-        if (!lead.input.value) {
-          statut("Sélectionnez le Lead responsable de cette chanson.", true);
-          return;
-        }
-        if (!song.input.value && !titre.input.value.trim()) {
-          statut("Saisissez le titre du nouveau chant ou sélectionnez un chant existant.", true);
-          return;
-        }
-        add.disabled = true;
-        SionApi.ajouterChantRepertoireMusique({
-          programme_id: programme.id,
-          song_id: song.input.value || null,
-          titre: titre.input.value.trim(),
-          url_chanson: url.input.value.trim(),
-          type_prestation: moment.input.value,
-          lead_member_id: lead.input.value,
-          tonalite: tonalite.input.value || null
-        }).then(function () {
-          statut("Chanson ajoutée au répertoire.");
-          return SionApi.listerProgrammesMusique().then(function (lignes) {
-            programmes = lignes || [];
-            programmeOuvert = programmes.filter(function (x) { return x.id === programme.id; })[0] || programme;
-            zoneDetailProgramme(programmeOuvert);
-          });
-        }).catch(function (e) {
-          statut(SionApi.messageErreur(e), true);
-          add.disabled = false;
-        });
-      });
-      section.appendChild(form);
-
-      var valider = bouton("Valider le répertoire", "bouton", function () {
-        if (!window.confirm("Valider définitivement le répertoire de ce programme et notifier les membres du groupe musical ?")) return;
-        valider.disabled = true;
-        SionApi.validerRepertoireMusique(programme.id).then(function () {
-          return SionApi.listerProgrammesMusique().then(function (lignes) {
-            programmes = lignes || [];
-            programmeOuvert = programmes.filter(function (x) { return x.id === programme.id; })[0] || programme;
-            statut("Répertoire validé. Les autres membres du groupe musical ont été notifiés.");
-            zoneDetailProgramme(programmeOuvert);
-            afficherProgrammes();
-          });
-        }).catch(function (e) {
-          statut(SionApi.messageErreur(e), true);
-          valider.disabled = false;
-        });
-      });
-      section.appendChild(valider);
-    } else if (programme.repertoire_statut === "valide") {
-      section.appendChild(creer("p", "fonctions", "Répertoire validé · les membres peuvent consulter la liste des chants."));
-    } else if (!peutPreparer) {
-      section.appendChild(creer("p", "aide", "La préparation du répertoire est réservée aux Leads du programme et au responsable musical."));
-    }
-    listeDetail.appendChild(section);
   }
 
   function chargerChants() {
     statut("Chargement du catalogue…");
     SionApi.listerChantsMusique().then(function (lignes) {
       chants = lignes || [];
-      listeChants.textContent = "";
-      if (!chants.length) listeChants.appendChild(creer("p", "aide", "Aucun chant dans le catalogue. Les nouveaux chants seront ajoutés lors de la préparation d’un programme."));
-      chants.forEach(function (x) {
-        var carte = creer("article", "carte");
-        carte.appendChild(creer("h3", null, x.titre));
-        carte.appendChild(creer("p", "aide", x.tonalite ? "Tonalité de référence : " + x.tonalite : "Tonalité de référence non renseignée"));
-        lienChant(carte, x.url_chanson);
-        listeChants.appendChild(carte);
-      });
+      afficherChants();
       statut("");
     }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
   }
 
+  function afficherChants() {
+    listeChants.textContent = "";
+    if (!chants.length) listeChants.appendChild(creer("p", "aide", "Aucune chanson dans le catalogue."));
+    chants.forEach(function (chant) {
+      var carte = creer("article", "carte");
+      carte.appendChild(creer("strong", null, chant.titre));
+      carte.appendChild(creer("p", "aide", "Tonalité de référence : " + chant.tonalite + " · " + (chant.mode === "mineur" ? "Mineur" : "Majeur")));
+      if (chant.lien_externe) {
+        var a = creer("a", "lien-musique", "Ouvrir le lien");
+        a.href = chant.lien_externe; a.target = "_blank"; a.rel = "noopener noreferrer";
+        carte.appendChild(a);
+      }
+      if (!lectureSeule) {
+        carte.appendChild(bouton("Modifier la fiche du chant", "bouton bouton-secondaire", function () {
+          var titre = window.prompt("Titre du chant :", chant.titre);
+          if (titre === null) return;
+          var tonalite = window.prompt("Tonalité de référence :", chant.tonalite);
+          if (tonalite === null || TONALITES.indexOf(tonalite.trim()) === -1) {
+            statut("Tonalité non reconnue.", true); return;
+          }
+          var mode = window.prompt("Mode : majeur ou mineur", chant.mode);
+          if (mode === null || ["majeur","mineur"].indexOf(mode.trim().toLowerCase()) === -1) {
+            statut("Mode invalide.", true); return;
+          }
+          var infos = window.prompt("Informations complémentaires :", chant.informations || "");
+          if (infos === null) return;
+          SionApi.modifierChantMusique(chant.id, {
+            titre: titre.trim(), tonalite: tonalite.trim(), mode: mode.trim().toLowerCase(), informations: infos.trim()
+          }).then(chargerChants).catch(function (e) { statut(SionApi.messageErreur(e), true); });
+        }));
+      }
+      listeChants.appendChild(carte);
+    });
+  }
+
+  function construireFormulaireChant() {
+    formulaireChant = creer("form", "carte");
+    formulaireChant.noValidate = true;
+    formulaireChant.appendChild(creer("h3", null, "Ajouter une chanson au catalogue"));
+    var titre = champ("Titre", "text", "", 200);
+    var lien = champ("Lien YouTube, TikTok ou Facebook", "url", "", 1000);
+    var tonalite = selectChamp("Tonalité de référence", TONALITES.map(function (x) { return [x,x]; }), "Do");
+    var mode = selectChamp("Mode", [["majeur","Majeur"],["mineur","Mineur"]], "majeur");
+    [titre,lien,tonalite,mode].forEach(function (x) { formulaireChant.appendChild(x.bloc); });
+    var submit = creer("button", "bouton", "Ajouter au catalogue");
+    submit.type = "submit";
+    formulaireChant.appendChild(submit);
+    formulaireChant.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!titre.input.value.trim() || !lien.input.value.trim()) {
+        statut("Le titre et le lien de la chanson sont obligatoires.", true); return;
+      }
+      submit.disabled = true;
+      SionApi.creerChantMusique({
+        titre: titre.input.value.trim(), lien_externe: lien.input.value.trim(),
+        tonalite: tonalite.input.value, mode: mode.input.value
+      }).then(function () {
+        formulaireChant.reset(); chargerChants(); statut("Chanson ajoutée au catalogue.");
+      }).catch(function (err) { statut(SionApi.messageErreur(err), true); })
+        .finally(function () { submit.disabled = false; });
+    });
+    return formulaireChant;
+  }
+
   function chargerHistorique() {
-    statut("Chargement de l’historique…");
+    statut("Chargement de l'historique…");
     SionApi.listerHistoriqueChantsMusique().then(function (lignes) {
       listeHistorique.textContent = "";
-      if (!lignes.length) listeHistorique.appendChild(creer("p", "aide", "Aucune utilisation de chant enregistrée."));
-      lignes.forEach(function (x) {
+      if (!lignes.length) listeHistorique.appendChild(creer("p", "aide", "Aucun répertoire validé dans l'historique."));
+      lignes.forEach(function (l) {
         var carte = creer("article", "carte");
-        carte.appendChild(creer("h3", null, x.titre_chant || "Chant"));
-        var p = x.programme || {};
-        carte.appendChild(creer("p", "fonctions", dateFr(p.date_programme, p.heure_debut)));
-        carte.appendChild(creer("p", "aide", libelleMoment(x.type_prestation)));
-        carte.appendChild(creer("p", "aide", "Lead : " + ((x.responsables || []).join(", ") || "Non renseigné")));
-        carte.appendChild(creer("p", "aide", "Tonalité : " + (x.tonalite_utilisee || "À compléter")));
-        if (p.titre) carte.appendChild(creer("p", "aide", "Programme : " + p.titre));
-        lienChant(carte, x.url_chanson);
+        carte.appendChild(creer("strong", null, l.titre_chant));
+        carte.appendChild(creer("p", "fonctions", libelleMoment(l.type_prestation) + " · " + l.tonalite_utilisee + " · " +
+          (l.mode_utilise === "mineur" ? "Mineur" : "Majeur")));
+        if (l.programme) carte.appendChild(creer("p", "aide", dateFr(l.programme.date_programme, l.programme.heure_debut)));
+        (l.responsables || []).forEach(function (nom) { carte.appendChild(creer("p", "aide", "Lead : " + nom)); });
+        if (l.lien_externe) {
+          var a = creer("a", "lien-musique", "Ouvrir le lien du chant");
+          a.href = l.lien_externe; a.target = "_blank"; a.rel = "noopener noreferrer";
+          carte.appendChild(a);
+        }
         listeHistorique.appendChild(carte);
       });
       statut("");
@@ -541,12 +566,14 @@
 
   function choisirOnglet(nom) {
     ongletActif = nom;
-    panneau.querySelectorAll("[data-musique-onglet]").forEach(function (b) {
+    var boutons = panneau.querySelectorAll("[data-musique-onglet]");
+    boutons.forEach(function (b) {
       b.setAttribute("aria-pressed", b.getAttribute("data-musique-onglet") === nom ? "true" : "false");
     });
     zoneProgrammes.hidden = nom !== "programmes";
     zoneChants.hidden = nom !== "chants";
     zoneHistorique.hidden = nom !== "historique";
+    zoneDetail.hidden = true;
     if (nom === "programmes") chargerProgrammes();
     if (nom === "chants") chargerChants();
     if (nom === "historique") chargerHistorique();
@@ -565,12 +592,10 @@
     panneau = creer("section", "carte");
     panneau.hidden = true;
     panneau.appendChild(bouton("← Retour au menu Plus", "bouton-texte", function () {
-      panneau.hidden = true;
-      menuListe.hidden = false;
-      statut("");
+      panneau.hidden = true; menuListe.hidden = false; statut("");
     }));
     panneau.appendChild(creer("h2", null, "Espace du Groupe musical"));
-    panneau.appendChild(creer("p", "aide", "Le programme est créé en premier. Les Leads préparent ensuite le répertoire, qui est validé séparément."));
+    panneau.appendChild(creer("p", "aide", "Tout membre du groupe musical peut créer un programme. La préparation et la validation du répertoire sont réservées aux Leads du programme et au responsable musical."));
     message = creer("p", "message");
     message.setAttribute("role", "status");
     message.setAttribute("aria-live", "polite");
@@ -578,47 +603,35 @@
     panneau.appendChild(message);
 
     var nav = creer("div", "actions");
-    [["programmes", "Programmes"], ["chants", "Catalogue de chants"], ["historique", "Historique des chants"]].forEach(function (item) {
-      var b = bouton(item[1], "bouton bouton-secondaire", function () { choisirOnglet(item[0]); });
-      b.setAttribute("data-musique-onglet", item[0]);
+    [["programmes","Programmes"],["chants","Catalogue des chants"],["historique","Historique des chants"]].forEach(function (x) {
+      var b = bouton(x[1], "bouton bouton-secondaire", function () { choisirOnglet(x[0]); });
+      b.setAttribute("data-musique-onglet", x[0]);
       nav.appendChild(b);
     });
     panneau.appendChild(nav);
 
     zoneProgrammes = creer("div");
-    zoneChants = creer("div");
-    zoneChants.hidden = true;
-    zoneHistorique = creer("div");
-    zoneHistorique.hidden = true;
-    formulaireProgramme = null;
+    zoneDetail = creer("section", "carte");
+    zoneDetail.hidden = true;
+    zoneChants = creer("div"); zoneChants.hidden = true;
+    zoneHistorique = creer("div"); zoneHistorique.hidden = true;
     listeProgrammes = creer("div");
     listeChants = creer("div");
     listeHistorique = creer("div");
-    var detail = creer("section", "detail-programme");
-    detail.hidden = true;
-    listeDetail = creer("div");
-    detail.appendChild(listeDetail);
-    zoneProgrammes.appendChild(zoneProgrammesFormulaire = creer("div"));
-    zoneProgrammes.appendChild(detail);
-    zoneProgrammes.appendChild(listeProgrammes);
-    zoneChants.appendChild(creer("h3", null, "Catalogue des chants"));
-    zoneChants.appendChild(listeChants);
-    zoneHistorique.appendChild(creer("h3", null, "Historique des chants programmés"));
-    zoneHistorique.appendChild(listeHistorique);
     panneau.appendChild(zoneProgrammes);
+    panneau.appendChild(zoneDetail);
     panneau.appendChild(zoneChants);
     panneau.appendChild(zoneHistorique);
+    zoneHistorique.appendChild(creer("h3", null, "Historique des utilisations validées"));
+    zoneHistorique.appendChild(listeHistorique);
     contenu.appendChild(panneau);
 
     menu.addEventListener("click", function () {
-      menuListe.hidden = true;
-      panneau.hidden = false;
-      choisirOnglet(ongletActif);
+      menuListe.hidden = true; panneau.hidden = false; choisirOnglet(ongletActif);
     });
     var plus = document.getElementById("onglet-plus");
     if (plus) plus.addEventListener("click", function () {
-      menuListe.hidden = false;
-      panneau.hidden = true;
+      menuListe.hidden = false; panneau.hidden = true;
     });
   }
 
@@ -628,24 +641,20 @@
       return SionApi.chargerMaFiche(user.id);
     }).then(function (fiche) {
       if (!fiche || !fiche.membre || !fiche.membre.compte_actif || fiche.membre.statut !== "membre") {
-        estPasteur = false;
-        estMembreMusique = false;
-        lectureSeule = true;
+        estPasteur = false; estMembreMusique = false; lectureSeule = true; membreConnecteId = null;
         if (menuItem) menuItem.hidden = true;
         return;
       }
+      membreConnecteId = fiche.membre.id;
       estPasteur = (fiche.fonctions || []).indexOf("Pasteur") !== -1;
       estMembreMusique = (fiche.departements || []).some(function (d) { return d.nom === "Groupe musical"; });
       lectureSeule = estPasteur || !estMembreMusique;
       menuItem.hidden = !(estPasteur || estMembreMusique);
       if (formulaireProgramme) formulaireProgramme.hidden = lectureSeule;
-      if (menuItem.hidden) {
-        panneau.hidden = true;
-        menuListe.hidden = false;
-      }
+      if (formulaireChant) formulaireChant.hidden = lectureSeule;
+      if (menuItem.hidden) { panneau.hidden = true; menuListe.hidden = false; }
     }).catch(function () {
-      menuItem.hidden = true;
-      panneau.hidden = true;
+      menuItem.hidden = true; panneau.hidden = true;
     });
   }
 
@@ -656,9 +665,12 @@
     menuListe = vuePlus && vuePlus.querySelector(".menu-liste");
     if (!contenu || !menuListe) return;
     initialiserInterface(contenu);
-    formulaireProgramme = construireFormulaireProgramme();
-    zoneProgrammesFormulaire.appendChild(formulaireProgramme);
+    construireFormulaireProgramme();
+    construireFormulaireChant();
+    zoneProgrammes.insertBefore(formulaireProgramme, listeProgrammes);
+    zoneChants.appendChild(formulaireChant);
     formulaireProgramme.hidden = true;
+    formulaireChant.hidden = true;
     SionApi.surChangementSession(function (event) {
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "INITIAL_SESSION") {
         Promise.resolve().then(actualiserAcces);
@@ -667,10 +679,6 @@
     actualiserAcces();
   }
 
-  var zoneProgrammesFormulaire;
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initialiser);
-  } else {
-    initialiser();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialiser);
+  else initialiser();
 })();
