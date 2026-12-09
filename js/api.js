@@ -776,7 +776,8 @@
       p_type_programme: p.type_programme,
       p_titre: p.titre || null,
       p_notes: p.notes || null,
-      p_participants: p.participants || []
+      p_participants: p.participants || [],
+      p_chants: p.chants || []
     }).then(verifier);
   }
 
