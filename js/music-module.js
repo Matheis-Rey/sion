@@ -1,0 +1,492 @@
+(function () {
+  "use strict";
+
+  var menuItem, menuListe, panneau, contenuPanneau, message, zoneProgrammes;
+  var zoneChants, zoneDetail, formulaireProgramme, formulaireChant;
+  var membres = [], programmes = [], chants = [];
+  var programmeOuvert = null;
+  var estPasteur = false, estMembreMusique = false, lectureSeule = true;
+  var ongletActif = "programmes";
+
+  var TONALITES = ["Do", "Do dièse", "Ré", "Ré dièse", "Mi", "Fa", "Fa dièse", "Sol", "Sol dièse", "La", "La dièse", "Si"];
+  var ROLES = [
+    ["lead", "Dirigeant / chantre"],
+    ["batteur", "Batteur"],
+    ["bassiste", "Bassiste"],
+    ["soliste", "Soliste"],
+    ["guitariste", "Guitariste"],
+    ["pianiste", "Pianiste"],
+    ["choriste", "Choriste"]
+  ];
+  var TYPES_LEAD = [
+    ["pre_culte", "Avant-culte"],
+    ["louange", "Louange"],
+    ["adoration", "Adoration"],
+    ["sortie", "Sortie"]
+  ];
+
+  function creer(tag, classe, texte) {
+    var e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (texte !== undefined && texte !== null) e.textContent = texte;
+    return e;
+  }
+
+  function bouton(texte, classe, action) {
+    var b = creer("button", classe || "bouton bouton-secondaire", texte);
+    b.type = "button";
+    b.addEventListener("click", action);
+    return b;
+  }
+
+  function champ(label, type, valeur, max) {
+    var bloc = creer("div", "champ-musique");
+    var id = "musique-" + Math.random().toString(36).slice(2);
+    var l = creer("label", null, label);
+    l.htmlFor = id;
+    var input = document.createElement(type === "textarea" ? "textarea" : "input");
+    input.id = id;
+    if (type !== "textarea") input.type = type;
+    if (max) input.maxLength = max;
+    if (valeur !== undefined && valeur !== null) input.value = valeur;
+    bloc.appendChild(l);
+    bloc.appendChild(input);
+    return { bloc: bloc, input: input };
+  }
+
+  function selectChamp(label, options, valeur) {
+    var bloc = creer("div", "champ-musique");
+    var id = "musique-" + Math.random().toString(36).slice(2);
+    var l = creer("label", null, label);
+    l.htmlFor = id;
+    var select = document.createElement("select");
+    select.id = id;
+    options.forEach(function (o) {
+      var option = document.createElement("option");
+      option.value = o[0];
+      option.textContent = o[1];
+      if (o[0] === valeur) option.selected = true;
+      select.appendChild(option);
+    });
+    bloc.appendChild(l);
+    bloc.appendChild(select);
+    return { bloc: bloc, input: select };
+  }
+
+  function statut(texte, erreur) {
+    message.hidden = !texte;
+    message.textContent = texte || "";
+    message.className = erreur ? "message erreur" : "message";
+  }
+
+  function dateFr(date, heure) {
+    if (!date) return "Date non précisée";
+    var d = new Date(date + "T00:00:00");
+    var s = isNaN(d.getTime()) ? date : d.toLocaleDateString("fr-FR", {
+      weekday: "long", day: "2-digit", month: "long", year: "numeric"
+    });
+    return s + (heure ? " · " + heure.slice(0, 5) : "");
+  }
+
+  function nomMembre(id) {
+    var m = membres.filter(function (x) { return x.id === id; })[0];
+    return m ? [m.prenom, m.nom].filter(Boolean).join(" ") : "Membre";
+  }
+
+  function libelleRole(role, typeLead) {
+    var r = ROLES.filter(function (x) { return x[0] === role; })[0];
+    var t = TYPES_LEAD.filter(function (x) { return x[0] === typeLead; })[0];
+    return (r ? r[1] : role) + (t ? " · " + t[1] : "");
+  }
+
+  function chargerProgrammes() {
+    statut("Chargement des programmes…");
+    SionApi.listerProgrammesMusique().then(function (lignes) {
+      programmes = lignes || [];
+      afficherProgrammes();
+      statut("");
+    }).catch(function (e) {
+      statut(SionApi.messageErreur(e), true);
+    });
+  }
+
+  function afficherProgrammes() {
+    zoneProgrammes.textContent = "";
+    if (!programmes.length) {
+      zoneProgrammes.appendChild(creer("p", "aide", "Aucun programme musical enregistré."));
+      return;
+    }
+    programmes.forEach(function (p) {
+      var carte = creer("article", "carte");
+      carte.appendChild(creer("h3", null, p.titre || "Programme musical"));
+      carte.appendChild(creer("p", "fonctions", dateFr(p.date_programme, p.heure_debut)));
+      carte.appendChild(creer("p", "aide", "Statut : " + (p.statut === "valide" ? "Validé" : p.statut === "annule" ? "Annulé" : "Brouillon")));
+      if (p.notes) carte.appendChild(creer("p", "texte-long", p.notes));
+      var actions = creer("div", "actions");
+      actions.appendChild(bouton("Voir les participants", "bouton bouton-secondaire", function () {
+        afficherDetailProgramme(p);
+      }));
+      if (!lectureSeule && p.statut !== "annule") {
+        if (p.statut === "brouillon") {
+          actions.appendChild(bouton("Valider", "bouton", function () {
+            if (!window.confirm("Valider ce programme ?")) return;
+            SionApi.validerProgrammeMusique(p.id).then(chargerProgrammes).catch(function (e) {
+              statut(SionApi.messageErreur(e), true);
+            });
+          }));
+        }
+        actions.appendChild(bouton("Annuler", "bouton bouton-danger", function () {
+          if (!window.confirm("Annuler ce programme musical ?")) return;
+          SionApi.annulerProgrammeMusique(p.id).then(function () {
+            programmeOuvert = null;
+            zoneDetail.hidden = true;
+            chargerProgrammes();
+          }).catch(function (e) {
+            statut(SionApi.messageErreur(e), true);
+          });
+        }));
+      }
+      carte.appendChild(actions);
+      zoneProgrammes.appendChild(carte);
+    });
+  }
+
+  function afficherDetailProgramme(p) {
+    programmeOuvert = p;
+    zoneDetail.textContent = "";
+    zoneDetail.hidden = false;
+    zoneDetail.appendChild(creer("h3", null, "Participants — " + (p.titre || dateFr(p.date_programme, p.heure_debut))));
+    var liste = creer("div", "liste");
+    zoneDetail.appendChild(liste);
+    statut("Chargement des participants…");
+    Promise.all([
+      SionApi.listerParticipantsMusique(p.id),
+      membres.length ? Promise.resolve(membres) : SionApi.listerMembresMusique()
+    ]).then(function (resultats) {
+      membres = resultats[1] || [];
+      liste.textContent = "";
+      var participants = resultats[0] || [];
+      if (!participants.length) liste.appendChild(creer("p", "aide", "Aucun participant affecté."));
+      participants.forEach(function (part) {
+        var ligne = creer("article", "carte");
+        ligne.appendChild(creer("strong", null, nomMembre(part.member_id)));
+        ligne.appendChild(creer("p", "aide", libelleRole(part.role, part.type_lead)));
+        if (!lectureSeule) {
+          ligne.appendChild(bouton("Retirer", "bouton bouton-danger", function () {
+            if (!window.confirm("Retirer ce participant du programme ?")) return;
+            SionApi.retirerParticipantMusique(part.id).then(function () {
+              afficherDetailProgramme(p);
+            }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
+          }));
+        }
+        liste.appendChild(ligne);
+      });
+      if (!lectureSeule) ajouterFormulaireParticipant(zoneDetail, p);
+      statut("");
+    }).catch(function (e) {
+      statut(SionApi.messageErreur(e), true);
+    });
+  }
+
+  function ajouterFormulaireParticipant(parent, p) {
+    var form = creer("form", "carte");
+    form.noValidate = true;
+    form.appendChild(creer("h4", null, "Ajouter un participant"));
+    var options = membres.map(function (m) {
+      return [m.id, [m.prenom, m.nom].filter(Boolean).join(" ")];
+    });
+    if (!options.length) {
+      form.appendChild(creer("p", "aide", "Aucun membre actif du Groupe musical n'est disponible."));
+      parent.appendChild(form);
+      return;
+    }
+    var membre = selectChamp("Membre", options);
+    var role = selectChamp("Rôle", ROLES, "lead");
+    var type = selectChamp("Moment dirigé", TYPES_LEAD, "louange");
+    var boutonAjouter = creer("button", "bouton", "Ajouter au programme");
+    boutonAjouter.type = "submit";
+    form.appendChild(membre.bloc);
+    form.appendChild(role.bloc);
+    form.appendChild(type.bloc);
+    form.appendChild(boutonAjouter);
+    function actualiserType() { type.bloc.hidden = role.input.value !== "lead"; }
+    role.input.addEventListener("change", actualiserType);
+    actualiserType();
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      boutonAjouter.disabled = true;
+      SionApi.ajouterParticipantMusique({
+        programme_id: p.id,
+        member_id: membre.input.value,
+        role: role.input.value,
+        type_lead: type.input.value
+      }).then(function () {
+        afficherDetailProgramme(p);
+      }).catch(function (err) {
+        statut(SionApi.messageErreur(err), true);
+        boutonAjouter.disabled = false;
+      });
+    });
+    parent.appendChild(form);
+  }
+
+  function construireFormulaireProgramme() {
+    formulaireProgramme = creer("form", "carte");
+    formulaireProgramme.noValidate = true;
+    formulaireProgramme.appendChild(creer("h3", null, "Créer un programme"));
+    var d = champ("Date du programme", "date");
+    var h = champ("Heure de début", "time");
+    var t = champ("Titre (facultatif)", "text", "", 120);
+    var n = champ("Notes (facultatif)", "textarea", "", 1500);
+    [d, h, t, n].forEach(function (x) { formulaireProgramme.appendChild(x.bloc); });
+    var submit = creer("button", "bouton", "Enregistrer le programme");
+    submit.type = "submit";
+    formulaireProgramme.appendChild(submit);
+    formulaireProgramme.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!d.input.value || !h.input.value) {
+        statut("La date et l'heure sont obligatoires.", true);
+        return;
+      }
+      submit.disabled = true;
+      SionApi.creerProgrammeMusique({
+        date: d.input.value, heure: h.input.value,
+        titre: t.input.value.trim(), notes: n.input.value.trim()
+      }).then(function () {
+        formulaireProgramme.reset();
+        statut("Programme enregistré.");
+        chargerProgrammes();
+      }).catch(function (err) {
+        statut(SionApi.messageErreur(err), true);
+      }).finally(function () { submit.disabled = false; });
+    });
+    return formulaireProgramme;
+  }
+
+  function chargerChants() {
+    statut("Chargement du répertoire…");
+    SionApi.listerChantsMusique().then(function (lignes) {
+      chants = lignes || [];
+      afficherChants();
+      statut("");
+    }).catch(function (e) {
+      statut(SionApi.messageErreur(e), true);
+    });
+  }
+
+  function afficherChants() {
+    zoneChants.textContent = "";
+    if (!chants.length) {
+      zoneChants.appendChild(creer("p", "aide", "Le répertoire ne contient aucun chant actif."));
+      return;
+    }
+    chants.forEach(function (chant) {
+      var carte = creer("article", "carte");
+      carte.appendChild(creer("h3", null, chant.titre));
+      carte.appendChild(creer("p", "fonctions", "Tonalité : " + chant.tonalite + " · " + (chant.mode === "mineur" ? "Mineur" : "Majeur")));
+      if (chant.informations) carte.appendChild(creer("p", "texte-long", chant.informations));
+      if (!lectureSeule) {
+        var actions = creer("div", "actions");
+        actions.appendChild(bouton("Modifier", "bouton bouton-secondaire", function () {
+          modifierChant(chant);
+        }));
+        actions.appendChild(bouton("Archiver", "bouton bouton-danger", function () {
+          if (!window.confirm("Archiver « " + chant.titre + " » ? Le chant ne sera plus proposé dans le répertoire actif.")) return;
+          SionApi.archiverChantMusique(chant.id).then(chargerChants).catch(function (e) {
+            statut(SionApi.messageErreur(e), true);
+          });
+        }));
+        carte.appendChild(actions);
+      }
+      zoneChants.appendChild(carte);
+    });
+  }
+
+  function modifierChant(chant) {
+    var titre = window.prompt("Titre du chant :", chant.titre);
+    if (titre === null) return;
+    titre = titre.trim();
+    if (!titre) { statut("Le titre ne peut pas être vide.", true); return; }
+    var tonalite = window.prompt("Tonalité (Do, Do dièse, Ré, Ré dièse, Mi, Fa, Fa dièse, Sol, Sol dièse, La, La dièse, Si) :", chant.tonalite);
+    if (tonalite === null) return;
+    if (TONALITES.indexOf(tonalite.trim()) === -1) {
+      statut("Tonalité non reconnue. Utilisez une tonalité de la liste.", true);
+      return;
+    }
+    var mode = window.prompt("Mode : majeur ou mineur", chant.mode);
+    if (mode === null) return;
+    mode = mode.trim().toLowerCase();
+    if (mode !== "majeur" && mode !== "mineur") {
+      statut("Le mode doit être « majeur » ou « mineur ».", true);
+      return;
+    }
+    var infos = window.prompt("Informations, lien audio ou notes (facultatif) :", chant.informations || "");
+    if (infos === null) return;
+    SionApi.modifierChantMusique(chant.id, {
+      titre: titre, tonalite: tonalite.trim(), mode: mode, informations: infos.trim()
+    }).then(chargerChants).catch(function (e) { statut(SionApi.messageErreur(e), true); });
+  }
+
+  function construireFormulaireChant() {
+    formulaireChant = creer("form", "carte");
+    formulaireChant.noValidate = true;
+    formulaireChant.appendChild(creer("h3", null, "Ajouter un chant au répertoire"));
+    var t = champ("Titre du chant", "text", "", 200);
+    var ton = selectChamp("Tonalité", TONALITES.map(function (x) { return [x, x]; }), "Do");
+    var mode = selectChamp("Mode", [["majeur", "Majeur"], ["mineur", "Mineur"]], "majeur");
+    var infos = champ("Lien audio / vidéo ou informations (facultatif)", "textarea", "", 1500);
+    [t, ton, mode, infos].forEach(function (x) { formulaireChant.appendChild(x.bloc); });
+    var submit = creer("button", "bouton", "Enregistrer le chant");
+    submit.type = "submit";
+    formulaireChant.appendChild(submit);
+    formulaireChant.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!t.input.value.trim()) {
+        statut("Le titre du chant est obligatoire.", true);
+        return;
+      }
+      submit.disabled = true;
+      SionApi.creerChantMusique({
+        titre: t.input.value.trim(), tonalite: ton.input.value,
+        mode: mode.input.value, informations: infos.input.value.trim()
+      }).then(function () {
+        formulaireChant.reset();
+        statut("Chant ajouté au répertoire.");
+        chargerChants();
+      }).catch(function (err) {
+        statut(SionApi.messageErreur(err), true);
+      }).finally(function () { submit.disabled = false; });
+    });
+    return formulaireChant;
+  }
+
+  function choisirOnglet(nom) {
+    ongletActif = nom;
+    var boutons = panneau.querySelectorAll("[data-musique-onglet]");
+    boutons.forEach(function (b) {
+      var actif = b.getAttribute("data-musique-onglet") === nom;
+      b.setAttribute("aria-pressed", actif ? "true" : "false");
+    });
+    zoneProgrammes.hidden = nom !== "programmes";
+    zoneChants.hidden = nom !== "chants";
+    zoneDetail.hidden = true;
+    if (nom === "programmes") chargerProgrammes();
+    if (nom === "chants") chargerChants();
+  }
+
+  function initialiserInterface(contenu) {
+    menuItem = creer("li");
+    menuItem.hidden = true;
+    var menu = creer("button", "item-menu");
+    menu.type = "button";
+    menu.appendChild(creer("strong", null, "Groupe musical"));
+    menu.appendChild(creer("span", null, "Programmes, participants et répertoire de chants"));
+    menuItem.appendChild(menu);
+    menuListe.appendChild(menuItem);
+
+    panneau = creer("section", "carte");
+    panneau.hidden = true;
+    var retour = bouton("← Retour au menu Plus", "bouton-texte", function () {
+      panneau.hidden = true;
+      menuListe.hidden = false;
+      statut("");
+    });
+    panneau.appendChild(retour);
+    panneau.appendChild(creer("h2", null, "Espace du Groupe musical"));
+    panneau.appendChild(creer("p", "aide", "Gestion des programmes et du répertoire musical. Les modifications sont réservées aux membres du Groupe musical."));
+    message = creer("p", "message");
+    message.setAttribute("role", "status");
+    message.setAttribute("aria-live", "polite");
+    message.hidden = true;
+    panneau.appendChild(message);
+
+    var nav = creer("div", "actions");
+    var tabProgrammes = bouton("Programmes", "bouton bouton-secondaire", function () { choisirOnglet("programmes"); });
+    tabProgrammes.setAttribute("data-musique-onglet", "programmes");
+    var tabChants = bouton("Répertoire de chants", "bouton bouton-secondaire", function () { choisirOnglet("chants"); });
+    tabChants.setAttribute("data-musique-onglet", "chants");
+    nav.appendChild(tabProgrammes);
+    nav.appendChild(tabChants);
+    panneau.appendChild(nav);
+
+    contenuPanneau = creer("div");
+    zoneProgrammes = creer("div");
+    zoneDetail = creer("section", "carte");
+    zoneDetail.hidden = true;
+    zoneChants = creer("div");
+    zoneChants.hidden = true;
+    contenuPanneau.appendChild(zoneProgrammes);
+    contenuPanneau.appendChild(zoneDetail);
+    contenuPanneau.appendChild(zoneChants);
+    panneau.appendChild(contenuPanneau);
+    contenu.appendChild(panneau);
+
+    menu.addEventListener("click", function () {
+      menuListe.hidden = true;
+      panneau.hidden = false;
+      choisirOnglet(ongletActif);
+    });
+    var plus = document.getElementById("onglet-plus");
+    if (plus) plus.addEventListener("click", function () {
+      menuListe.hidden = false;
+      panneau.hidden = true;
+    });
+  }
+
+  function actualiserAcces() {
+    SionApi.utilisateur().then(function (user) {
+      if (!user) return null;
+      return SionApi.chargerMaFiche(user.id);
+    }).then(function (fiche) {
+      if (!fiche || !fiche.membre || !fiche.membre.compte_actif || fiche.membre.statut !== "membre") {
+        estPasteur = false;
+        estMembreMusique = false;
+        lectureSeule = true;
+        if (menuItem) menuItem.hidden = true;
+        return;
+      }
+      estPasteur = (fiche.fonctions || []).indexOf("Pasteur") !== -1;
+      estMembreMusique = (fiche.departements || []).some(function (d) {
+        return d.nom === "Groupe musical";
+      });
+      lectureSeule = estPasteur || !estMembreMusique;
+      menuItem.hidden = !(estPasteur || estMembreMusique);
+      if (menuItem.hidden) {
+        panneau.hidden = true;
+        menuListe.hidden = false;
+      }
+    }).catch(function () {
+      menuItem.hidden = true;
+      panneau.hidden = true;
+    });
+  }
+
+  function initialiser() {
+    if (!window.SionApi) return;
+    var vuePlus = document.getElementById("vue-plus");
+    var contenu = vuePlus && vuePlus.querySelector(".contenu");
+    menuListe = vuePlus && vuePlus.querySelector(".menu-liste");
+    if (!contenu || !menuListe) return;
+
+    initialiserInterface(contenu);
+    if (!lectureSeule) {
+      construireFormulaireProgramme();
+      construireFormulaireChant();
+    }
+    zoneProgrammes.appendChild(lectureSeule ? creer("p", "aide", "Consultation en lecture seule.") : formulaireProgramme);
+    zoneChants.appendChild(lectureSeule ? creer("p", "aide", "Consultation en lecture seule.") : formulaireChant);
+
+    SionApi.surChangementSession(function (event) {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "INITIAL_SESSION") {
+        Promise.resolve().then(actualiserAcces);
+      }
+    });
+    actualiserAcces();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialiser);
+  } else {
+    initialiser();
+  }
+})();
