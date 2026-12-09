@@ -21,7 +21,7 @@
     ["choriste", "Choriste"]
   ];
   var TYPES_LEAD = [
-    ["pre_culte", "Avant-culte"],
+    ["pre_culte", "Pré-culte"],
     ["louange", "Louange"],
     ["adoration", "Adoration"],
     ["sortie", "Sortie"]
