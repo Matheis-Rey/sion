@@ -607,3 +607,29 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
 
 .faq summary { min-height: 48px; padding: 12px; font-weight: 600; cursor: pointer; }
 .faq details p { margin: 0; padding: 0 12px 12px; }
+
+
+/* Module Musique : champs adaptés aux écrans mobiles */
+.champ-musique { margin: 0 0 14px; }
+.champ-musique label { display: block; margin: 12px 0 6px; font-weight: 600; }
+.champ-musique input,
+.champ-musique textarea,
+.champ-musique select {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1.5px solid var(--dore-fonce);
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: var(--encre);
+  font: inherit;
+}
+.champ-musique textarea { min-height: 96px; resize: vertical; }
+.champ-musique input:focus-visible,
+.champ-musique textarea:focus-visible,
+.champ-musique select:focus-visible {
+  outline: 3px solid var(--dore);
+  outline-offset: 2px;
+}
