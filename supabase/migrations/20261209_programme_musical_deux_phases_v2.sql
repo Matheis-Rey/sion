@@ -282,3 +282,64 @@ FOR EACH ROW EXECUTE FUNCTION private.notify_music_repertoire_validated();
 REVOKE ALL ON FUNCTION public.creer_programme_musique_v2(date,time without time zone,text,text,text,jsonb) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.creer_programme_complet_musique(date,time without time zone,text,text,text,jsonb,jsonb) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.ajouter_chant_repertoire_musique(uuid,uuid,text,text,text,uuid,text) FROM PUBLIC,anon,authenticated;
+
+-- Les brouillons du répertoire ne sont visibles qu'aux Leads affectés et au responsable musical.
+DROP POLICY IF EXISTS music_group_full_access ON public.music_song_occurrences;
+CREATE POLICY music_group_repertoire_read ON public.music_song_occurrences
+FOR SELECT TO authenticated
+USING (
+  private.is_music_member()
+  AND (
+    EXISTS (SELECT 1 FROM public.music_programmes mp
+      WHERE mp.id=programme_id AND mp.repertoire_statut='valide')
+    OR public.peut_preparer_repertoire_musique(programme_id)
+  )
+);
+CREATE POLICY music_group_repertoire_insert ON public.music_song_occurrences
+FOR INSERT TO authenticated
+WITH CHECK (
+  public.peut_preparer_repertoire_musique(programme_id)
+  AND EXISTS (SELECT 1 FROM public.music_programmes mp
+    WHERE mp.id=programme_id AND mp.repertoire_statut IN('a_preparer','en_preparation'))
+);
+CREATE POLICY music_group_repertoire_update ON public.music_song_occurrences
+FOR UPDATE TO authenticated
+USING (public.peut_preparer_repertoire_musique(programme_id))
+WITH CHECK (public.peut_preparer_repertoire_musique(programme_id));
+CREATE POLICY music_group_repertoire_delete ON public.music_song_occurrences
+FOR DELETE TO authenticated
+USING (
+  public.peut_preparer_repertoire_musique(programme_id)
+  AND EXISTS (SELECT 1 FROM public.music_programmes mp
+    WHERE mp.id=programme_id AND mp.repertoire_statut IN('a_preparer','en_preparation'))
+);
+
+DROP POLICY IF EXISTS music_group_full_access ON public.music_song_occurrence_leads;
+CREATE POLICY music_group_repertoire_lead_read ON public.music_song_occurrence_leads
+FOR SELECT TO authenticated
+USING (
+  private.is_music_member()
+  AND (
+    EXISTS (SELECT 1 FROM public.music_programmes mp
+      WHERE mp.id=programme_id AND mp.repertoire_statut='valide')
+    OR public.peut_preparer_repertoire_musique(programme_id)
+  )
+);
+CREATE POLICY music_group_repertoire_lead_insert ON public.music_song_occurrence_leads
+FOR INSERT TO authenticated
+WITH CHECK (
+  public.peut_preparer_repertoire_musique(programme_id)
+  AND EXISTS (SELECT 1 FROM public.music_programmes mp
+    WHERE mp.id=programme_id AND mp.repertoire_statut IN('a_preparer','en_preparation'))
+);
+CREATE POLICY music_group_repertoire_lead_update ON public.music_song_occurrence_leads
+FOR UPDATE TO authenticated
+USING (public.peut_preparer_repertoire_musique(programme_id))
+WITH CHECK (public.peut_preparer_repertoire_musique(programme_id));
+CREATE POLICY music_group_repertoire_lead_delete ON public.music_song_occurrence_leads
+FOR DELETE TO authenticated
+USING (
+  public.peut_preparer_repertoire_musique(programme_id)
+  AND EXISTS (SELECT 1 FROM public.music_programmes mp
+    WHERE mp.id=programme_id AND mp.repertoire_statut IN('a_preparer','en_preparation'))
+);
