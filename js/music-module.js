@@ -4,13 +4,14 @@
   var menuItem, menuListe, panneau, contenuPanneau, message, zoneProgrammes;
   var zoneChants, zoneHistorique, zoneDetail, listeProgrammes, listeChants, listeHistorique, formulaireProgramme, formulaireChant;
   var membres = [], programmes = [], chants = [];
+  var zoneLignesParticipants, lignesParticipantsProgramme = [];
   var programmeOuvert = null;
   var estPasteur = false, estMembreMusique = false, lectureSeule = true;
   var ongletActif = "programmes";
 
   var TONALITES = ["Do", "Do dièse", "Ré", "Ré dièse", "Mi", "Fa", "Fa dièse", "Sol", "Sol dièse", "La", "La dièse", "Si"];
   var ROLES = [
-    ["lead", "Dirigeant / chantre"],
+    ["lead", "Lead"],
     ["batteur", "Batteur"],
     ["bassiste", "Bassiste"],
     ["soliste", "Soliste"],
@@ -103,8 +104,12 @@
     statut("Chargement des programmes…");
     SionApi.listerProgrammesMusique().then(function (lignes) {
       programmes = lignes || [];
-      afficherProgrammes();
-      statut("");
+      return SionApi.listerMembresMusique().then(function (liste) {
+        membres = liste || [];
+        rafraichirOptionsParticipants();
+        afficherProgrammes();
+        statut("");
+      });
     }).catch(function (e) {
       statut(SionApi.messageErreur(e), true);
     });
@@ -120,6 +125,7 @@
       var carte = creer("article", "carte");
       carte.appendChild(creer("h3", null, p.titre || "Programme musical"));
       carte.appendChild(creer("p", "fonctions", dateFr(p.date_programme, p.heure_debut)));
+      carte.appendChild(creer("p", "aide", p.type_programme === "repetition" ? "Répétition" : "Culte"));
       carte.appendChild(creer("p", "aide", "Statut : " + (p.statut === "valide" ? "Validé" : p.statut === "annule" ? "Annulé" : "Brouillon")));
       if (p.notes) carte.appendChild(creer("p", "texte-long", p.notes));
       var actions = creer("div", "actions");
@@ -155,7 +161,8 @@
     programmeOuvert = p;
     zoneDetail.textContent = "";
     zoneDetail.hidden = false;
-    zoneDetail.appendChild(creer("h3", null, "Participants — " + (p.titre || dateFr(p.date_programme, p.heure_debut))));
+    zoneDetail.appendChild(creer("h3", null, "Équipe du programme — " + (p.titre || dateFr(p.date_programme, p.heure_debut))));
+    zoneDetail.appendChild(creer("p", "aide", p.type_programme === "repetition" ? "Répétition" : "Culte"));
     var liste = creer("div", "liste");
     zoneDetail.appendChild(liste);
     statut("Chargement des participants…");
@@ -188,7 +195,6 @@
         }
         liste.appendChild(ligne);
       });
-      if (!lectureSeule) ajouterFormulaireParticipant(zoneDetail, p);
       afficherOccurrencesProgramme(zoneDetail, p, participants, occurrences);
       statut("");
     }).catch(function (e) {
@@ -211,7 +217,7 @@
       var responsables = occ.responsables || [];
       if (responsables.length) {
         responsables.forEach(function (r) {
-          var ligne = creer("p", "aide", "Dirigeant : " + r.nom);
+          var ligne = creer("p", "aide", "Lead : " + r.nom);
           if (!lectureSeule) ligne.appendChild(bouton("Retirer", "bouton bouton-danger", function () {
             SionApi.retirerResponsableOccurrenceMusique(r.id).then(function () {
               afficherDetailProgramme(programme);
@@ -220,7 +226,7 @@
           carte.appendChild(ligne);
         });
       } else {
-        carte.appendChild(creer("p", "aide", "Aucun dirigeant affecté."));
+        carte.appendChild(creer("p", "aide", "Aucun Lead affecté à ce chant pour le moment."));
       }
       if (!lectureSeule) {
         var candidats = participants.filter(function (part) {
@@ -347,16 +353,67 @@
     parent.appendChild(form);
   }
 
+  function rafraichirOptionsParticipants() {
+    lignesParticipantsProgramme.forEach(function (ligne) {
+      var select = ligne.membre.input;
+      var valeur = select.value;
+      select.textContent = "";
+      var vide = document.createElement("option");
+      vide.value = "";
+      vide.textContent = membres.length ? "Choisir un membre" : "Aucun membre disponible";
+      select.appendChild(vide);
+      membres.forEach(function (m) {
+        var option = document.createElement("option");
+        option.value = m.id;
+        option.textContent = [m.prenom, m.nom].filter(Boolean).join(" ");
+        select.appendChild(option);
+      });
+      if (membres.some(function (m) { return m.id === valeur; })) select.value = valeur;
+    });
+  }
+
+  function ajouterLigneParticipant() {
+    var ligne = creer("article", "carte");
+    var membre = selectChamp("Participant", [], "");
+    var role = selectChamp("Rôle", ROLES, "lead");
+    var moment = selectChamp("Moment du Lead", TYPES_LEAD, "louange");
+    var actions = creer("div", "actions");
+    actions.appendChild(bouton("Retirer cette affectation", "bouton bouton-danger", function () {
+      if (ligne.parentNode) ligne.parentNode.removeChild(ligne);
+      lignesParticipantsProgramme = lignesParticipantsProgramme.filter(function (x) { return x.bloc !== ligne; });
+    }));
+    ligne.appendChild(membre.bloc);
+    ligne.appendChild(role.bloc);
+    ligne.appendChild(moment.bloc);
+    ligne.appendChild(actions);
+    role.input.addEventListener("change", function () {
+      moment.bloc.hidden = role.input.value !== "lead";
+    });
+    moment.bloc.hidden = false;
+    zoneLignesParticipants.appendChild(ligne);
+    lignesParticipantsProgramme.push({ bloc: ligne, membre: membre, role: role, moment: moment });
+    rafraichirOptionsParticipants();
+  }
+
   function construireFormulaireProgramme() {
     formulaireProgramme = creer("form", "carte");
     formulaireProgramme.noValidate = true;
-    formulaireProgramme.appendChild(creer("h3", null, "Créer un programme"));
+    formulaireProgramme.appendChild(creer("h3", null, "Préparer et valider un programme"));
+    var type = selectChamp("Type de programme", [["culte", "Culte"], ["repetition", "Répétition"]], "culte");
     var d = champ("Date du programme", "date");
     var h = champ("Heure de début", "time");
     var t = champ("Titre (facultatif)", "text", "", 120);
     var n = champ("Notes (facultatif)", "textarea", "", 1500);
-    [d, h, t, n].forEach(function (x) { formulaireProgramme.appendChild(x.bloc); });
-    var submit = creer("button", "bouton", "Enregistrer le programme");
+    [type, d, h, t, n].forEach(function (x) { formulaireProgramme.appendChild(x.bloc); });
+
+    formulaireProgramme.appendChild(creer("h4", null, "Participants, Leads et instrumentistes"));
+    formulaireProgramme.appendChild(creer("p", "aide", "Ajoutez une ligne par affectation. Une même personne peut avoir plusieurs rôles et assurer plusieurs moments comme Lead."));
+    zoneLignesParticipants = creer("div");
+    formulaireProgramme.appendChild(zoneLignesParticipants);
+    formulaireProgramme.appendChild(bouton("+ Ajouter un participant ou un rôle", "bouton bouton-secondaire", ajouterLigneParticipant));
+    ajouterLigneParticipant();
+
+    var submit = creer("button", "bouton", "Valider le programme complet");
     submit.type = "submit";
     formulaireProgramme.appendChild(submit);
     formulaireProgramme.addEventListener("submit", function (e) {
@@ -365,13 +422,43 @@
         statut("La date et l'heure sont obligatoires.", true);
         return;
       }
+      var participants = [];
+      var signatures = {};
+      for (var i = 0; i < lignesParticipantsProgramme.length; i++) {
+        var ligne = lignesParticipantsProgramme[i];
+        var memberId = ligne.membre.input.value;
+        var roleValue = ligne.role.input.value;
+        var momentValue = roleValue === "lead" ? ligne.moment.input.value : null;
+        if (!memberId) {
+          statut("Choisissez un membre pour chaque affectation ou retirez la ligne vide.", true);
+          return;
+        }
+        var signature = memberId + "|" + roleValue + "|" + (momentValue || "");
+        if (signatures[signature]) {
+          statut("Une même affectation ne peut pas être ajoutée deux fois.", true);
+          return;
+        }
+        signatures[signature] = true;
+        participants.push({ member_id: memberId, role: roleValue, type_lead: momentValue });
+      }
+      if (type.input.value === "culte" && !participants.some(function (p) { return p.role === "lead"; })) {
+        statut("Pour un culte, affectez au moins un Lead à un moment de prestation.", true);
+        return;
+      }
       submit.disabled = true;
-      SionApi.creerProgrammeMusique({
-        date: d.input.value, heure: h.input.value,
-        titre: t.input.value.trim(), notes: n.input.value.trim()
+      SionApi.creerProgrammeCompletMusique({
+        date: d.input.value,
+        heure: h.input.value,
+        type_programme: type.input.value,
+        titre: t.input.value.trim(),
+        notes: n.input.value.trim(),
+        participants: participants
       }).then(function () {
         formulaireProgramme.reset();
-        statut("Programme enregistré.");
+        zoneLignesParticipants.textContent = "";
+        lignesParticipantsProgramme = [];
+        ajouterLigneParticipant();
+        statut("Programme complet validé avec ses participants et ses affectations.");
         chargerProgrammes();
       }).catch(function (err) {
         statut(SionApi.messageErreur(err), true);
