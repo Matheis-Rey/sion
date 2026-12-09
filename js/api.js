@@ -708,8 +708,27 @@
     return client.rpc("disable_push_device", { p_installation_id: installationId }).then(verifier);
   }
 
+    function listerNotificationsMusique() {
+    return client
+      .from("music_notifications")
+      .select("id, programme_id, event_type, title, body, created_at, read_at")
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .then(verifier);
+  }
+
+  function marquerNotificationMusiqueLue(notificationId) {
+    return client
+      .from("music_notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("id", notificationId)
+      .is("read_at", null)
+      .select("id")
+      .then(verifier);
+  }
+
   window.SionApi = {
-    version: "19",
+    version: "20",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
@@ -767,6 +786,8 @@
     reinitialiserMdp: reinitialiserMdp,
     messageErreur: messageErreur,
     enregistrerAppareilPush: enregistrerAppareilPush,
-    desactiverAppareilPush: desactiverAppareilPush
+    desactiverAppareilPush: desactiverAppareilPush,
+    listerNotificationsMusique: listerNotificationsMusique,
+    marquerNotificationMusiqueLue: marquerNotificationMusiqueLue
   };
 })();
