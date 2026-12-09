@@ -633,3 +633,21 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
   outline: 3px solid var(--dore);
   outline-offset: 2px;
 }
+
+
+/* Notifications musicales : ouverture = lecture automatique. */
+.notification-musique article[role="button"] {
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.notification-musique article[role="button"]:focus-visible {
+  outline: 3px solid var(--couleur-primaire, #0F552B);
+  outline-offset: 3px;
+}
+.notification-musique article[aria-busy="true"] {
+  opacity: 0.65;
+  cursor: progress;
+}
+.notification-musique article.notification-non-lue {
+  border-left: 4px solid var(--couleur-primaire, #0F552B);
+}
