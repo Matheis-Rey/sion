@@ -224,39 +224,53 @@
       });
     }
 
-    SionApi.utilisateur()
-      .then(function (utilisateur) {
-        if (!utilisateur) return null;
-        return SionApi.chargerMaFiche(utilisateur.id);
-      })
-      .then(function (donnees) {
-        if (!donnees || !donnees.membre) return;
+    function actualiserAccesMusique() {
+  SionApi.utilisateur()
+    .then(function (utilisateur) {
+      if (!utilisateur) {
+        menuItem.hidden = true;
+        estPasteur = false;
+        return null;
+      }
+      return SionApi.chargerMaFiche(utilisateur.id);
+    })
+    .then(function (donnees) {
+      if (!donnees || !donnees.membre) {
+        menuItem.hidden = true;
+        estPasteur = false;
+        return;
+      }
 
-        estPasteur = (donnees.fonctions || [])
-          .indexOf("Pasteur") !== -1;
+      estPasteur = (donnees.fonctions || [])
+        .indexOf("Pasteur") !== -1;
 
-        var membreMusical = (donnees.departements || []).some(
-          function (d) {
-            return d.nom === "Groupe musical";
-          }
-        );
-
-        menuItem.hidden = !(estPasteur || membreMusical);
-
-        if (!menuItem.hidden) {
-          SionApi.listerNotificationsMusique()
-            .then(actualiserCompteur)
-            .catch(function () {});
+      var membreMusical = (donnees.departements || []).some(
+        function (d) {
+          return d.nom === "Groupe musical";
         }
-      })
-      .catch(function () {});
+      );
 
-    window.addEventListener("sion:push", afficherNotificationPush);
-  }
+      menuItem.hidden = !(estPasteur || membreMusical);
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initialiser);
-  } else {
-    initialiser();
+      if (!menuItem.hidden) {
+        SionApi.listerNotificationsMusique()
+          .then(actualiserCompteur)
+          .catch(function () {});
+      }
+    })
+    .catch(function () {
+      menuItem.hidden = true;
+    });
+}
+
+SionApi.surChangementSession(function (evenement) {
+  if (
+    evenement === "SIGNED_IN" ||
+    evenement === "SIGNED_OUT" ||
+    evenement === "INITIAL_SESSION"
+  ) {
+    Promise.resolve().then(actualiserAccesMusique);
   }
-})();
+});
+
+actualiserAccesMusique();
