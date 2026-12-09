@@ -768,14 +768,14 @@
   function listerReferencesMusique() {
     return client.from("music_reference_items")
       .select("id, category, code, label, actif, ordre")
-      .eq("actif", true)
       .order("ordre", { ascending: true })
       .order("label", { ascending: true })
       .then(verifier)
       .then(function (lignes) {
         return {
-          moments: lignes.filter(function (x) { return x.category === "moment"; }),
-          instruments: lignes.filter(function (x) { return x.category === "instrument"; })
+          all: lignes,
+          moments: lignes.filter(function (x) { return x.category === "moment" && x.actif; }),
+          instruments: lignes.filter(function (x) { return x.category === "instrument" && x.actif; })
         };
       });
   }
