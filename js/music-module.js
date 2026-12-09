@@ -215,53 +215,13 @@
       carte.appendChild(creer("p", "fonctions", (type ? type[1] : occ.type_prestation) + " · " + occ.tonalite_utilisee + " · " + (occ.mode_utilise === "mineur" ? "Mineur" : "Majeur")));
       if (occ.notes) carte.appendChild(creer("p", "aide", occ.notes));
       var responsables = occ.responsables || [];
-      if (responsables.length) {
-        responsables.forEach(function (r) {
-          var ligne = creer("p", "aide", "Lead : " + r.nom);
-          if (!lectureSeule) ligne.appendChild(bouton("Retirer", "bouton bouton-danger", function () {
-            SionApi.retirerResponsableOccurrenceMusique(r.id).then(function () {
-              afficherDetailProgramme(programme);
-            }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
-          }));
-          carte.appendChild(ligne);
-        });
-      } else {
-        carte.appendChild(creer("p", "aide", "Aucun Lead affecté à ce chant pour le moment."));
+      responsables.forEach(function (r) {
+        carte.appendChild(creer("p", "aide", "Lead : " + r.nom));
+      });
+      if (!responsables.length) {
+        carte.appendChild(creer("p", "aide", "Aucun Lead n'est affecté à ce chant pour ce moment."));
       }
       if (!lectureSeule) {
-        var candidats = participants.filter(function (part) {
-          return part.role === "lead" && part.type_lead === occ.type_prestation &&
-            !responsables.some(function (r) { return r.participant_id === part.id; });
-        });
-        if (candidats.length) {
-          var formLead = creer("form", "actions");
-          var choix = selectChamp("Affecter un dirigeant", candidats.map(function (part) {
-            var m = part.membre || {};
-            return [part.id, [m.prenom, m.nom].filter(Boolean).join(" ") || "Membre"];
-          }));
-          var addLead = creer("button", "bouton bouton-secondaire", "Affecter");
-          addLead.type = "submit";
-          formLead.appendChild(choix.bloc);
-          formLead.appendChild(addLead);
-          formLead.addEventListener("submit", function (e) {
-            e.preventDefault();
-            addLead.disabled = true;
-            SionApi.ajouterResponsableOccurrenceMusique({
-              occurrence_id: occ.id,
-              programme_id: programme.id,
-              type_prestation: occ.type_prestation,
-              participant_id: choix.input.value
-            }).then(function () {
-              afficherDetailProgramme(programme);
-            }).catch(function (err) {
-              statut(SionApi.messageErreur(err), true);
-              addLead.disabled = false;
-            });
-          });
-          carte.appendChild(formLead);
-        } else if (!responsables.length) {
-          carte.appendChild(creer("p", "aide", "Ajoutez d'abord un participant avec le rôle « Dirigeant / chantre » pour ce moment."));
-        }
         carte.appendChild(bouton("Retirer ce chant du programme", "bouton bouton-danger", function () {
           if (!window.confirm("Retirer ce chant de ce programme ?")) return;
           SionApi.retirerOccurrenceMusique(occ.id).then(function () {
@@ -309,48 +269,6 @@
       section.appendChild(form);
     }
     parent.appendChild(section);
-  }
-
-  function ajouterFormulaireParticipant(parent, p) {
-    var form = creer("form", "carte");
-    form.noValidate = true;
-    form.appendChild(creer("h4", null, "Ajouter un participant"));
-    var options = membres.map(function (m) {
-      return [m.id, [m.prenom, m.nom].filter(Boolean).join(" ")];
-    });
-    if (!options.length) {
-      form.appendChild(creer("p", "aide", "Aucun membre actif du Groupe musical n'est disponible."));
-      parent.appendChild(form);
-      return;
-    }
-    var membre = selectChamp("Membre", options);
-    var role = selectChamp("Rôle", ROLES, "lead");
-    var type = selectChamp("Moment dirigé", TYPES_LEAD, "louange");
-    var boutonAjouter = creer("button", "bouton", "Ajouter au programme");
-    boutonAjouter.type = "submit";
-    form.appendChild(membre.bloc);
-    form.appendChild(role.bloc);
-    form.appendChild(type.bloc);
-    form.appendChild(boutonAjouter);
-    function actualiserType() { type.bloc.hidden = role.input.value !== "lead"; }
-    role.input.addEventListener("change", actualiserType);
-    actualiserType();
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      boutonAjouter.disabled = true;
-      SionApi.ajouterParticipantMusique({
-        programme_id: p.id,
-        member_id: membre.input.value,
-        role: role.input.value,
-        type_lead: type.input.value
-      }).then(function () {
-        afficherDetailProgramme(p);
-      }).catch(function (err) {
-        statut(SionApi.messageErreur(err), true);
-        boutonAjouter.disabled = false;
-      });
-    });
-    parent.appendChild(form);
   }
 
   function rafraichirOptionsParticipants() {
