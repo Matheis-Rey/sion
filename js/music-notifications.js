@@ -73,6 +73,14 @@
       details.hidden = true;
       details.appendChild(creer("p", null, notification.body || ""));
       if (notification.programme_id) {
+        details.appendChild(creer("button", "bouton bouton-secondaire", "Ouvrir le programme"))
+          .addEventListener("click", function () {
+            document.dispatchEvent(new CustomEvent("sion:ouvrir-programme-musique", {
+              detail: { programmeId: notification.programme_id }
+            }));
+          });
+      }
+      if (notification.programme_id) {
         var ouvrirProgramme = creer("button", "bouton bouton-secondaire", "Ouvrir le programme");
         ouvrirProgramme.type = "button";
         ouvrirProgramme.addEventListener("click", function () {
