@@ -171,7 +171,7 @@
     if (!window.SionApi) return;
 
     document.querySelectorAll(".version").forEach(function (zone) {
-      zone.textContent = "Version 28 · api " + (SionApi.version || "24");
+      zone.textContent = "Version 29 · api " + (SionApi.version || "24");
     });
 
     var vuePlus = document.getElementById("vue-plus");
