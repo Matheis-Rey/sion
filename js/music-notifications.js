@@ -153,7 +153,7 @@
           icon: "icons/icon-192.png",
           badge: "icons/icon-192.png",
           tag: "sion-foreground-" + Date.now(),
-          data: { url: "./" }
+          data: { url: data.url || "./" }
         });
       }).catch(function () {});
     }
