@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v31-fcm-foreground-display";
+var VERSION = "sion-v32-music-progressive-validation";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -72,6 +72,28 @@ self.addEventListener("activate", function (e) {
     })
   );
   self.clients.claim();
+});
+
+self.addEventListener("notificationclick", function (event) {
+  var notificationData = event.notification && event.notification.data || {};
+  var fcmMessage = notificationData.FCM_MSG || {};
+  var fcmData = fcmMessage.data || {};
+  var targetUrl = notificationData.url || fcmData.url;
+  if (!targetUrl) return;
+
+  event.notification.close();
+  var target = new URL(targetUrl, self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (clients) {
+      for (var i = 0; i < clients.length; i++) {
+        var client = clients[i];
+        if (new URL(client.url).origin === self.location.origin) {
+          return client.navigate(target).then(function () { return client.focus(); });
+        }
+      }
+      return self.clients.openWindow(target);
+    })
+  );
 });
 
 self.addEventListener("fetch", function (e) {

@@ -7,6 +7,7 @@
   var zoneLeads, zoneInstrumentistes, programmeOuvert = null, membreConnecteId = null;
   var estPasteur = false, estMembreMusique = false, estResponsableMusique = false, lectureSeule = true;
   var ongletActif = "programmes";
+  var programmeDeepLinkEnCours = false;
 
   var TONALITES = ["Do", "Do dièse", "Ré", "Ré dièse", "Mi", "Fa", "Fa dièse", "Sol", "Sol dièse", "La", "La dièse", "Si"];
   var MOMENTS = [
@@ -278,11 +279,9 @@
 
       var repertoire = creer("section", "carte");
       repertoire.appendChild(creer("h4", null, "Répertoire des chants"));
-      if (p.repertoire_statut !== "valide" && !peutPreparer) {
-        repertoire.appendChild(creer("p", "aide", "Le répertoire est en préparation. Il sera visible par tous les membres après sa validation."));
-      } else {
-        afficherListeOccurrences(repertoire, occurrences, peutPreparer, p, participants, validations);
-      }
+      // Les membres du Groupe musical voient immédiatement chaque moment validé.
+      // Les règles RLS masquent les chants des moments qui ne sont pas encore validés.
+      afficherListeOccurrences(repertoire, occurrences, peutPreparer, p, participants, validations);
 
       if (peutPreparer && p.repertoire_statut !== "valide") {
         repertoire.appendChild(construireFormulaireAjoutChant(p, participants));
@@ -315,7 +314,9 @@
       });
 
       if (!chantsLead.length) {
-        groupe.appendChild(creer("p", "aide", "Aucun chant attribué à ce Lead pour le moment."));
+        groupe.appendChild(creer("p", "aide", peutPreparer
+          ? "Aucun chant attribué à ce Lead pour le moment."
+          : "Répertoire en attente de validation par le Lead."));
       }
 
       chantsLead.forEach(function (occ, i) {
@@ -383,8 +384,8 @@
                 var programmeMaj = programmes.filter(function (x) { return x.id === programme.id; })[0] || programme;
                 afficherProgrammes();
                 afficherDetailProgramme(programmeMaj, complet
-                  ? "Tous les moments sont validés : le répertoire est complet et le groupe a été notifié."
-                  : "Moment validé. Le répertoire sera finalisé lorsque les autres Leads auront validé leur moment.");
+                  ? "Tous les moments sont validés : le répertoire complet est disponible pour le groupe."
+                  : "Moment validé. Le groupe musical a été notifié et le programme est mis à jour.");
               });
             })
             .catch(function (err) {
@@ -749,7 +750,7 @@
   }
 
   function actualiserAcces() {
-    SionApi.utilisateur().then(function (user) {
+    return SionApi.utilisateur().then(function (user) {
       if (!user) return null;
       return SionApi.chargerMaFiche(user.id);
     }).then(function (fiche) {
@@ -795,13 +796,21 @@
     formulaireChant.hidden = true;
     SionApi.surChangementSession(function (event) {
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "INITIAL_SESSION") {
-        Promise.resolve().then(actualiserAcces);
+        Promise.resolve().then(actualiserAcces).then(ouvrirProgrammeDepuisLien);
       }
     });
-    actualiserAcces();
+    actualiserAcces().then(ouvrirProgrammeDepuisLien);
 
   }
 
+  function ouvrirProgrammeDepuisLien() {
+    var programmeId = new URLSearchParams(window.location.search).get("musicProgramme");
+    if (!programmeId || programmeDeepLinkEnCours || !menuItem || menuItem.hidden) return;
+    programmeDeepLinkEnCours = true;
+    document.dispatchEvent(new CustomEvent("sion:ouvrir-programme-musique", {
+      detail: { programmeId: programmeId }
+    }));
+  }
 
   document.addEventListener("sion:ouvrir-programme-musique", function (event) {
     var programmeId = event && event.detail && event.detail.programmeId;
@@ -814,8 +823,15 @@
       programmes = lignes || [];
       var programme = programmes.filter(function (x) { return x.id === programmeId; })[0];
       if (!programme) {
+        programmeDeepLinkEnCours = false;
         statut("Ce programme n’est plus disponible.", true);
         return;
+      }
+      if (programmeDeepLinkEnCours) {
+        var url = new URL(window.location.href);
+        url.searchParams.delete("musicProgramme");
+        window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+        programmeDeepLinkEnCours = false;
       }
       afficherDetailProgramme(programme);
     }).catch(function (err) { statut(SionApi.messageErreur(err), true); });
