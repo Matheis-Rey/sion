@@ -65,26 +65,40 @@
       ));
 
       if (!notification.read_at) {
-        carte.appendChild(creer("p", "aide", "Non lue"));
+        carte.appendChild(creer("p", "aide", "Non lue · Ouvrir pour marquer comme lue"));
+        carte.classList.add("notification-non-lue");
 
         if (!estPasteur) {
-          var bouton = creer(
-            "button", "bouton bouton-secondaire", "Marquer comme lue"
-          );
-          bouton.type = "button";
+          carte.setAttribute("role", "button");
+          carte.setAttribute("tabindex", "0");
+          carte.setAttribute("aria-label", "Ouvrir la notification : " + (notification.title || "Notification musicale"));
 
-          bouton.addEventListener("click", function () {
-            bouton.disabled = true;
+          var ouvertureEnCours = false;
+          function ouvrirNotification() {
+            if (notification.read_at || ouvertureEnCours) return;
+            ouvertureEnCours = true;
+            carte.setAttribute("aria-busy", "true");
 
             SionApi.marquerNotificationMusiqueLue(notification.id)
-              .then(chargerNotifications)
+              .then(function () {
+                notification.read_at = new Date().toISOString();
+                afficherNotifications(lignes);
+              })
               .catch(function (erreur) {
+                ouvertureEnCours = false;
+                carte.removeAttribute("aria-busy");
+                statut.hidden = false;
                 statut.textContent = SionApi.messageErreur(erreur);
-                bouton.disabled = false;
               });
-          });
+          }
 
-          carte.appendChild(bouton);
+          carte.addEventListener("click", ouvrirNotification);
+          carte.addEventListener("keydown", function (evenement) {
+            if (evenement.key === "Enter" || evenement.key === " ") {
+              evenement.preventDefault();
+              ouvrirNotification();
+            }
+          });
         }
       } else {
         carte.appendChild(creer("p", "aide", "Lue"));
@@ -151,7 +165,7 @@
     if (!window.SionApi) return;
 
     document.querySelectorAll(".version").forEach(function (zone) {
-      zone.textContent = "Version 22 · api " + (SionApi.version || "22");
+      zone.textContent = "Version 24 · api " + (SionApi.version || "24");
     });
 
     var vuePlus = document.getElementById("vue-plus");
