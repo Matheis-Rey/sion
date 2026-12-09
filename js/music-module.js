@@ -2,7 +2,7 @@
   "use strict";
 
   var menuItem, menuListe, panneau, contenuPanneau, message, zoneProgrammes;
-  var zoneChants, zoneDetail, formulaireProgramme, formulaireChant;
+  var zoneChants, zoneDetail, listeProgrammes, listeChants, formulaireProgramme, formulaireChant;
   var membres = [], programmes = [], chants = [];
   var programmeOuvert = null;
   var estPasteur = false, estMembreMusique = false, lectureSeule = true;
@@ -111,9 +111,9 @@
   }
 
   function afficherProgrammes() {
-    zoneProgrammes.textContent = "";
+    listeProgrammes.textContent = "";
     if (!programmes.length) {
-      zoneProgrammes.appendChild(creer("p", "aide", "Aucun programme musical enregistré."));
+      listeProgrammes.appendChild(creer("p", "aide", "Aucun programme musical enregistré."));
       return;
     }
     programmes.forEach(function (p) {
@@ -147,7 +147,7 @@
         }));
       }
       carte.appendChild(actions);
-      zoneProgrammes.appendChild(carte);
+      listeProgrammes.appendChild(carte);
     });
   }
 
@@ -275,9 +275,9 @@
   }
 
   function afficherChants() {
-    zoneChants.textContent = "";
+    listeChants.textContent = "";
     if (!chants.length) {
-      zoneChants.appendChild(creer("p", "aide", "Le répertoire ne contient aucun chant actif."));
+      listeChants.appendChild(creer("p", "aide", "Le répertoire ne contient aucun chant actif."));
       return;
     }
     chants.forEach(function (chant) {
@@ -298,7 +298,7 @@
         }));
         carte.appendChild(actions);
       }
-      zoneChants.appendChild(carte);
+      listeChants.appendChild(carte);
     });
   }
 
@@ -415,9 +415,13 @@
     zoneDetail.hidden = true;
     zoneChants = creer("div");
     zoneChants.hidden = true;
+    listeProgrammes = creer("div");
+    listeChants = creer("div");
     contenuPanneau.appendChild(zoneProgrammes);
     contenuPanneau.appendChild(zoneDetail);
     contenuPanneau.appendChild(zoneChants);
+    zoneProgrammes.appendChild(listeProgrammes);
+    zoneChants.appendChild(listeChants);
     panneau.appendChild(contenuPanneau);
     contenu.appendChild(panneau);
 
@@ -451,6 +455,8 @@
       });
       lectureSeule = estPasteur || !estMembreMusique;
       menuItem.hidden = !(estPasteur || estMembreMusique);
+      if (formulaireProgramme) formulaireProgramme.hidden = lectureSeule;
+      if (formulaireChant) formulaireChant.hidden = lectureSeule;
       if (menuItem.hidden) {
         panneau.hidden = true;
         menuListe.hidden = false;
@@ -469,12 +475,12 @@
     if (!contenu || !menuListe) return;
 
     initialiserInterface(contenu);
-    if (!lectureSeule) {
-      construireFormulaireProgramme();
-      construireFormulaireChant();
-    }
-    zoneProgrammes.appendChild(lectureSeule ? creer("p", "aide", "Consultation en lecture seule.") : formulaireProgramme);
-    zoneChants.appendChild(lectureSeule ? creer("p", "aide", "Consultation en lecture seule.") : formulaireChant);
+    construireFormulaireProgramme();
+    construireFormulaireChant();
+    zoneProgrammes.insertBefore(formulaireProgramme, listeProgrammes);
+    zoneChants.insertBefore(formulaireChant, listeChants);
+    formulaireProgramme.hidden = true;
+    formulaireChant.hidden = true;
 
     SionApi.surChangementSession(function (event) {
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "INITIAL_SESSION") {
