@@ -322,3 +322,8 @@ GRANT EXECUTE ON FUNCTION public.creer_programme_collaboratif_musique(date,time 
 GRANT EXECUTE ON FUNCTION public.ajouter_chant_programme_musique(uuid,uuid,text,text,text,text,text,uuid,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.modifier_tonalite_occurrence_musique(uuid,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.valider_repertoire_musique(uuid) TO authenticated;
+
+-- Retire les anciennes RPC de création/saisie simultanée pour imposer le nouveau workflow en deux phases.
+REVOKE ALL ON FUNCTION public.creer_programme_musique_v2(date,time without time zone,text,text,text,jsonb) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.creer_programme_complet_musique(date,time without time zone,text,text,text,jsonb,jsonb) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.ajouter_chant_repertoire_musique(uuid,uuid,text,text,text,uuid,text) FROM PUBLIC,anon,authenticated;
