@@ -76,6 +76,20 @@
     message.className = erreur ? "message erreur" : "message";
   }
 
+  function lienVideoValide(valeur) {
+    try {
+      var url = new URL((valeur || "").trim());
+      var domaines = [
+        "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be",
+        "tiktok.com", "www.tiktok.com", "facebook.com", "www.facebook.com",
+        "m.facebook.com", "fb.watch"
+      ];
+      return url.protocol === "https:" && domaines.indexOf(url.hostname.toLowerCase()) !== -1;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function dateFr(date, heure) {
     if (!date) return "Date non précisée";
     var d = new Date(date + "T00:00:00");
@@ -551,6 +565,9 @@
       e.preventDefault();
       if (!titre.input.value.trim() || !lien.input.value.trim()) {
         statut("Le titre et le lien de la chanson sont obligatoires.", true); return;
+      }
+      if (!lienVideoValide(lien.input.value)) {
+        statut("Le lien doit être une adresse HTTPS YouTube, TikTok ou Facebook.", true); return;
       }
       submit.disabled = true;
       SionApi.creerChantMusique({
