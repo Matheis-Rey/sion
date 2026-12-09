@@ -1138,6 +1138,7 @@
     creerProgrammeMusiqueV2: creerProgrammeMusiqueV2,
     peutPreparerRepertoireMusique: peutPreparerRepertoireMusique,
     ajouterChantRepertoireMusique: ajouterChantRepertoireMusique,
+    modifierTonaliteOccurrenceMusique: modifierTonaliteOccurrenceMusique,
     validerRepertoireMusique: validerRepertoireMusique,
     modifierProgrammeMusique: modifierProgrammeMusique,
     validerProgrammeMusique: validerProgrammeMusique,
