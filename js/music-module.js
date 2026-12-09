@@ -341,7 +341,7 @@
         return v.type_moment === lead.type_lead;
       })[0];
       if (validationMoment) {
-        groupe.appendChild(creer("p", "message succes", "Répertoire de ce moment validé."));
+        groupe.appendChild(creer("p", "message ok", "Répertoire de ce moment validé."));
       } else if (
         peutPreparer &&
         programme.repertoire_statut !== "valide" &&
