@@ -28,6 +28,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS music_participant_unique_lead_moment
   ON public.music_programme_participants (programme_id, member_id, role, type_lead)
   WHERE role = 'lead';
 
+DROP FUNCTION IF EXISTS public.creer_programme_complet_musique(date, time without time zone, text, text, text, jsonb);
+
 CREATE OR REPLACE FUNCTION public.creer_programme_complet_musique(
   p_date date,
   p_heure time without time zone,
