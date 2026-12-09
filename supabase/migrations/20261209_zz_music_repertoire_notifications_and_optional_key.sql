@@ -314,6 +314,11 @@ BEGIN
 END;
 $function$;
 
+-- Désactive les anciens RPC monolithiques : le workflow passe désormais par deux étapes.
+REVOKE ALL ON FUNCTION public.creer_programme_musique_v2(date,time without time zone,text,text,text,jsonb) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.creer_programme_complet_musique(date,time without time zone,text,text,text,jsonb,jsonb) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.ajouter_chant_repertoire_musique(uuid,uuid,text,text,text,uuid,text) FROM PUBLIC,anon,authenticated;
+
 REVOKE ALL ON FUNCTION public.creer_programme_collaboratif_musique(date,time without time zone,text,jsonb) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.ajouter_chant_programme_musique(uuid,uuid,text,text,text,text,text,uuid,text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.modifier_tonalite_occurrence_musique(uuid,text) FROM PUBLIC,anon;
