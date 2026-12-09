@@ -76,9 +76,9 @@ self.addEventListener("activate", function (e) {
 
 self.addEventListener("notificationclick", function (event) {
   var notificationData = event.notification && event.notification.data || {};
-  var fcmMessage = notificationData.FCM_MSG || {};
-  var fcmData = fcmMessage.data || {};
-  var targetUrl = notificationData.url || fcmData.url;
+  // Les notifications FCM d'arrière-plan utilisent fcmOptions.link ;
+  // ce gestionnaire ne traite que les notifications créées par la page SION.
+  var targetUrl = notificationData.url;
   if (!targetUrl) return;
 
   event.notification.close();
