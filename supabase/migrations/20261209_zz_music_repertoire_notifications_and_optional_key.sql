@@ -38,6 +38,53 @@ ALTER TABLE public.music_programme_participants
     'batterie','piano','guitare_solo','guitare_rythmique','basse'
   ));
 
+CREATE OR REPLACE FUNCTION private.emit_music_notification(
+  p_recipient_id uuid,p_actor_id uuid,p_programme_id uuid,
+  p_source_table text,p_source_id text,p_event_type text,
+  p_title text,p_body text,p_dedupe_scope text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_notification_id uuid;
+  v_dedupe_key text;
+  v_body text;
+BEGIN
+  IF current_setting('sion.music_suppress_notifications', true) = 'on'
+     OR p_recipient_id IS NULL
+     OR p_recipient_id = p_actor_id THEN
+    RETURN;
+  END IF;
+
+  v_body := CASE WHEN p_event_type = 'programme_created'
+    THEN left(p_body,390) || ' Les Leads peuvent maintenant préparer le répertoire.'
+    ELSE p_body END;
+
+  v_dedupe_key := txid_current()::text || ':' ||
+    COALESCE(p_dedupe_scope,p_source_table || ':' || p_source_id) || ':' || p_recipient_id::text;
+
+  INSERT INTO public.music_notifications(
+    recipient_id,actor_id,programme_id,source_table,source_id,
+    event_type,title,body,dedupe_key,payload
+  )
+  VALUES(
+    p_recipient_id,p_actor_id,p_programme_id,p_source_table,p_source_id,
+    p_event_type,left(p_title,120),left(v_body,500),v_dedupe_key,
+    jsonb_build_object('module','musique','event_type',p_event_type,
+      'programme_id',p_programme_id,'source_id',p_source_id)
+  )
+  ON CONFLICT(recipient_id,dedupe_key) DO NOTHING
+  RETURNING id INTO v_notification_id;
+
+  IF v_notification_id IS NOT NULL THEN
+    PERFORM public.sion_enqueue_push(p_recipient_id,left(p_title,120),left(v_body,500));
+  END IF;
+END;
+$function$;
+
 -- SION : fiabilisation du workflow collaboratif du répertoire musical.
 -- Une seule notification à la création du programme et une seule à la validation du répertoire.
 -- Chaque occurrence conserve son titre, son lien, sa tonalité et son Lead dans l'historique.
@@ -126,8 +173,7 @@ BEGIN
     PERFORM private.emit_music_notification(
       v_recipient_id,v_actor_id,v_programme_id,'music_programmes',v_programme_id::text,
       'programme_created','Nouveau programme musical',
-      v_titre || ' · ' || to_char(p_date,'DD/MM/YYYY') || ' à ' || to_char(p_heure,'HH24:MI')
-      || '. Les Leads peuvent maintenant préparer le répertoire.',
+      v_titre || ' · ' || to_char(p_date,'DD/MM/YYYY') || ' à ' || to_char(p_heure,'HH24:MI') || '.',
       'programme:' || v_programme_id::text || ':created'
     );
   END LOOP;
