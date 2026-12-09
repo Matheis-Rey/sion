@@ -693,3 +693,15 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
 .notification-musique-details[hidden] {
   display: none;
 }
+
+
+/* Programme musical : séparation équipe / répertoire. */
+.musique-ligne-affectation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+}
+.detail-programme { margin-top: 1rem; }
+.detail-programme[hidden] { display: none; }
+.detail-programme .carte { margin-bottom: 0.85rem; }
+.detail-programme a.lien-contact { display: inline-block; margin: 0.35rem 0; }
