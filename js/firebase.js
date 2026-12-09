@@ -56,7 +56,13 @@
         var app = modules[0].initializeApp(firebaseConfig);
         messaging = messagingSdk.getMessaging(app);
         messagingSdk.onRegistered(messaging, function (fid) {
-          enregistrerFid(fid).catch(function () {});
+          // Un renouvellement FCM ne doit jamais autoriser implicitement un compte.
+          stockerFid(fid);
+          if (window.SionApi && typeof window.SionApi.actualiserAppareilPush === "function") {
+            window.SionApi.actualiserAppareilPush(
+              fid, plateforme(), (navigator.userAgent || "").slice(0, 500)
+            ).catch(function () {});
+          }
         });
         return messaging;
       });
@@ -120,21 +126,15 @@
 
   function desactiver() {
     var fid = lireFid();
-    return preparer().then(function (instance) {
-      var marquer = fid && window.SionApi
-        ? window.SionApi.desactiverAppareilPush(fid)
-        : Promise.resolve();
-      return marquer.then(function () {
-        return messagingSdk.unregister(instance);
-      }).then(function () {
-        retirerFid();
-        return true;
-      });
-    });
+    if (!fid || !window.SionApi) { return Promise.resolve(false); }
+    // Retire uniquement l'autorisation du compte actuellement connecté.
+    // Le jeton Firebase reste installé pour les autres comptes autorisés.
+    return window.SionApi.desactiverAppareilPush(fid);
   }
 
   function avantDeconnexion() {
-    return desactiver().catch(function () { return null; });
+    // La déconnexion ne révoque aucune autorisation explicitement accordée.
+    return Promise.resolve(false);
   }
 
   function statut() {
@@ -143,7 +143,11 @@
   }
 
   function estEnregistre() {
-    return !!lireFid();
+    var fid = lireFid();
+    if (!fid || !window.SionApi || typeof window.SionApi.appareilPushAutorise !== "function") {
+      return Promise.resolve(false);
+    }
+    return window.SionApi.appareilPushAutorise(fid);
   }
 
   function ecouter() {
