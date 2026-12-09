@@ -7,7 +7,8 @@ const PRIVATE_KEY_RAW = Deno.env.get("FIREBASE_PRIVATE_KEY") ?? "";
 const INTERNAL_KEY = Deno.env.get("SION_INTERNAL_PUSH_KEY") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY =
-  Deno.env.get("SION_SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  Deno.env.get("SION_SUPABASE_SERVICE_ROLE_KEY") ??
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
