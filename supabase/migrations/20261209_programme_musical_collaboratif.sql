@@ -15,7 +15,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.music_programmes
       ADD CONSTRAINT music_programmes_repertoire_statut_check
-      CHECK (repertoire_statut IN ('a_preparer', 'valide'));
+      CHECK (repertoire_statut IN ('a_preparer', 'en_preparation', 'valide'));
   END IF;
 END $$;
 
@@ -41,7 +41,9 @@ BEGIN
     ADD CONSTRAINT music_programme_participants_role_check
     CHECK (role IN (
       'lead','batterie','piano','guitare_solo','guitare_rythmique','basse','choriste',
-      'batteur','bassiste','soliste','guitariste','pianiste'
+      'batteur','bassiste','soliste','guitariste','pianiste','guitariste_solo',
+      'guitariste_rythmique','clavier','percussionniste','violoniste','saxophoniste',
+      'trompettiste','autre_instrumentiste'
     ));
 END $$;
 
