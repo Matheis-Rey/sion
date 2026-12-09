@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v20-music1";
+var VERSION = "sion-v21-music-module";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -42,6 +42,7 @@ var FICHIERS = [
   "js/photo.js",
   "js/app.js",
   "js/music-notifications.js",
+  "js/music-module.js",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/logo.webp"
