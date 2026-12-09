@@ -61,8 +61,10 @@ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
 DECLARE v_notification_id uuid; v_dedupe_key text; v_body text;
 BEGIN
-  IF p_recipient_id IS NULL OR p_recipient_id=p_actor_id THEN RETURN; END IF;
-  v_body := CASE WHEN p_event_type='programme_created'
+  IF current_setting('sion.music_suppress_notifications',true)='on'
+     OR p_recipient_id IS NULL OR p_recipient_id=p_actor_id THEN RETURN; END IF;
+  v_body := CASE
+    WHEN p_event_type='programme_created' AND COALESCE(p_body,'') NOT ILIKE '%préparer le répertoire%'
     THEN left(p_body,390) || ' Les Leads peuvent maintenant préparer le répertoire.'
     ELSE p_body END;
   v_dedupe_key := txid_current()::text || ':' ||
