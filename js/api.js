@@ -825,12 +825,18 @@
   }
 
   function retirerParticipantMusique(id) {
-    return client.from("music_programme_participants")
+    return client.from("music_song_occurrence_leads")
       .delete()
-      .eq("id", id)
-      .select("id")
+      .eq("participant_id", id)
       .then(verifier)
-      .then(verifierLignesModifiees);
+      .then(function () {
+        return client.from("music_programme_participants")
+          .delete()
+          .eq("id", id)
+          .select("id")
+          .then(verifier)
+          .then(verifierLignesModifiees);
+      });
   }
 
   function listerChantsMusique() {
@@ -918,12 +924,18 @@
   }
 
   function retirerOccurrenceMusique(id) {
-    return client.from("music_song_occurrences")
+    return client.from("music_song_occurrence_leads")
       .delete()
-      .eq("id", id)
-      .select("id")
+      .eq("occurrence_id", id)
       .then(verifier)
-      .then(verifierLignesModifiees);
+      .then(function () {
+        return client.from("music_song_occurrences")
+          .delete()
+          .eq("id", id)
+          .select("id")
+          .then(verifier)
+          .then(verifierLignesModifiees);
+      });
   }
 
   function ajouterResponsableOccurrenceMusique(p) {
