@@ -634,7 +634,7 @@
     SionApi.listerReferencesMusique().then(function (refs) {
       appliquerReferences(refs);
       [["moment", "Moments du Lead"], ["instrument", "Instruments"]].forEach(function (groupe) {
-        groupe.push((refs.all || []).filter(function (x) { return x.category === groupe[0]; }));
+        groupe.push((refs.all || []).filter(function (x) { return x.category === groupe[0] && !(x.category === "moment" && x.code === "sortie"); }));
         var section = creer("section", "carte");
         section.appendChild(creer("h4", null, groupe[1]));
         groupe[2].forEach(function (item) {
