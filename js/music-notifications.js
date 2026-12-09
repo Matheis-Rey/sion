@@ -53,56 +53,52 @@
     lignes.forEach(function (notification) {
       var item = creer("li", "notification-musique");
       var carte = creer("article", "carte");
+      var ouvrir = creer("button", "notification-musique-ouvrir");
+      ouvrir.type = "button";
+      ouvrir.setAttribute("aria-expanded", "false");
 
-      carte.appendChild(creer(
-        "h2", null,
-        notification.title || "Notification musicale"
-      ));
+      var titre = creer("span", "notification-musique-titre",
+        notification.title || "Notification musicale");
+      var meta = creer("span", "notification-musique-meta",
+        dateLisible(notification.created_at));
+      var lecture = creer("span", "notification-musique-lecture",
+        notification.read_at ? "Lue" : (estPasteur ? "Non lue · lecture seule" : "Non lue"));
 
-      carte.appendChild(creer("p", null, notification.body || ""));
-      carte.appendChild(creer(
-        "p", "aide", dateLisible(notification.created_at)
-      ));
+      ouvrir.appendChild(titre);
+      ouvrir.appendChild(meta);
+      ouvrir.appendChild(lecture);
+      carte.appendChild(ouvrir);
 
-      if (!notification.read_at) {
-        carte.appendChild(creer("p", "aide", estPasteur ? "Non lue" : "Non lue · Ouvrir pour marquer comme lue"));
-        carte.classList.add("notification-non-lue");
+      var details = creer("div", "notification-musique-details");
+      details.hidden = true;
+      details.appendChild(creer("p", null, notification.body || ""));
+      carte.appendChild(details);
 
-        if (!estPasteur) {
-          carte.setAttribute("role", "button");
-          carte.setAttribute("tabindex", "0");
-          carte.setAttribute("aria-label", "Ouvrir la notification : " + (notification.title || "Notification musicale"));
+      ouvrir.addEventListener("click", function () {
+        var ouverture = details.hidden;
+        details.hidden = !ouverture;
+        ouvrir.setAttribute("aria-expanded", ouverture ? "true" : "false");
 
-          var ouvertureEnCours = false;
-          function ouvrirNotification() {
-            if (notification.read_at || ouvertureEnCours) return;
-            ouvertureEnCours = true;
-            carte.setAttribute("aria-busy", "true");
+        if (!ouverture || notification.read_at || estPasteur) return;
 
-            SionApi.marquerNotificationMusiqueLue(notification.id)
-              .then(function (notificationLue) {
-                notification.read_at = notificationLue.read_at;
-                afficherNotifications(lignes);
-              })
-              .catch(function (erreur) {
-                ouvertureEnCours = false;
-                carte.removeAttribute("aria-busy");
-                statut.hidden = false;
-                statut.textContent = SionApi.messageErreur(erreur);
-              });
-          }
+        ouvrir.disabled = true;
+        ouvrir.setAttribute("aria-busy", "true");
 
-          carte.addEventListener("click", ouvrirNotification);
-          carte.addEventListener("keydown", function (evenement) {
-            if (evenement.key === "Enter" || evenement.key === " ") {
-              evenement.preventDefault();
-              ouvrirNotification();
-            }
+        SionApi.marquerNotificationMusiqueLue(notification.id)
+          .then(function (notificationLue) {
+            notification.read_at = notificationLue.read_at;
+            lecture.textContent = "Lue";
+            actualiserCompteur(lignes);
+          })
+          .catch(function (erreur) {
+            statut.hidden = false;
+            statut.textContent = SionApi.messageErreur(erreur);
+          })
+          .finally(function () {
+            ouvrir.disabled = false;
+            ouvrir.removeAttribute("aria-busy");
           });
-        }
-      } else {
-        carte.appendChild(creer("p", "aide", "Lue"));
-      }
+      });
 
       item.appendChild(carte);
       liste.appendChild(item);
