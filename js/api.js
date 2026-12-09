@@ -1130,7 +1130,7 @@
   }
 
   window.SionApi = {
-    version: "29",
+    version: "30",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
