@@ -237,7 +237,7 @@
       if (p.repertoire_statut !== "valide" && !peutPreparer) {
         repertoire.appendChild(creer("p", "aide", "Le répertoire est en préparation. Il sera visible par tous les membres après sa validation."));
       } else {
-        afficherListeOccurrences(repertoire, occurrences);
+        afficherListeOccurrences(repertoire, occurrences, peutPreparer, p);
       }
 
       if (peutPreparer && p.repertoire_statut !== "valide") {
@@ -268,7 +268,7 @@
     }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
   }
 
-  function afficherListeOccurrences(parent, occurrences) {
+  function afficherListeOccurrences(parent, occurrences, peutPreparer, programme) {
     if (!occurrences.length) {
       parent.appendChild(creer("p", "aide", "Aucun chant n'a encore été ajouté."));
       return;
@@ -289,6 +289,30 @@
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         carte.appendChild(a);
+      }
+      if (peutPreparer) {
+        var modifier = bouton("Modifier la tonalité", "bouton bouton-secondaire", function () {
+          edition.hidden = !edition.hidden;
+        });
+        var edition = creer("form", "actions");
+        edition.hidden = true;
+        var tonalite = selectChamp("Nouvelle tonalité", TONALITES.map(function (x) { return [x,x]; }), occ.tonalite_utilisee);
+        var enregistrer = creer("button", "bouton", "Enregistrer la tonalité");
+        enregistrer.type = "submit";
+        edition.appendChild(tonalite.bloc);
+        edition.appendChild(enregistrer);
+        edition.addEventListener("submit", function (e) {
+          e.preventDefault();
+          enregistrer.disabled = true;
+          SionApi.modifierTonaliteOccurrenceMusique(occ.id, tonalite.input.value)
+            .then(function () { afficherDetailProgramme(programme); })
+            .catch(function (err) {
+              statut(SionApi.messageErreur(err), true);
+              enregistrer.disabled = false;
+            });
+        });
+        carte.appendChild(modifier);
+        carte.appendChild(edition);
       }
       parent.appendChild(carte);
     });
@@ -678,6 +702,22 @@
       }
     });
     actualiserAcces();
+
+    document.addEventListener("sion:ouvrir-programme-musique", function (event) {
+      var programmeId = event.detail && event.detail.programmeId;
+      if (!programmeId) return;
+      menuListe.hidden = true;
+      panneau.hidden = false;
+      choisirOnglet("programmes");
+      statut("Ouverture du programme…");
+      SionApi.listerProgrammesMusique().then(function (lignes) {
+        programmes = lignes || [];
+        var cible = programmes.filter(function (x) { return x.id === programmeId; })[0];
+        afficherProgrammes();
+        if (cible) afficherDetailProgramme(cible);
+        else statut("Ce programme n'est plus disponible.", true);
+      }).catch(function (err) { statut(SionApi.messageErreur(err), true); });
+    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialiser);
