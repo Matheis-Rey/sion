@@ -62,17 +62,20 @@ AS $function$
 DECLARE v_notification_id uuid; v_dedupe_key text;
 BEGIN
   IF p_recipient_id IS NULL OR p_recipient_id=p_actor_id THEN RETURN; END IF;
+  v_body := CASE WHEN p_event_type='programme_created'
+    THEN left(p_body,390) || ' Les Leads peuvent maintenant préparer le répertoire.'
+    ELSE p_body END;
   v_dedupe_key := txid_current()::text || ':' ||
     COALESCE(p_dedupe_scope,p_source_table || ':' || p_source_id) || ':' || p_recipient_id::text;
   INSERT INTO public.music_notifications(recipient_id,actor_id,programme_id,source_table,source_id,
     event_type,title,body,dedupe_key,payload)
   VALUES(p_recipient_id,p_actor_id,p_programme_id,p_source_table,p_source_id,p_event_type,
-    left(p_title,120),left(p_body,500),v_dedupe_key,
+    left(p_title,120),left(v_body,500),v_dedupe_key,
     jsonb_build_object('module','musique','event_type',p_event_type,'programme_id',p_programme_id,'source_id',p_source_id))
   ON CONFLICT(recipient_id,dedupe_key) DO NOTHING
   RETURNING id INTO v_notification_id;
   IF v_notification_id IS NOT NULL THEN
-    PERFORM public.sion_enqueue_push(p_recipient_id,left(p_title,120),left(p_body,500));
+    PERFORM public.sion_enqueue_push(p_recipient_id,left(p_title,120),left(v_body,500));
   END IF;
 END;
 $function$;
@@ -154,7 +157,7 @@ BEGIN
  IF NOT public.peut_preparer_repertoire_musique(p_programme_id) THEN
    RAISE EXCEPTION 'Seul un Lead du programme ou le responsable musical peut préparer ce répertoire.';
  END IF;
- IF p_tonalite IS NULL OR p_tonalite NOT IN('Do','Do dièse','Ré','Ré dièse','Mi','Fa','Fa dièse','Sol','Sol dièse','La','La dièse','Si') THEN
+ IF p_tonalite IS NOT NULL AND p_tonalite NOT IN('Do','Do dièse','Ré','Ré dièse','Mi','Fa','Fa dièse','Sol','Sol dièse','La','La dièse','Si') THEN
    RAISE EXCEPTION 'Sélectionnez une tonalité valide.';
  END IF;
  IF COALESCE(p_mode,'majeur') NOT IN('majeur','mineur') THEN RAISE EXCEPTION 'Mode musical invalide.'; END IF;
@@ -203,7 +206,7 @@ RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path TO ''
 AS $function$
 DECLARE v_programme_id uuid;
 BEGIN
- IF p_tonalite IS NULL OR p_tonalite NOT IN('Do','Do dièse','Ré','Ré dièse','Mi','Fa','Fa dièse','Sol','Sol dièse','La','La dièse','Si') THEN
+ IF p_tonalite IS NOT NULL AND p_tonalite NOT IN('Do','Do dièse','Ré','Ré dièse','Mi','Fa','Fa dièse','Sol','Sol dièse','La','La dièse','Si') THEN
    RAISE EXCEPTION 'Sélectionnez une tonalité valide.';
  END IF;
  SELECT programme_id INTO v_programme_id FROM public.music_song_occurrences WHERE id=p_occurrence_id;
