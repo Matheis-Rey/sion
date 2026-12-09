@@ -767,10 +767,42 @@
 
   function listerProgrammesMusique() {
     return client.from("music_programmes")
-      .select("id, date_programme, heure_debut, type_programme, statut, titre, notes, cree_le, modifie_le")
+      .select("id, date_programme, heure_debut, type_programme, statut, titre, notes, repertoire_statut, repertoire_valide_par, repertoire_valide_le, cree_le, modifie_le")
       .order("date_programme", { ascending: false })
+      .order("heure_debut", { ascending: false })
       .limit(100)
       .then(verifier);
+  }
+
+  function creerProgrammeMusiqueV2(p) {
+    return client.rpc("creer_programme_musique_v2", {
+      p_date: p.date, p_heure: p.heure, p_type_programme: p.type_programme,
+      p_titre: p.titre || null, p_notes: p.notes || null,
+      p_participants: p.participants || []
+    }).then(verifier);
+  }
+
+  function peutPreparerRepertoireMusique(programmeId) {
+    return client.rpc("peut_preparer_repertoire_musique", { p_programme_id: programmeId }).then(verifier);
+  }
+
+  function ajouterChantRepertoireMusique(p) {
+    return client.rpc("ajouter_chant_repertoire_musique", {
+      p_programme_id: p.programme_id, p_song_id: p.song_id || null,
+      p_titre: p.titre || null, p_url_chanson: p.url_chanson || null,
+      p_type_prestation: p.type_prestation, p_lead_member_id: p.lead_member_id,
+      p_tonalite: p.tonalite || null
+    }).then(verifier);
+  }
+
+  function modifierTonaliteOccurrenceMusique(occurrenceId, tonalite) {
+    return client.rpc("modifier_tonalite_occurrence_musique", {
+      p_occurrence_id: occurrenceId, p_tonalite: tonalite || null
+    }).then(verifier);
+  }
+
+  function validerRepertoireMusique(programmeId) {
+    return client.rpc("valider_repertoire_musique", { p_programme_id: programmeId }).then(verifier);
   }
 
   function creerProgrammeMusique(p) {
@@ -870,11 +902,8 @@
 
   function listerChantsMusique() {
     return client.from("music_songs")
-      .select("id, titre, tonalite, mode, informations, actif, cree_le, modifie_le")
-      .eq("actif", true)
-      .order("titre", { ascending: true })
-      .limit(500)
-      .then(verifier);
+      .select("id, titre, tonalite, mode, informations, url_chanson, actif, cree_le, modifie_le")
+      .eq("actif", true).order("titre", { ascending: true }).limit(500).then(verifier);
   }
 
   function creerChantMusique(p) {
@@ -915,7 +944,7 @@
 
   function listerOccurrencesMusique(programmeId) {
     return client.from("music_song_occurrences")
-      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, notes, ajoute_le, music_songs!music_song_occurrences_song_id_fkey(id, titre), music_song_occurrence_leads(id, participant_id, type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(id, member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
+      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, notes, ajoute_le, music_songs!music_song_occurrences_song_id_fkey(id, titre, url_chanson), music_song_occurrence_leads(id, participant_id, type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(id, member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
       .eq("programme_id", programmeId)
       .order("ordre", { ascending: true, nullsFirst: false })
       .order("ajoute_le", { ascending: true })
@@ -928,7 +957,9 @@
           l.responsables = (l.music_song_occurrence_leads || []).map(function (lead) {
             var part = Array.isArray(lead.music_programme_participants) ? lead.music_programme_participants[0] : lead.music_programme_participants;
             var membre = part && (Array.isArray(part.members) ? part.members[0] : part.members);
-            return { id: lead.id, participant_id: lead.participant_id, type_prestation: lead.type_prestation, nom: membre ? [membre.prenom, membre.nom].filter(Boolean).join(" ") : "Responsable" };
+            return { id: lead.id, participant_id: lead.participant_id, member_id: part ? part.member_id : null,
+              type_prestation: lead.type_prestation,
+              nom: membre ? [membre.prenom, membre.nom].filter(Boolean).join(" ") : "Lead" };
           });
           delete l.music_song_occurrence_leads;
           return l;
@@ -938,18 +969,21 @@
 
   function listerHistoriqueChantsMusique() {
     return client.from("music_song_occurrences")
-      .select("id, type_prestation, tonalite_utilisee, mode_utilise, ordre, ajoute_le, music_songs!music_song_occurrences_song_id_fkey(titre), music_programmes!music_occurrence_programme_fk(date_programme, heure_debut, titre)")
-      .order("ajoute_le", { ascending: false })
-      .limit(500)
-      .then(verifier)
+      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, ajoute_le, music_songs!music_song_occurrences_song_id_fkey(titre, url_chanson), music_programmes!music_occurrence_programme_fk(date_programme, heure_debut, titre), music_song_occurrence_leads(type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
+      .order("ajoute_le", { ascending: false }).limit(500).then(verifier)
       .then(function (lignes) {
         return lignes.map(function (l) {
           var chant = Array.isArray(l.music_songs) ? l.music_songs[0] : l.music_songs;
           var programme = Array.isArray(l.music_programmes) ? l.music_programmes[0] : l.music_programmes;
           l.titre_chant = chant ? chant.titre : "Chant archivé";
+          l.url_chanson = chant ? chant.url_chanson : null;
           l.programme = programme || null;
-          delete l.music_songs;
-          delete l.music_programmes;
+          l.responsables = (l.music_song_occurrence_leads || []).map(function (lead) {
+            var part = Array.isArray(lead.music_programme_participants) ? lead.music_programme_participants[0] : lead.music_programme_participants;
+            var membre = part && (Array.isArray(part.members) ? part.members[0] : part.members);
+            return membre ? [membre.prenom, membre.nom].filter(Boolean).join(" ") : "Lead";
+          });
+          delete l.music_songs; delete l.music_programmes; delete l.music_song_occurrence_leads;
           return l;
         });
       });
@@ -1026,7 +1060,7 @@
   }
 
   window.SionApi = {
-    version: "24",
+    version: "25",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
