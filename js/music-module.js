@@ -104,7 +104,8 @@
     statut("Chargement des programmes…");
     SionApi.listerProgrammesMusique().then(function (lignes) {
       programmes = lignes || [];
-      return SionApi.listerMembresMusique().then(function (liste) {
+      var chargementMembres = lectureSeule ? Promise.resolve([]) : SionApi.listerMembresMusique();
+      return chargementMembres.then(function (liste) {
         membres = liste || [];
         rafraichirOptionsParticipants();
         afficherProgrammes();
