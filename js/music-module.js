@@ -5,6 +5,7 @@
   var zoneChants, zoneHistorique, zoneDetail, listeProgrammes, listeChants, listeHistorique, formulaireProgramme, formulaireChant;
   var membres = [], programmes = [], chants = [];
   var zoneLignesParticipants, lignesParticipantsProgramme = [];
+  var zoneLignesChants, lignesChantsProgramme = [];
   var programmeOuvert = null;
   var estPasteur = false, estMembreMusique = false, lectureSeule = true;
   var ongletActif = "programmes";
@@ -104,10 +105,14 @@
     statut("Chargement des programmes…");
     SionApi.listerProgrammesMusique().then(function (lignes) {
       programmes = lignes || [];
-      var chargementMembres = lectureSeule ? Promise.resolve([]) : SionApi.listerMembresMusique();
-      return chargementMembres.then(function (liste) {
-        membres = liste || [];
+      var chargementEdition = lectureSeule
+        ? Promise.resolve([[], []])
+        : Promise.all([SionApi.listerMembresMusique(), SionApi.listerChantsMusique()]);
+      return chargementEdition.then(function (donnees) {
+        membres = donnees[0] || [];
+        chants = donnees[1] || [];
         rafraichirOptionsParticipants();
+        rafraichirOptionsChants();
         afficherProgrammes();
         statut("");
       });
@@ -314,6 +319,43 @@
     rafraichirOptionsParticipants();
   }
 
+  function rafraichirOptionsChants() {
+    lignesChantsProgramme.forEach(function (ligne) {
+      var select = ligne.chant.input;
+      var valeur = select.value;
+      select.textContent = "";
+      var vide = document.createElement("option");
+      vide.value = "";
+      vide.textContent = chants.length ? "Choisir un chant" : "Aucun chant actif dans le répertoire";
+      select.appendChild(vide);
+      chants.forEach(function (chant) {
+        var option = document.createElement("option");
+        option.value = chant.id;
+        option.textContent = chant.titre;
+        select.appendChild(option);
+      });
+      if (chants.some(function (chant) { return chant.id === valeur; })) select.value = valeur;
+    });
+  }
+
+  function ajouterLigneChant() {
+    var ligne = creer("article", "carte");
+    var chant = selectChamp("Chant du répertoire", [], "");
+    var moment = selectChamp("Moment de prestation", TYPES_LEAD, "louange");
+    var tonalite = selectChamp("Tonalité", TONALITES.map(function (x) { return [x, x]; }), "Do");
+    var mode = selectChamp("Mode", [["majeur", "Majeur"], ["mineur", "Mineur"]], "majeur");
+    var notes = champ("Notes pour ce chant (facultatif)", "textarea", "", 1000);
+    var actions = creer("div", "actions");
+    actions.appendChild(bouton("Retirer ce chant", "bouton bouton-danger", function () {
+      if (ligne.parentNode) ligne.parentNode.removeChild(ligne);
+      lignesChantsProgramme = lignesChantsProgramme.filter(function (x) { return x.bloc !== ligne; });
+    }));
+    [chant, moment, tonalite, mode, notes, { bloc: actions }].forEach(function (x) { ligne.appendChild(x.bloc); });
+    zoneLignesChants.appendChild(ligne);
+    lignesChantsProgramme.push({ bloc: ligne, chant: chant, moment: moment, tonalite: tonalite, mode: mode, notes: notes });
+    rafraichirOptionsChants();
+  }
+
   function construireFormulaireProgramme() {
     formulaireProgramme = creer("form", "carte");
     formulaireProgramme.noValidate = true;
@@ -331,6 +373,12 @@
     formulaireProgramme.appendChild(zoneLignesParticipants);
     formulaireProgramme.appendChild(bouton("+ Ajouter un participant ou un rôle", "bouton bouton-secondaire", ajouterLigneParticipant));
     ajouterLigneParticipant();
+
+    formulaireProgramme.appendChild(creer("h4", null, "Chants du programme"));
+    formulaireProgramme.appendChild(creer("p", "aide", "Ajoutez les chants, leur moment, leur tonalité et leur mode. Les Leads déjà affectés au même moment seront associés automatiquement."));
+    zoneLignesChants = creer("div");
+    formulaireProgramme.appendChild(zoneLignesChants);
+    formulaireProgramme.appendChild(bouton("+ Ajouter un chant au programme", "bouton bouton-secondaire", ajouterLigneChant));
 
     var submit = creer("button", "bouton", "Valider le programme complet");
     submit.type = "submit";
@@ -364,6 +412,28 @@
         statut("Pour un culte, affectez au moins un Lead à un moment de prestation.", true);
         return;
       }
+      var chantsProgramme = [];
+      for (var j = 0; j < lignesChantsProgramme.length; j++) {
+        var ligneChant = lignesChantsProgramme[j];
+        if (!ligneChant.chant.input.value) {
+          statut("Choisissez un chant pour chaque ligne ou retirez la ligne vide.", true);
+          return;
+        }
+        var momentChant = ligneChant.moment.input.value;
+        if (type.input.value === "culte" && !participants.some(function (p) {
+          return p.role === "lead" && p.type_lead === momentChant;
+        })) {
+          statut("Aucun Lead n'est affecté au moment choisi pour l'un des chants.", true);
+          return;
+        }
+        chantsProgramme.push({
+          song_id: ligneChant.chant.input.value,
+          type_prestation: momentChant,
+          tonalite_utilisee: ligneChant.tonalite.input.value,
+          mode_utilise: ligneChant.mode.input.value,
+          notes: ligneChant.notes.input.value.trim()
+        });
+      }
       submit.disabled = true;
       SionApi.creerProgrammeCompletMusique({
         date: d.input.value,
@@ -371,12 +441,15 @@
         type_programme: type.input.value,
         titre: t.input.value.trim(),
         notes: n.input.value.trim(),
-        participants: participants
+        participants: participants,
+        chants: chantsProgramme
       }).then(function () {
         formulaireProgramme.reset();
         zoneLignesParticipants.textContent = "";
         lignesParticipantsProgramme = [];
         ajouterLigneParticipant();
+        zoneLignesChants.textContent = "";
+        lignesChantsProgramme = [];
         statut("Programme complet validé avec ses participants et ses affectations.");
         chargerProgrammes();
       }).catch(function (err) {
