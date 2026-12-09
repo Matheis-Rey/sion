@@ -878,6 +878,78 @@
       .then(verifierLignesModifiees);
   }
 
+  function listerOccurrencesMusique(programmeId) {
+    return client.from("music_song_occurrences")
+      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, notes, ajoute_le, music_songs!music_song_occurrences_song_id_fkey(id, titre), music_song_occurrence_leads(id, participant_id, type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(id, member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
+      .eq("programme_id", programmeId)
+      .order("ordre", { ascending: true, nullsFirst: false })
+      .order("ajoute_le", { ascending: true })
+      .then(verifier)
+      .then(function (lignes) {
+        return lignes.map(function (l) {
+          var chant = Array.isArray(l.music_songs) ? l.music_songs[0] : l.music_songs;
+          l.chant = chant || null;
+          delete l.music_songs;
+          l.responsables = (l.music_song_occurrence_leads || []).map(function (lead) {
+            var part = Array.isArray(lead.music_programme_participants) ? lead.music_programme_participants[0] : lead.music_programme_participants;
+            var membre = part && (Array.isArray(part.members) ? part.members[0] : part.members);
+            return { id: lead.id, participant_id: lead.participant_id, type_prestation: lead.type_prestation, nom: membre ? [membre.prenom, membre.nom].filter(Boolean).join(" ") : "Responsable" };
+          });
+          delete l.music_song_occurrence_leads;
+          return l;
+        });
+      });
+  }
+
+  function ajouterOccurrenceMusique(p) {
+    return client.from("music_song_occurrences")
+      .insert({
+        song_id: p.song_id,
+        programme_id: p.programme_id,
+        type_prestation: p.type_prestation,
+        tonalite_utilisee: p.tonalite_utilisee,
+        mode_utilise: p.mode_utilise || "majeur",
+        ordre: p.ordre || null,
+        notes: p.notes || null
+      })
+      .select("id")
+      .single()
+      .then(verifier);
+  }
+
+  function retirerOccurrenceMusique(id) {
+    return client.from("music_song_occurrences")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .then(verifier)
+      .then(verifierLignesModifiees);
+  }
+
+  function ajouterResponsableOccurrenceMusique(p) {
+    return client.from("music_song_occurrence_leads")
+      .insert({
+        occurrence_id: p.occurrence_id,
+        programme_id: p.programme_id,
+        type_prestation: p.type_prestation,
+        participant_id: p.participant_id,
+        role: "lead",
+        type_lead: p.type_prestation
+      })
+      .select("id")
+      .single()
+      .then(verifier);
+  }
+
+  function retirerResponsableOccurrenceMusique(id) {
+    return client.from("music_song_occurrence_leads")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .then(verifier)
+      .then(verifierLignesModifiees);
+  }
+
   window.SionApi = {
     version: "21",
     connecter: connecter,
@@ -952,6 +1024,11 @@
     listerChantsMusique: listerChantsMusique,
     creerChantMusique: creerChantMusique,
     modifierChantMusique: modifierChantMusique,
-    archiverChantMusique: archiverChantMusique
+    archiverChantMusique: archiverChantMusique,
+    listerOccurrencesMusique: listerOccurrencesMusique,
+    ajouterOccurrenceMusique: ajouterOccurrenceMusique,
+    retirerOccurrenceMusique: retirerOccurrenceMusique,
+    ajouterResponsableOccurrenceMusique: ajouterResponsableOccurrenceMusique,
+    retirerResponsableOccurrenceMusique: retirerResponsableOccurrenceMusique
   };
 })();
