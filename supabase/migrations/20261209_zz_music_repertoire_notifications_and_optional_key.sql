@@ -1,3 +1,25 @@
+-- Complète les colonnes de catalogue et d'historique avant de créer les RPC.
+ALTER TABLE public.music_songs
+  ADD COLUMN IF NOT EXISTS lien_externe text;
+
+ALTER TABLE public.music_song_occurrences
+  ADD COLUMN IF NOT EXISTS titre_utilise text,
+  ADD COLUMN IF NOT EXISTS lien_utilise text;
+
+UPDATE public.music_song_occurrences o
+SET titre_utilise = s.titre
+FROM public.music_songs s
+WHERE s.id = o.song_id AND o.titre_utilise IS NULL;
+
+ALTER TABLE public.music_song_occurrences
+  ALTER COLUMN titre_utilise SET NOT NULL;
+
+ALTER TABLE public.music_song_occurrences
+  DROP CONSTRAINT IF EXISTS music_song_occurrences_titre_utilise_check;
+ALTER TABLE public.music_song_occurrences
+  ADD CONSTRAINT music_song_occurrences_titre_utilise_check
+  CHECK (char_length(btrim(titre_utilise)) BETWEEN 1 AND 200);
+
 -- Complète les valeurs d'état et les rôles instrumentaux du formulaire collaboratif.
 ALTER TABLE public.music_programmes
   DROP CONSTRAINT IF EXISTS music_programmes_repertoire_statut_check;
