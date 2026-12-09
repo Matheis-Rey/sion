@@ -304,6 +304,10 @@ SionApi.surChangementSession(function (evenement) {
 actualiserAccesMusique();
   }
 
+  document.addEventListener("sion:ouvrir-programme-musique", function () {
+    if (panneau) panneau.hidden = true;
+  });
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initialiser);
   } else {
