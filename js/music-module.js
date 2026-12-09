@@ -276,7 +276,7 @@
     occurrences.forEach(function (occ, i) {
       var carte = creer("article", "carte");
       carte.appendChild(creer("strong", null, (i + 1) + ". " + (occ.titre_utilise || (occ.chant && occ.chant.titre) || "Chant")));
-      carte.appendChild(creer("p", "fonctions", libelleMoment(occ.type_prestation) + " · " + occ.tonalite_utilisee + " · " +
+      carte.appendChild(creer("p", "fonctions", libelleMoment(occ.type_prestation) + " · " + (occ.tonalite_utilisee || "Tonalité à compléter") + " · " +
         (occ.mode_utilise === "mineur" ? "Mineur" : "Majeur")));
       (occ.responsables || []).forEach(function (r) {
         carte.appendChild(creer("p", "aide", "Lead : " + r.nom));
@@ -296,7 +296,7 @@
         });
         var edition = creer("form", "actions");
         edition.hidden = true;
-        var tonalite = selectChamp("Nouvelle tonalité", TONALITES.map(function (x) { return [x,x]; }), occ.tonalite_utilisee);
+        var tonalite = selectChamp("Nouvelle tonalité", [["", "À définir plus tard"]].concat(TONALITES.map(function (x) { return [x,x]; })), occ.tonalite_utilisee || "");
         var enregistrer = creer("button", "bouton", "Enregistrer la tonalité");
         enregistrer.type = "submit";
         edition.appendChild(tonalite.bloc);
@@ -335,7 +335,7 @@
     var moment = selectChamp("Moment du chant", momentOptions, momentOptions.length ? momentOptions[0][0] : "");
     var leads = participants.filter(function (x) { return x.role === "lead"; });
     var lead = selectChamp("Lead responsable du chant", [], "");
-    var tonalite = selectChamp("Tonalité", TONALITES.map(function (x) { return [x, x]; }), "Do");
+    var tonalite = selectChamp("Tonalité (facultative)", [["", "À définir plus tard"]].concat(TONALITES.map(function (x) { return [x, x]; })), "");
     var mode = selectChamp("Mode", [["majeur", "Majeur"], ["mineur", "Mineur"]], "majeur");
     var notes = champ("Notes (facultatif)", "textarea", "", 1000);
     [source, titre, lien, moment, lead, tonalite, mode, notes].forEach(function (x) { form.appendChild(x.bloc); });
@@ -360,7 +360,7 @@
         titre.input.value = selected ? selected.titre : "";
         lien.input.value = selected ? (selected.lien_externe || "") : "";
         if (selected) {
-          tonalite.input.value = selected.tonalite || "Do";
+          tonalite.input.value = selected.tonalite || "";
           mode.input.value = selected.mode || "majeur";
         }
       } else {
@@ -572,7 +572,7 @@
       lignes.forEach(function (l) {
         var carte = creer("article", "carte");
         carte.appendChild(creer("strong", null, l.titre_chant));
-        carte.appendChild(creer("p", "fonctions", libelleMoment(l.type_prestation) + " · " + l.tonalite_utilisee + " · " +
+        carte.appendChild(creer("p", "fonctions", libelleMoment(l.type_prestation) + " · " + (l.tonalite_utilisee || "Tonalité à compléter") + " · " +
           (l.mode_utilise === "mineur" ? "Mineur" : "Majeur")));
         if (l.programme) carte.appendChild(creer("p", "aide", dateFr(l.programme.date_programme, l.programme.heure_debut)));
         (l.responsables || []).forEach(function (nom) { carte.appendChild(creer("p", "aide", "Lead : " + nom)); });
@@ -719,6 +719,25 @@
       }).catch(function (err) { statut(SionApi.messageErreur(err), true); });
     });
   }
+
+
+  document.addEventListener("sion:ouvrir-programme-musique", function (event) {
+    var programmeId = event && event.detail && event.detail.programmeId;
+    if (!programmeId || !menuItem || menuItem.hidden || !panneau) return;
+    menuListe.hidden = true;
+    panneau.hidden = false;
+    choisirOnglet("programmes");
+    statut("Ouverture du programme…");
+    SionApi.listerProgrammesMusique().then(function (lignes) {
+      programmes = lignes || [];
+      var programme = programmes.filter(function (x) { return x.id === programmeId; })[0];
+      if (!programme) {
+        statut("Ce programme n’est plus disponible.", true);
+        return;
+      }
+      afficherDetailProgramme(programme);
+    }).catch(function (err) { statut(SionApi.messageErreur(err), true); });
+  });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialiser);
   else initialiser();
