@@ -618,6 +618,8 @@
     listeProgrammes = creer("div");
     listeChants = creer("div");
     listeHistorique = creer("div");
+    zoneProgrammes.appendChild(listeProgrammes);
+    zoneChants.appendChild(listeChants);
     panneau.appendChild(zoneProgrammes);
     panneau.appendChild(zoneDetail);
     panneau.appendChild(zoneChants);
