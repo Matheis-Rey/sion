@@ -343,3 +343,8 @@ USING (
   AND EXISTS (SELECT 1 FROM public.music_programmes mp
     WHERE mp.id=programme_id AND mp.repertoire_statut IN('a_preparer','en_preparation'))
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS music_programme_one_lead_per_moment
+ON public.music_programme_participants(programme_id,type_lead)
+WHERE role='lead';
+
