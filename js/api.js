@@ -916,7 +916,7 @@
     return client.from("music_songs")
       .insert({
         titre: p.titre,
-        tonalite: p.tonalite,
+        tonalite: p.tonalite || null,
         mode: p.mode || "majeur",
         informations: p.informations || null,
         lien_externe: p.lien_externe || null
@@ -1128,11 +1128,6 @@
     marquerNotificationMusiqueLue: marquerNotificationMusiqueLue,
     listerMembresMusique: listerMembresMusique,
     listerProgrammesMusique: listerProgrammesMusique,
-    creerProgrammeMusiqueV2: creerProgrammeMusiqueV2,
-    peutPreparerRepertoireMusique: peutPreparerRepertoireMusique,
-    ajouterChantRepertoireMusique: ajouterChantRepertoireMusique,
-    modifierTonaliteOccurrenceMusique: modifierTonaliteOccurrenceMusique,
-    validerRepertoireMusique: validerRepertoireMusique,
     creerProgrammeMusique: creerProgrammeMusique,
     creerProgrammeCompletMusique: creerProgrammeCompletMusique,
     creerProgrammeMusiqueV2: creerProgrammeMusiqueV2,
