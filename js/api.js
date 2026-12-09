@@ -727,6 +727,157 @@
       .then(verifier);
   }
 
+
+  /* ---------- Module Musique : programmes, participants et chants ---------- */
+
+  function listerMembresMusique() {
+    return listerMembres().then(function (membres) {
+      return membres.filter(function (m) {
+        return m.statut === "membre" &&
+          (m.departements || []).some(function (d) {
+            return d.nom === "Groupe musical";
+          });
+      });
+    });
+  }
+
+  function verifierLignesModifiees(lignes) {
+    if (!lignes || lignes.length === 0) {
+      throw new Error("permission denied");
+    }
+    return lignes;
+  }
+
+  function listerProgrammesMusique() {
+    return client.from("music_programmes")
+      .select("id, date_programme, heure_debut, statut, titre, notes, cree_le, modifie_le")
+      .order("date_programme", { ascending: false })
+      .limit(100)
+      .then(verifier);
+  }
+
+  function creerProgrammeMusique(p) {
+    return client.from("music_programmes")
+      .insert({
+        date_programme: p.date,
+        heure_debut: p.heure,
+        titre: p.titre || null,
+        notes: p.notes || null
+      })
+      .select("id, date_programme, heure_debut, statut, titre, notes")
+      .single()
+      .then(verifier);
+  }
+
+  function modifierProgrammeMusique(id, p) {
+    return client.from("music_programmes")
+      .update({
+        date_programme: p.date,
+        heure_debut: p.heure,
+        titre: p.titre || null,
+        notes: p.notes || null
+      })
+      .eq("id", id)
+      .select("id")
+      .then(verifier)
+      .then(verifierLignesModifiees);
+  }
+
+  function validerProgrammeMusique(id) {
+    return client.rpc("valider_programme_musique", {
+      p_programme_id: id
+    }).then(verifier);
+  }
+
+  function annulerProgrammeMusique(id) {
+    return client.rpc("annuler_programme_musique", {
+      p_programme_id: id
+    }).then(verifier);
+  }
+
+  function listerParticipantsMusique(programmeId) {
+    return client.from("music_programme_participants")
+      .select("id, programme_id, member_id, role, type_lead, ajoute_le, members!member_id(id, nom, prenom)")
+      .eq("programme_id", programmeId)
+      .order("ajoute_le", { ascending: true })
+      .then(verifier)
+      .then(function (lignes) {
+        return lignes.map(function (l) {
+          var m = Array.isArray(l.members) ? l.members[0] : l.members;
+          l.membre = m || null;
+          delete l.members;
+          return l;
+        });
+      });
+  }
+
+  function ajouterParticipantMusique(p) {
+    return client.from("music_programme_participants")
+      .insert({
+        programme_id: p.programme_id,
+        member_id: p.member_id,
+        role: p.role,
+        type_lead: p.role === "lead" ? p.type_lead : null
+      })
+      .select("id")
+      .single()
+      .then(verifier);
+  }
+
+  function retirerParticipantMusique(id) {
+    return client.from("music_programme_participants")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .then(verifier)
+      .then(verifierLignesModifiees);
+  }
+
+  function listerChantsMusique() {
+    return client.from("music_songs")
+      .select("id, titre, tonalite, mode, informations, actif, cree_le, modifie_le")
+      .eq("actif", true)
+      .order("titre", { ascending: true })
+      .limit(500)
+      .then(verifier);
+  }
+
+  function creerChantMusique(p) {
+    return client.from("music_songs")
+      .insert({
+        titre: p.titre,
+        tonalite: p.tonalite,
+        mode: p.mode || "majeur",
+        informations: p.informations || null
+      })
+      .select("id")
+      .single()
+      .then(verifier);
+  }
+
+  function modifierChantMusique(id, p) {
+    return client.from("music_songs")
+      .update({
+        titre: p.titre,
+        tonalite: p.tonalite,
+        mode: p.mode,
+        informations: p.informations || null
+      })
+      .eq("id", id)
+      .select("id")
+      .then(verifier)
+      .then(verifierLignesModifiees);
+  }
+
+  function archiverChantMusique(id) {
+    return client.from("music_songs")
+      .update({ actif: false })
+      .eq("id", id)
+      .select("id")
+      .then(verifier)
+      .then(verifierLignesModifiees);
+  }
+
   window.SionApi = {
     version: "20",
     connecter: connecter,
@@ -788,6 +939,19 @@
     enregistrerAppareilPush: enregistrerAppareilPush,
     desactiverAppareilPush: desactiverAppareilPush,
     listerNotificationsMusique: listerNotificationsMusique,
-    marquerNotificationMusiqueLue: marquerNotificationMusiqueLue
+    marquerNotificationMusiqueLue: marquerNotificationMusiqueLue,
+    listerMembresMusique: listerMembresMusique,
+    listerProgrammesMusique: listerProgrammesMusique,
+    creerProgrammeMusique: creerProgrammeMusique,
+    modifierProgrammeMusique: modifierProgrammeMusique,
+    validerProgrammeMusique: validerProgrammeMusique,
+    annulerProgrammeMusique: annulerProgrammeMusique,
+    listerParticipantsMusique: listerParticipantsMusique,
+    ajouterParticipantMusique: ajouterParticipantMusique,
+    retirerParticipantMusique: retirerParticipantMusique,
+    listerChantsMusique: listerChantsMusique,
+    creerChantMusique: creerChantMusique,
+    modifierChantMusique: modifierChantMusique,
+    archiverChantMusique: archiverChantMusique
   };
 })();
