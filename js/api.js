@@ -750,7 +750,7 @@
 
   function listerProgrammesMusique() {
     return client.from("music_programmes")
-      .select("id, date_programme, heure_debut, statut, titre, notes, cree_le, modifie_le")
+      .select("id, date_programme, heure_debut, type_programme, statut, titre, notes, cree_le, modifie_le")
       .order("date_programme", { ascending: false })
       .limit(100)
       .then(verifier);
@@ -767,6 +767,17 @@
       .select("id, date_programme, heure_debut, statut, titre, notes")
       .single()
       .then(verifier);
+  }
+
+  function creerProgrammeCompletMusique(p) {
+    return client.rpc("creer_programme_complet_musique", {
+      p_date: p.date,
+      p_heure: p.heure,
+      p_type_programme: p.type_programme,
+      p_titre: p.titre || null,
+      p_notes: p.notes || null,
+      p_participants: p.participants || []
+    }).then(verifier);
   }
 
   function modifierProgrammeMusique(id, p) {
@@ -939,7 +950,22 @@
       })
       .select("id")
       .single()
-      .then(verifier);
+      .then(verifier)
+      .then(function (occurrence) {
+        return listerParticipantsMusique(p.programme_id).then(function (participants) {
+          var leads = participants.filter(function (part) {
+            return part.role === "lead" && part.type_lead === p.type_prestation;
+          });
+          return Promise.all(leads.map(function (part) {
+            return ajouterResponsableOccurrenceMusique({
+              occurrence_id: occurrence.id,
+              programme_id: p.programme_id,
+              type_prestation: p.type_prestation,
+              participant_id: part.id
+            });
+          })).then(function () { return occurrence; });
+        });
+      });
   }
 
   function retirerOccurrenceMusique(id) {
@@ -982,7 +1008,7 @@
   }
 
   window.SionApi = {
-    version: "22",
+    version: "23",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
@@ -1046,6 +1072,7 @@
     listerMembresMusique: listerMembresMusique,
     listerProgrammesMusique: listerProgrammesMusique,
     creerProgrammeMusique: creerProgrammeMusique,
+    creerProgrammeCompletMusique: creerProgrammeCompletMusique,
     modifierProgrammeMusique: modifierProgrammeMusique,
     validerProgrammeMusique: validerProgrammeMusique,
     annulerProgrammeMusique: annulerProgrammeMusique,
