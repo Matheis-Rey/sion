@@ -80,8 +80,8 @@
             carte.setAttribute("aria-busy", "true");
 
             SionApi.marquerNotificationMusiqueLue(notification.id)
-              .then(function () {
-                notification.read_at = new Date().toISOString();
+              .then(function (notificationLue) {
+                notification.read_at = notificationLue.read_at;
                 afficherNotifications(lignes);
               })
               .catch(function (erreur) {
