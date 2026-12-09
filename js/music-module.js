@@ -834,7 +834,10 @@
         programmeDeepLinkEnCours = false;
       }
       afficherDetailProgramme(programme);
-    }).catch(function (err) { statut(SionApi.messageErreur(err), true); });
+    }).catch(function (err) {
+      programmeDeepLinkEnCours = false;
+      statut(SionApi.messageErreur(err), true);
+    });
   });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialiser);
