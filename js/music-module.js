@@ -426,7 +426,7 @@
       var participants = [], signatures = {};
       for (var i = 0; i < lignesLeads.length; i++) {
         var l = lignesLeads[i], id = l.membre.input.value, moment = l.moment.input.value;
-        if (!id) { statut("Sélectionnez un membre pour chaque Lead ou retirez la ligne vide.", true); return; }
+        if (!id) continue;
         var key = id + "|lead|" + moment;
         if (signatures[key]) { statut("Cette personne est déjà affectée à ce moment.", true); return; }
         signatures[key] = true;
@@ -434,7 +434,7 @@
       }
       for (var j = 0; j < lignesInstrumentistes.length; j++) {
         var x = lignesInstrumentistes[j], memberId = x.membre.input.value, role = x.role.input.value;
-        if (!memberId) { statut("Sélectionnez un membre pour chaque instrumentiste ou retirez la ligne vide.", true); return; }
+        if (!memberId) continue;
         var signature = memberId + "|" + role;
         if (signatures[signature]) { statut("Cette personne possède déjà cette affectation dans le programme.", true); return; }
         signatures[signature] = true;
@@ -464,7 +464,6 @@
       }).finally(function () { submit.disabled = false; });
     });
     ajouterLigneLead();
-    ajouterLigneInstrumentiste();
     return formulaireProgramme;
   }
 
