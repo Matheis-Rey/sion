@@ -274,3 +274,11 @@ SionApi.surChangementSession(function (evenement) {
 });
 
 actualiserAccesMusique();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialiser);
+  } else {
+    initialiser();
+  }
+})();
