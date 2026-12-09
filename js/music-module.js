@@ -251,7 +251,7 @@
       if (p.repertoire_statut !== "valide" && !peutPreparer) {
         repertoire.appendChild(creer("p", "aide", "Le répertoire est en préparation. Il sera visible par tous les membres après sa validation."));
       } else {
-        afficherListeOccurrences(repertoire, occurrences, peutPreparer, p);
+        afficherListeOccurrences(repertoire, occurrences, peutPreparer, p, participants);
       }
 
       if (peutPreparer && p.repertoire_statut !== "valide") {
@@ -282,53 +282,74 @@
     }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
   }
 
-  function afficherListeOccurrences(parent, occurrences, peutPreparer, programme) {
-    if (!occurrences.length) {
-      parent.appendChild(creer("p", "aide", "Aucun chant n'a encore été ajouté."));
+  function afficherListeOccurrences(parent, occurrences, peutPreparer, programme, participants) {
+    var leads = (participants || []).filter(function (x) { return x.role === "lead"; });
+    if (!leads.length) {
+      parent.appendChild(creer("p", "aide", "Aucun Lead n'est affecté à ce programme."));
       return;
     }
-    occurrences.forEach(function (occ, i) {
-      var carte = creer("article", "carte");
-      carte.appendChild(creer("strong", null, (i + 1) + ". " + (occ.titre_utilise || (occ.chant && occ.chant.titre) || "Chant")));
-      carte.appendChild(creer("p", "fonctions", libelleMoment(occ.type_prestation) + " · " + (occ.tonalite_utilisee || "Tonalité à compléter") + " · " +
-        (occ.mode_utilise === "mineur" ? "Mineur" : "Majeur")));
-      (occ.responsables || []).forEach(function (r) {
-        carte.appendChild(creer("p", "aide", "Lead : " + r.nom));
+
+    leads.forEach(function (lead) {
+      var groupe = creer("section", "carte");
+      var nomLead = lead.membre
+        ? [lead.membre.prenom, lead.membre.nom].filter(Boolean).join(" ")
+        : nomMembre(lead.member_id);
+      groupe.appendChild(creer("h4", null, libelleMoment(lead.type_lead) + " — Lead : " + nomLead));
+
+      var chantsLead = occurrences.filter(function (occ) {
+        return occ.type_prestation === lead.type_lead &&
+          (occ.responsables || []).some(function (r) { return r.participant_id === lead.id; });
       });
-      if (occ.notes) carte.appendChild(creer("p", "aide", occ.notes));
-      var lien = occ.lien_utilise || (occ.chant && occ.chant.lien_externe);
-      if (lien) {
-        var a = creer("a", "lien-musique", "Ouvrir le lien du chant");
-        a.href = lien;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        carte.appendChild(a);
+
+      if (!chantsLead.length) {
+        groupe.appendChild(creer("p", "aide", "Aucun chant attribué à ce Lead pour le moment."));
       }
-      if (peutPreparer) {
-        var modifier = bouton("Modifier la tonalité", "bouton bouton-secondaire", function () {
-          edition.hidden = !edition.hidden;
-        });
-        var edition = creer("form", "actions");
-        edition.hidden = true;
-        var tonalite = selectChamp("Nouvelle tonalité", [["", "À définir plus tard"]].concat(TONALITES.map(function (x) { return [x,x]; })), occ.tonalite_utilisee || "");
-        var enregistrer = creer("button", "bouton", "Enregistrer la tonalité");
-        enregistrer.type = "submit";
-        edition.appendChild(tonalite.bloc);
-        edition.appendChild(enregistrer);
-        edition.addEventListener("submit", function (e) {
-          e.preventDefault();
-          enregistrer.disabled = true;
-          SionApi.modifierTonaliteOccurrenceMusique(occ.id, tonalite.input.value)
-            .then(function () { afficherDetailProgramme(programme); })
-            .catch(function (err) {
-              statut(SionApi.messageErreur(err), true);
-              enregistrer.disabled = false;
-            });
-        });
-        carte.appendChild(modifier);
-        carte.appendChild(edition);
-      }
-      parent.appendChild(carte);
+
+      chantsLead.forEach(function (occ, i) {
+        var carte = creer("article", "carte");
+        carte.appendChild(creer("strong", null, (i + 1) + ". " +
+          (occ.titre_utilise || (occ.chant && occ.chant.titre) || "Chant")));
+        carte.appendChild(creer("p", "fonctions",
+          (occ.tonalite_utilisee || "Tonalité à compléter") + " · " +
+          (occ.mode_utilise === "mineur" ? "Mineur" : "Majeur")));
+        if (occ.notes) carte.appendChild(creer("p", "aide", occ.notes));
+        var lien = occ.lien_utilise || (occ.chant && occ.chant.lien_externe);
+        if (lien) {
+          var a = creer("a", "lien-musique", "Ouvrir le lien du chant");
+          a.href = lien;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          carte.appendChild(a);
+        }
+        if (peutPreparer) {
+          var edition = creer("form", "actions");
+          edition.hidden = true;
+          var tonalite = selectChamp("Tonalité", [["", "À définir plus tard"]].concat(
+            TONALITES.map(function (x) { return [x,x]; })
+          ), occ.tonalite_utilisee || "");
+          var enregistrer = creer("button", "bouton", "Enregistrer la tonalité");
+          enregistrer.type = "submit";
+          var modifier = bouton("Modifier la tonalité", "bouton bouton-secondaire", function () {
+            edition.hidden = !edition.hidden;
+          });
+          edition.appendChild(tonalite.bloc);
+          edition.appendChild(enregistrer);
+          edition.addEventListener("submit", function (e) {
+            e.preventDefault();
+            enregistrer.disabled = true;
+            SionApi.modifierTonaliteOccurrenceMusique(occ.id, tonalite.input.value)
+              .then(function () { afficherDetailProgramme(programme); })
+              .catch(function (err) {
+                statut(SionApi.messageErreur(err), true);
+                enregistrer.disabled = false;
+              });
+          });
+          carte.appendChild(modifier);
+          carte.appendChild(edition);
+        }
+        groupe.appendChild(carte);
+      });
+      parent.appendChild(groupe);
     });
   }
 
