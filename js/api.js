@@ -908,8 +908,15 @@
 
   function listerChantsMusique() {
     return client.from("music_songs")
-      .select("id, titre, tonalite, mode, informations, lien_externe, actif, cree_le, modifie_le")
-      .eq("actif", true).order("titre", { ascending: true }).limit(500).then(verifier);
+      .select("id, titre, tonalite, mode, informations, lien_externe, url_chanson, actif, cree_le, modifie_le")
+      .eq("actif", true).order("titre", { ascending: true }).limit(500).then(verifier)
+      .then(function (lignes) {
+        return lignes.map(function (chant) {
+          chant.lien_externe = chant.lien_externe || chant.url_chanson || null;
+          delete chant.url_chanson;
+          return chant;
+        });
+      });
   }
 
   function creerChantMusique(p) {
