@@ -59,7 +59,7 @@ CREATE OR REPLACE FUNCTION private.emit_music_notification(
 )
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
-DECLARE v_notification_id uuid; v_dedupe_key text;
+DECLARE v_notification_id uuid; v_dedupe_key text; v_body text;
 BEGIN
   IF p_recipient_id IS NULL OR p_recipient_id=p_actor_id THEN RETURN; END IF;
   v_body := CASE WHEN p_event_type='programme_created'
