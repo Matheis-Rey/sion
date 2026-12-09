@@ -336,8 +336,8 @@
   }
 
   function deconnexion() {
-    var nettoyagePush = window.SionPush ? SionPush.avantDeconnexion() : Promise.resolve();
-    nettoyagePush.catch(function () {}).then(function () { return SionApi.deconnecter().catch(function () {}); }).then(function () {
+    // Les autorisations Push sont indépendantes de la session : ne pas les révoquer ici.
+    SionApi.deconnecter().catch(function () {}).then(function () {
       etat = vide();
       annuaire = { membres: [], charge: false };
       photos = { urls: Object.create(null), horodatage: 0, erreur: "" };
@@ -2141,14 +2141,31 @@
       desactiver.hidden = true;
       return;
     }
+
     var statut = SionPush.statut();
     if (statut === "granted") {
-      zone.textContent = SionPush.estEnregistre()
-        ? "Cet appareil est enregistré pour recevoir les notifications SION."
-        : "Les notifications sont autorisées. Enregistrez cet appareil pour recevoir les notifications SION.";
-      activer.textContent = SionPush.estEnregistre() ? "Actualiser cet appareil" : "Enregistrer cet appareil";
+      zone.textContent = "Vérification de l'autorisation de ce compte…";
+      activer.disabled = true;
       activer.hidden = false;
-      desactiver.hidden = false;
+      desactiver.hidden = true;
+      SionPush.estEnregistre().then(function (enregistre) {
+        if (SionPush.statut() !== "granted") { return; }
+        if (enregistre) {
+          zone.textContent = "Cet appareil est autorisé pour ce compte. Il pourra recevoir ses notifications même après déconnexion.";
+          activer.textContent = "Actualiser l'autorisation de ce compte";
+          desactiver.hidden = false;
+        } else {
+          zone.textContent = "Les notifications sont autorisées sur Android, mais ce compte n'a pas encore été autorisé sur cet appareil.";
+          activer.textContent = "Autoriser ce compte sur cet appareil";
+          desactiver.hidden = true;
+        }
+        activer.disabled = false;
+      }).catch(function () {
+        zone.textContent = "Impossible de vérifier l'autorisation. Vérifiez votre connexion puis réessayez.";
+        activer.textContent = "Réessayer";
+        activer.disabled = false;
+        desactiver.hidden = true;
+      });
     } else if (statut === "denied") {
       zone.textContent = "Les notifications sont bloquées. Autorisez-les dans les réglages du navigateur pour les activer.";
       activer.textContent = "Notifications bloquées";
@@ -2161,7 +2178,7 @@
       desactiver.hidden = true;
     } else {
       zone.textContent = "Les notifications ne sont pas encore activées sur cet appareil.";
-      activer.textContent = "Activer les notifications";
+      activer.textContent = "Activer les notifications pour ce compte";
       activer.disabled = false;
       activer.hidden = false;
       desactiver.hidden = true;
@@ -2176,7 +2193,7 @@
       activer.disabled = true;
       zone.textContent = "Activation des notifications en cours…";
       SionPush.activer().then(function () {
-        zone.textContent = "Cet appareil est enregistré pour recevoir les notifications SION.";
+        zone.textContent = "Cet appareil est autorisé pour ce compte.";
         afficherMessage(zone, zone.textContent, "ok");
       }).catch(function (err) {
         afficherMessage(zone, (err && err.message) || "Impossible d'activer les notifications.", "erreur");
@@ -2186,10 +2203,10 @@
       });
     });
     desactiver.addEventListener("click", function () {
-      if (!window.confirm("Désactiver les notifications SION sur cet appareil ?")) { return; }
+      if (!window.confirm("Retirer l’autorisation de notifications pour ce compte uniquement ? Les autres comptes autorisés sur cet appareil ne seront pas modifiés.")) { return; }
       desactiver.disabled = true;
       SionPush.desactiver().then(function () {
-        afficherMessage($("push-statut"), "Les notifications ont été désactivées sur cet appareil.", "ok");
+        afficherMessage($("push-statut"), "L’autorisation de ce compte a été retirée. Les autres comptes ne sont pas affectés.", "ok");
       }).catch(function (err) {
         afficherMessage($("push-statut"), (err && err.message) || "Impossible de désactiver les notifications.", "erreur");
       }).then(function () {
