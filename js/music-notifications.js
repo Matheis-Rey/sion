@@ -68,6 +68,9 @@
       ouvrir.appendChild(meta);
       ouvrir.appendChild(lecture);
       carte.appendChild(ouvrir);
+      if (notification.body) {
+        carte.appendChild(creer("p", "aide", notification.body));
+      }
 
       var details = creer("div", "notification-musique-details");
       details.hidden = true;
@@ -85,29 +88,28 @@
       carte.appendChild(details);
 
       ouvrir.addEventListener("click", function () {
+        if (notification.programme_id) {
+          if (!notification.read_at && !estPasteur) {
+            SionApi.marquerNotificationMusiqueLue(notification.id)
+              .then(function (notificationLue) {
+                notification.read_at = notificationLue.read_at;
+                lecture.textContent = "Lue";
+                actualiserCompteur(lignes);
+              })
+              .catch(function (erreur) {
+                statut.hidden = false;
+                statut.textContent = SionApi.messageErreur(erreur);
+              });
+          }
+          document.dispatchEvent(new CustomEvent("sion:ouvrir-programme-musique", {
+            detail: { programmeId: notification.programme_id }
+          }));
+          return;
+        }
+
         var ouverture = details.hidden;
         details.hidden = !ouverture;
         ouvrir.setAttribute("aria-expanded", ouverture ? "true" : "false");
-
-        if (!ouverture || notification.read_at || estPasteur) return;
-
-        ouvrir.disabled = true;
-        ouvrir.setAttribute("aria-busy", "true");
-
-        SionApi.marquerNotificationMusiqueLue(notification.id)
-          .then(function (notificationLue) {
-            notification.read_at = notificationLue.read_at;
-            lecture.textContent = "Lue";
-            actualiserCompteur(lignes);
-          })
-          .catch(function (erreur) {
-            statut.hidden = false;
-            statut.textContent = SionApi.messageErreur(erreur);
-          })
-          .finally(function () {
-            ouvrir.disabled = false;
-            ouvrir.removeAttribute("aria-busy");
-          });
       });
 
       item.appendChild(carte);
