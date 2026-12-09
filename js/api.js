@@ -907,6 +907,25 @@
       });
   }
 
+  function listerHistoriqueChantsMusique() {
+    return client.from("music_song_occurrences")
+      .select("id, type_prestation, tonalite_utilisee, mode_utilise, ordre, ajoute_le, music_songs!music_song_occurrences_song_id_fkey(titre), music_programmes!music_occurrence_programme_fk(date_programme, heure_debut, titre)")
+      .order("ajoute_le", { ascending: false })
+      .limit(500)
+      .then(verifier)
+      .then(function (lignes) {
+        return lignes.map(function (l) {
+          var chant = Array.isArray(l.music_songs) ? l.music_songs[0] : l.music_songs;
+          var programme = Array.isArray(l.music_programmes) ? l.music_programmes[0] : l.music_programmes;
+          l.titre_chant = chant ? chant.titre : "Chant archivé";
+          l.programme = programme || null;
+          delete l.music_songs;
+          delete l.music_programmes;
+          return l;
+        });
+      });
+  }
+
   function ajouterOccurrenceMusique(p) {
     return client.from("music_song_occurrences")
       .insert({
@@ -1037,6 +1056,7 @@
     creerChantMusique: creerChantMusique,
     modifierChantMusique: modifierChantMusique,
     archiverChantMusique: archiverChantMusique,
+    listerHistoriqueChantsMusique: listerHistoriqueChantsMusique,
     listerOccurrencesMusique: listerOccurrencesMusique,
     ajouterOccurrenceMusique: ajouterOccurrenceMusique,
     retirerOccurrenceMusique: retirerOccurrenceMusique,
