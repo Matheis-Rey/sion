@@ -391,7 +391,7 @@
         statut("Ajoutez un lien YouTube, TikTok ou Facebook pour cette nouvelle chanson.", true);
         return;
       }
-      if (lien.input.value.trim() && !/^https:\/\/(.*\.)?(youtube\.com|youtu\.be|tiktok\.com|facebook\.com|fb\.watch)(\/|$)/i.test(lien.input.value.trim())) {
+      if (lien.input.value.trim() && !/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|tiktok\.com|facebook\.com|fb\.watch)(\/|$)/i.test(lien.input.value.trim())) {
         statut("Le lien doit provenir de YouTube, TikTok ou Facebook et commencer par https://.", true);
         return;
       }
