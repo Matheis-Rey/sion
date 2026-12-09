@@ -774,7 +774,7 @@
       .then(function (lignes) {
         return {
           all: lignes,
-          moments: lignes.filter(function (x) { return x.category === "moment" && x.actif; }),
+          moments: lignes.filter(function (x) { return x.category === "moment" && x.actif && x.code !== "sortie"; }),
           instruments: lignes.filter(function (x) { return x.category === "instrument" && x.actif; })
         };
       });
