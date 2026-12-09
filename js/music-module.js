@@ -90,7 +90,7 @@
 
   function nomMembre(id) {
     var m = membres.filter(function (x) { return x.id === id; })[0];
-    return m ? [m.prenom, m.nom].filter(Boolean).join(" ") : "Membre";
+    return m ? [m.prenom, m.nom].filter(Boolean).join(" ") : "Membre du groupe";
   }
 
   function libelleRole(role, typeLead) {
@@ -161,7 +161,8 @@
     statut("Chargement des participants…");
     Promise.all([
       SionApi.listerParticipantsMusique(p.id),
-      membres.length ? Promise.resolve(membres) : SionApi.listerMembresMusique()
+      lectureSeule ? Promise.resolve(membres) :
+        (membres.length ? Promise.resolve(membres) : SionApi.listerMembresMusique())
     ]).then(function (resultats) {
       membres = resultats[1] || [];
       liste.textContent = "";
@@ -169,7 +170,9 @@
       if (!participants.length) liste.appendChild(creer("p", "aide", "Aucun participant affecté."));
       participants.forEach(function (part) {
         var ligne = creer("article", "carte");
-        ligne.appendChild(creer("strong", null, nomMembre(part.member_id)));
+        var personne = part.membre;
+        var nom = personne ? [personne.prenom, personne.nom].filter(Boolean).join(" ") : nomMembre(part.member_id);
+        ligne.appendChild(creer("strong", null, nom || "Membre du groupe"));
         ligne.appendChild(creer("p", "aide", libelleRole(part.role, part.type_lead)));
         if (!lectureSeule) {
           ligne.appendChild(bouton("Retirer", "bouton bouton-danger", function () {
