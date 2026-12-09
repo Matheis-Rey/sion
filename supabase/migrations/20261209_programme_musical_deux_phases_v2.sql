@@ -348,3 +348,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS music_programme_one_lead_per_moment
 ON public.music_programme_participants(programme_id,type_lead)
 WHERE role='lead';
 
+
+
+-- Un Lead ne peut modifier après coup que la tonalité de l'utilisation.
+REVOKE UPDATE ON public.music_song_occurrences FROM authenticated;
+GRANT UPDATE (tonalite_utilisee) ON public.music_song_occurrences TO authenticated;
+REVOKE UPDATE ON public.music_song_occurrence_leads FROM authenticated;
