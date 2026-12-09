@@ -2,7 +2,7 @@
   "use strict";
 
   var menuItem, menuListe, panneau, contenuPanneau, message, zoneProgrammes;
-  var zoneChants, zoneDetail, listeProgrammes, listeChants, formulaireProgramme, formulaireChant;
+  var zoneChants, zoneHistorique, zoneDetail, listeProgrammes, listeChants, listeHistorique, formulaireProgramme, formulaireChant;
   var membres = [], programmes = [], chants = [];
   var programmeOuvert = null;
   var estPasteur = false, estMembreMusique = false, lectureSeule = true;
@@ -419,6 +419,35 @@
     });
   }
 
+
+  function chargerHistorique() {
+    statut("Chargement de l'historique des chants…");
+    SionApi.listerHistoriqueChantsMusique().then(function (lignes) {
+      afficherHistorique(lignes || []);
+      statut("");
+    }).catch(function (e) {
+      statut(SionApi.messageErreur(e), true);
+    });
+  }
+
+  function afficherHistorique(lignes) {
+    listeHistorique.textContent = "";
+    if (!lignes.length) {
+      listeHistorique.appendChild(creer("p", "aide", "Aucun chant n'a encore été programmé."));
+      return;
+    }
+    lignes.forEach(function (ligne) {
+      var carte = creer("article", "carte");
+      carte.appendChild(creer("h3", null, ligne.titre_chant || "Chant"));
+      var p = ligne.programme || {};
+      carte.appendChild(creer("p", "fonctions", dateFr(p.date_programme, p.heure_debut)));
+      var type = TYPES_LEAD.filter(function (x) { return x[0] === ligne.type_prestation; })[0];
+      carte.appendChild(creer("p", "aide", (type ? type[1] : ligne.type_prestation) + " · " + ligne.tonalite_utilisee + " · " + (ligne.mode_utilise === "mineur" ? "Mineur" : "Majeur")));
+      if (p.titre) carte.appendChild(creer("p", "aide", "Programme : " + p.titre));
+      listeHistorique.appendChild(carte);
+    });
+  }
+
   function modifierChant(chant) {
     var titre = window.prompt("Titre du chant :", chant.titre);
     if (titre === null) return;
@@ -486,9 +515,11 @@
     });
     zoneProgrammes.hidden = nom !== "programmes";
     zoneChants.hidden = nom !== "chants";
+    zoneHistorique.hidden = nom !== "historique";
     zoneDetail.hidden = true;
     if (nom === "programmes") chargerProgrammes();
     if (nom === "chants") chargerChants();
+    if (nom === "historique") chargerHistorique();
   }
 
   function initialiserInterface(contenu) {
@@ -522,8 +553,11 @@
     tabProgrammes.setAttribute("data-musique-onglet", "programmes");
     var tabChants = bouton("Répertoire de chants", "bouton bouton-secondaire", function () { choisirOnglet("chants"); });
     tabChants.setAttribute("data-musique-onglet", "chants");
+    var tabHistorique = bouton("Historique des chants", "bouton bouton-secondaire", function () { choisirOnglet("historique"); });
+    tabHistorique.setAttribute("data-musique-onglet", "historique");
     nav.appendChild(tabProgrammes);
     nav.appendChild(tabChants);
+    nav.appendChild(tabHistorique);
     panneau.appendChild(nav);
 
     contenuPanneau = creer("div");
@@ -532,13 +566,19 @@
     zoneDetail.hidden = true;
     zoneChants = creer("div");
     zoneChants.hidden = true;
+    zoneHistorique = creer("div");
+    zoneHistorique.hidden = true;
     listeProgrammes = creer("div");
     listeChants = creer("div");
+    listeHistorique = creer("div");
     contenuPanneau.appendChild(zoneProgrammes);
     contenuPanneau.appendChild(zoneDetail);
     contenuPanneau.appendChild(zoneChants);
+    contenuPanneau.appendChild(zoneHistorique);
     zoneProgrammes.appendChild(listeProgrammes);
     zoneChants.appendChild(listeChants);
+    zoneHistorique.appendChild(creer("h3", null, "Historique des chants programmés"));
+    zoneHistorique.appendChild(listeHistorique);
     panneau.appendChild(contenuPanneau);
     contenu.appendChild(panneau);
 
