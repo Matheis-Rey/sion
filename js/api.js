@@ -829,6 +829,20 @@
     return client.rpc("valider_repertoire_musique", { p_programme_id: programmeId }).then(verifier);
   }
 
+  function listerValidationsMomentsMusique(programmeId) {
+    return client.from("music_repertoire_moment_validations")
+      .select("type_moment, validated_by, validated_at")
+      .eq("programme_id", programmeId)
+      .then(verifier);
+  }
+
+  function validerMomentRepertoireMusique(programmeId, typeMoment) {
+    return client.rpc("valider_moment_repertoire_musique", {
+      p_programme_id: programmeId,
+      p_type_moment: typeMoment
+    }).then(verifier);
+  }
+
   function creerProgrammeMusique(p) {
     return client.from("music_programmes")
       .insert({
@@ -1162,6 +1176,8 @@
     ajouterChantRepertoireMusique: ajouterChantRepertoireMusique,
     modifierTonaliteOccurrenceMusique: modifierTonaliteOccurrenceMusique,
     validerRepertoireMusique: validerRepertoireMusique,
+    listerValidationsMomentsMusique: listerValidationsMomentsMusique,
+    validerMomentRepertoireMusique: validerMomentRepertoireMusique,
     modifierProgrammeMusique: modifierProgrammeMusique,
     validerProgrammeMusique: validerProgrammeMusique,
     annulerProgrammeMusique: annulerProgrammeMusique,
