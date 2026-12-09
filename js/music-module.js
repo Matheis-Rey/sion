@@ -135,7 +135,7 @@
       carte.appendChild(creer("p", "aide", "Statut : " + (p.statut === "valide" ? "Validé" : p.statut === "annule" ? "Annulé" : "Brouillon")));
       if (p.notes) carte.appendChild(creer("p", "texte-long", p.notes));
       var actions = creer("div", "actions");
-      actions.appendChild(bouton("Voir les participants", "bouton bouton-secondaire", function () {
+      actions.appendChild(bouton("Voir le programme", "bouton bouton-secondaire", function () {
         afficherDetailProgramme(p);
       }));
       if (!lectureSeule && p.statut !== "annule") {
