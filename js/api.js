@@ -793,7 +793,7 @@
       p_song_id: p.song_id || null,
       p_titre: p.titre || null,
       p_lien: p.lien || null,
-      p_tonalite: p.tonalite,
+      p_tonalite: p.tonalite || null,
       p_mode: p.mode || "majeur",
       p_type_prestation: p.type_prestation,
       p_participant_id: p.participant_id,
@@ -1065,7 +1065,7 @@
   }
 
   window.SionApi = {
-    version: "26",
+    version: "27",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
