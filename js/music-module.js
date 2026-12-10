@@ -792,7 +792,11 @@
     var maintenant = new Date();
     if (mois === 1) return new Date(maintenant.getFullYear(), maintenant.getMonth(), 1);
     var debut = new Date(maintenant);
+    var jour = debut.getDate();
+    debut.setDate(1);
     debut.setMonth(debut.getMonth() - mois);
+    var dernierJour = new Date(debut.getFullYear(), debut.getMonth() + 1, 0).getDate();
+    debut.setDate(Math.min(jour, dernierJour));
     return debut;
   }
 
@@ -818,10 +822,10 @@
     lignes.forEach(function (ligne) {
       (ligne.leads || []).forEach(function (lead) {
         if (selection && lead.member_id !== selection) return;
-        if (!parLead[lead.member_id]) parLead[lead.member_id] = { id: lead.member_id, nom: lead.nom, moments: {}, programmes: {}, tonalites: {} };
-        var stats = parLead[lead.member_id];
         var moment = lead.type_lead || ligne.type_prestation;
         if (["pre_culte","louange","adoration"].indexOf(moment) === -1) return;
+        if (!parLead[lead.member_id]) parLead[lead.member_id] = { id: lead.member_id, nom: lead.nom, moments: {}, programmes: {}, tonalites: {} };
+        var stats = parLead[lead.member_id];
         var cleProgramme = ligne.programme_id + "|" + moment;
         stats.programmes[cleProgramme] = { moment: moment };
         var tonalite = (ligne.tonalite_utilisee || "Non renseignée").trim();
@@ -861,7 +865,7 @@
           var nombre = stats.moments[moment[0]] || 0;
           var ligne = creer("div", "musique-bilan-ligne");
           ligne.appendChild(creer("span", null, moment[1]));
-          ligne.appendChild(creer("strong", null, String(nombre) + (nombre > 1 ? " fois" : " fois")));
+          ligne.appendChild(creer("strong", null, String(nombre) + " fois"));
           carte.appendChild(ligne);
         });
         var total = Object.keys(stats.programmes).length;
