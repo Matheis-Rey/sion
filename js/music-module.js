@@ -1499,9 +1499,8 @@
         return filtreMois.input.value || new Date().toISOString().slice(0, 7);
       }
       function ecritureDansMois(x, mois) {
-        return x.entry_type === "mensuelle"
-          ? (x.period_month || "").slice(0, 7) === mois
-          : (x.recorded_at || "").slice(0, 7) === mois;
+        // Le rapport comptable suit la date réelle d'encaissement, pas le mois de cotisation dû.
+        return (x.recorded_at || "").slice(0, 7) === mois;
       }
       function rafraichir() { chargerComptabilite(); }
 
@@ -1515,12 +1514,16 @@
         .reduce(function (s, x) { return s + Math.abs(Number(x.amount)); }, 0);
       var totalDepenses = depensesMois.reduce(function (s, x) { return s + Number(x.amount || 0); }, 0);
       var solde = totalRecettes - totalDepenses;
+      var recettesGlobales = ecritures.reduce(function (s, x) { return s + Number(x.amount || 0); }, 0);
+      var depensesGlobales = depenses.reduce(function (s, x) { return s + Number(x.amount || 0); }, 0);
+      var soldeGlobal = recettesGlobales - depensesGlobales;
 
       var resume = creer("section", "carte");
       resume.appendChild(creer("h4", null, "Rapport mensuel — " + mois));
-      resume.appendChild(creer("p", null, "Entrées nettes : " + montant(totalRecettes)));
-      resume.appendChild(creer("p", null, "Dépenses nettes : " + montant(totalDepenses)));
+      resume.appendChild(creer("p", null, "Entrées nettes du mois : " + montant(totalRecettes)));
+      resume.appendChild(creer("p", null, "Dépenses nettes du mois : " + montant(totalDepenses)));
       resume.appendChild(creer("p", null, "Solde du mois : " + montant(solde)));
+      resume.appendChild(creer("p", null, "Solde disponible cumulé : " + montant(soldeGlobal)));
       resume.appendChild(creer("p", "aide", "Dépenses brutes : " + montant(sortiesBrutes) +
         " · Annulations de dépenses : " + montant(annulationsDepenses)));
       contenu.appendChild(resume);
@@ -1532,7 +1535,7 @@
       }
       recettesMois.forEach(function (x) {
         var ligne = creer("article", "carte musique-cotisation-ligne");
-        var type = x.entry_type === "mensuelle" ? "Cotisation mensuelle" : "Contribution spontanée";
+        var type = x.entry_type === "mensuelle" ? "Cotisation mensuelle" : "Don / contribution spontanée";
         ligne.appendChild(creer("strong", null, nomMembre(x.membre) + " — " + type));
         ligne.appendChild(creer("p", "aide", montant(x.amount) + " · " +
           (x.amount < 0 ? "Annulation" : (x.payment_method === "especes" ? "Espèces" : "Mobile Money"))));
