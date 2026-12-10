@@ -6,7 +6,9 @@
   var membres = [], programmes = [], chants = [], lignesLeads = [], lignesInstrumentistes = [];
   var zoneLeads, zoneInstrumentistes, programmeOuvert = null, membreConnecteId = null;
   var estPasteur = false, estMembreMusique = false, estResponsableMusique = false, lectureSeule = true;
-  var ongletActif = "";\n  var navRubriques = null;\n  var filtreProgrammesActif = "tous";
+  var ongletActif = "";
+  var navRubriques = null;
+  var filtreProgrammesActif = "tous";
   var bilanLignes = [], bilanMembres = [], bilanDebut = "", bilanFin = "", bilanLeadId = "", bilanVue = "frequence";
   var programmeDeepLinkEnCours = false;
   var historiqueOngletsMusique = [], retourOngletMusiqueEnCours = false;
@@ -1842,7 +1844,6 @@
       panneau.hidden = false;
       historiqueOngletsMusique = [];
       ongletActif = "";
-      filtreProgrammesActif = "tous";
       [zoneProgrammes, zoneChants, zoneHistorique, zoneBilan, zonePresences,
         zoneDisponibilites, zoneCotisations, zoneComptabilite, zoneDetail].forEach(function (zone) {
         if (zone) zone.hidden = true;
