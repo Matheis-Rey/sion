@@ -17,10 +17,17 @@ const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false }
 });
 
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-api-version",
+  "Access-Control-Max-Age": "86400"
+};
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8" }
+    headers: { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" }
   });
 }
 
@@ -130,6 +137,9 @@ async function signer(row: any) {
 }
 
 Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
   if (request.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
   if (!SUPABASE_URL || !SERVICE_KEY) return json({ error: "Configuration serveur incomplète." }, 500);
   try {
