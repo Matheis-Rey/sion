@@ -4,8 +4,7 @@ create table if not exists public.music_member_dues (
  member_id uuid not null references public.members(id),
  effective_month date not null check(extract(day from effective_month)=1),
  monthly_amount bigint not null check(monthly_amount>=0),
- created_by uuid, created_at timestamptz not null default now(),
- unique(member_id,effective_month)
+ created_by uuid, created_at timestamptz not null default now()
 );
 create table if not exists public.music_contribution_entries (
  id uuid primary key default gen_random_uuid(),
