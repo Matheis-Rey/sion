@@ -11,9 +11,6 @@ create table if not exists public.member_family_profiles (
   constraint member_family_spouse_one_source check (spouse_member_id is null or spouse_name is null)
 );
 
-create index if not exists member_family_spouse_idx
-  on public.member_family_profiles(spouse_member_id)
-  where spouse_member_id is not null;
 create unique index if not exists member_family_spouse_unique_idx
   on public.member_family_profiles(spouse_member_id)
   where spouse_member_id is not null;
@@ -276,17 +273,6 @@ with check (
   )
 );
 
-drop policy if exists invitation_attributions_update on public.member_invitation_attributions;
-create policy invitation_attributions_update on public.member_invitation_attributions
-for update to authenticated
-using (public.has_permission('gerer_membres') or public.is_pastor())
-with check (public.has_permission('gerer_membres') or public.is_pastor());
-
-drop policy if exists invitation_attributions_delete on public.member_invitation_attributions;
-create policy invitation_attributions_delete on public.member_invitation_attributions
-for delete to authenticated
-using (public.has_permission('gerer_membres') or public.is_pastor());
-
 drop policy if exists functions_lecture_ordre_accueil on public.member_functions;
 create policy functions_lecture_ordre_accueil on public.member_functions
 for select to authenticated
@@ -307,9 +293,9 @@ using (
   )
 );
 
-grant select, insert, update, delete on public.member_family_profiles to authenticated;
+grant select, insert, update on public.member_family_profiles to authenticated;
 grant select, insert, update, delete on public.family_children to authenticated;
-grant select, insert, update, delete on public.member_invitation_attributions to authenticated;
+grant select, insert on public.member_invitation_attributions to authenticated;
 
 -- 5. Les parents peuvent gérer les photos de leurs enfants dans avatars/children/<id-enfant>/.
 drop policy if exists avatars_ajout on storage.objects;
