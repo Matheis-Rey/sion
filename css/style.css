@@ -721,3 +721,43 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
 .musique-presence-ligne .bouton,
 .musique-disponibilite-ligne .bouton { margin-top: 8px; }
 .musique-presence-ligne .message.erreur { color: #a12828; }
+
+
+/* Pointage musical : actions directes et code couleur par statut. */
+.musique-pointage-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.musique-pointage-actions .pointage-action {
+  min-width: 0;
+  min-height: 46px;
+  margin: 0;
+  padding: 8px 4px;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  color: #fff;
+  font-size: 0.9rem;
+}
+.pointage-present { background: #198754; border-color: #198754 !important; }
+.pointage-retard { background: #E58A00; border-color: #E58A00 !important; }
+.pointage-absent { background: #DC3545; border-color: #DC3545 !important; }
+.musique-pointage-actions .pointage-selectionne {
+  outline: 3px solid var(--encre);
+  outline-offset: 2px;
+  font-weight: 800;
+}
+.musique-pointage-actions .pointage-action:disabled { opacity: .42; }
+.musique-presence-ligne.musique-presence-present {
+  background: #E2F3E9; border: 2px solid #198754;
+}
+.musique-presence-ligne.musique-presence-retard {
+  background: #FFF0D6; border: 2px solid #E58A00;
+}
+.musique-presence-ligne.musique-presence-absent {
+  background: #FCE4E6; border: 2px solid #DC3545;
+}
+.musique-presence-ligne.musique-presence-present strong { color: #12643D; }
+.musique-presence-ligne.musique-presence-retard strong { color: #925600; }
+.musique-presence-ligne.musique-presence-absent strong { color: #A91F2C; }
