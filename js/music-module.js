@@ -823,7 +823,7 @@
       (ligne.leads || []).forEach(function (lead) {
         if (selection && lead.member_id !== selection) return;
         var moment = lead.type_lead || ligne.type_prestation;
-        if (["pre_culte","louange","adoration"].indexOf(moment) === -1) return;
+        if (["pre_culte","louange","adoration","offrande"].indexOf(moment) === -1) return;
         if (!parLead[lead.member_id]) parLead[lead.member_id] = { id: lead.member_id, nom: lead.nom, moments: {}, programmes: {}, tonalites: {} };
         var stats = parLead[lead.member_id];
         var cleProgramme = ligne.programme_id + "|" + moment;
@@ -834,7 +834,7 @@
         stats.tonalites[cleTonalite] = (stats.tonalites[cleTonalite] || 0) + 1;
       });
     });
-    var momentOrdre = [["pre_culte","Prélude / Pré-culte"],["louange","Louange"],["adoration","Adoration"]];
+    var momentOrdre = [["pre_culte","Prélude / Pré-culte"],["louange","Louange"],["adoration","Adoration"],["offrande","Offrande"]];
     Object.keys(parLead).forEach(function (id) {
       var stats = parLead[id];
       Object.keys(stats.programmes).forEach(function (cle) {
