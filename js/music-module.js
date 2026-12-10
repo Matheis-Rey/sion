@@ -1741,7 +1741,7 @@
     panneau = creer("section", "carte");
     panneau.hidden = true;
     panneau.appendChild(creer("h2", null, "Espace du Groupe musical"));
-    panneau.appendChild(creer("p", "aide", "Tout membre du groupe musical peut créer un programme. La préparation et la validation du répertoire sont réservées aux Leads du programme et au responsable musical."));
+  
     message = creer("p", "message");
     message.setAttribute("role", "status");
     message.setAttribute("aria-live", "polite");
