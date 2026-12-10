@@ -145,3 +145,10 @@ using (
       and md.department_id = 9
   )
 );
+
+
+alter table public.family_children
+  drop constraint if exists family_children_photo_path_scope;
+alter table public.family_children
+  add constraint family_children_photo_path_scope
+  check (photo_path is null or photo_path like ('children/' || id::text || '/%'));
