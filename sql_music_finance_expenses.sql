@@ -202,4 +202,6 @@ comment on table public.music_expense_entries is
 comment on table public.music_expense_entry_events is
   'Journal immuable des opérations sur les dépenses internes du Groupe musical.';
 
+notify pgrst, 'reload schema';
+
 commit;
