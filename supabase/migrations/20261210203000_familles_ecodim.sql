@@ -376,3 +376,46 @@ alter table public.family_children drop constraint if exists family_children_par
 alter table public.family_children
   add constraint family_children_parent_member_id_fkey
   foreign key (parent_member_id) references public.members(id) on delete restrict;
+
+-- Attribution des invitations séparée des données visibles dans l'annuaire général.
+create table if not exists public.member_invitation_attributions (
+  member_id uuid primary key references public.members(id) on delete cascade,
+  invited_by_member_id uuid not null references public.members(id) on delete restrict,
+  created_by uuid not null default auth.uid(),
+  created_at timestamptz not null default now(),
+  constraint member_invitation_not_self check (member_id <> invited_by_member_id)
+);
+create index if not exists member_invitation_inviter_idx
+  on public.member_invitation_attributions(invited_by_member_id);
+
+alter table public.member_invitation_attributions enable row level security;
+drop policy if exists invitation_attributions_select on public.member_invitation_attributions;
+create policy invitation_attributions_select on public.member_invitation_attributions
+for select to authenticated using (public.has_permission('gerer_membres') or public.is_pastor());
+drop policy if exists invitation_attributions_insert on public.member_invitation_attributions;
+create policy invitation_attributions_insert on public.member_invitation_attributions
+for insert to authenticated with check (
+  (public.has_permission('gerer_membres') or public.is_pastor())
+  and created_by = auth.uid()
+  and exists (
+    select 1 from public.members inviter
+    where inviter.id = invited_by_member_id
+      and inviter.statut = 'membre'
+      and inviter.compte_actif = true
+      and inviter.mdp_temporaire = false
+  )
+);
+drop policy if exists invitation_attributions_update on public.member_invitation_attributions;
+create policy invitation_attributions_update on public.member_invitation_attributions
+for update to authenticated
+using (public.has_permission('gerer_membres') or public.is_pastor())
+with check (public.has_permission('gerer_membres') or public.is_pastor());
+drop policy if exists invitation_attributions_delete on public.member_invitation_attributions;
+create policy invitation_attributions_delete on public.member_invitation_attributions
+for delete to authenticated using (public.has_permission('gerer_membres') or public.is_pastor());
+grant select, insert, update, delete on public.member_invitation_attributions to authenticated;
+
+alter table public.members drop constraint if exists members_invitation_coherence;
+drop index if exists public.members_invite_par_idx;
+alter table public.members drop column if exists a_ete_invite;
+alter table public.members drop column if exists invite_par;
