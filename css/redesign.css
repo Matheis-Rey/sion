@@ -258,6 +258,22 @@ input:focus, select:focus, textarea:focus {
 .nav-footer strong { color:var(--sion-green); font-size:.95rem; }
 .nav-footer span { color:var(--sion-muted); font-size:.78rem; }
 .nav-footer #nav-logout { color:var(--sion-danger); }
-@media (min-width:900px) { .nav-scrim { display:none !important; } .nav-drawer { transform:translateX(0); width:258px; box-shadow:none; } .barre, .vue { margin-left:258px; } .barre { position:sticky; } .vue .contenu { max-width:900px; } .nav-control.nav-menu { display:none; } }
+.onglets { display:none !important; }
+@media (min-width:900px) {
+  .nav-scrim { display:none !important; }
+  .nav-drawer { transform:translateX(0); width:258px; box-shadow:none; }
+  .barre, .vue { margin-left:258px; }
+  .barre { position:sticky; }
+  .vue .contenu { max-width:900px; }
+  .nav-control.nav-menu { display:inline-flex; }
+  body.sion-nav-collapsed .nav-drawer { width:76px; padding-left:10px; padding-right:10px; }
+  body.sion-nav-collapsed .barre, body.sion-nav-collapsed .vue { margin-left:76px; }
+  body.sion-nav-collapsed .nav-brand { justify-content:center; padding-left:0; padding-right:0; }
+  body.sion-nav-collapsed .nav-brand span,
+  body.sion-nav-collapsed .nav-section h2,
+  body.sion-nav-collapsed .nav-footer { display:none; }
+  body.sion-nav-collapsed .nav-section button { justify-content:center; overflow:hidden; font-size:0; padding-left:5px; padding-right:5px; }
+  body.sion-nav-collapsed .nav-symbol { width:auto; font-size:1.25rem; }
+}
 @media (max-width:899px) { .nav-drawer { visibility:hidden; } .nav-drawer.ouvert { visibility:visible; } }
 @media (prefers-reduced-motion:reduce) { .nav-drawer { transition:none; } }
