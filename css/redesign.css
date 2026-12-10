@@ -247,8 +247,10 @@ input:focus, select:focus, textarea:focus {
 .nav-scrim { position:fixed; inset:0; z-index:80; background:rgba(10,25,16,.42); backdrop-filter:blur(2px); }
 .nav-drawer { position:fixed; z-index:90; inset:0 auto 0 0; display:flex; flex-direction:column; gap:18px; width:min(86vw,320px); height:100vh; height:100dvh; overflow-y:auto; padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom)); background:#fff; border-right:1px solid var(--sion-border); box-shadow:var(--sion-shadow-float); transform:translateX(-105%); transition:transform .22s ease; }
 .nav-drawer.ouvert { transform:translateX(0); }
-.nav-brand { display:flex; align-items:center; gap:12px; padding:8px 6px 16px; border-bottom:1px solid var(--sion-border); color:var(--sion-green); font-size:1.2rem; font-weight:850; letter-spacing:.08em; }
-.nav-brand img { width:62px; height:44px; object-fit:contain; }
+.nav-brand { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; padding:8px 6px 16px; border-bottom:1px solid var(--sion-border); color:var(--sion-green); }
+ .nav-brand-logo { display:block; width:62px; height:44px; object-fit:contain; }
+ .nav-member-avatar { display:inline-flex; align-items:center; justify-content:center; flex:0 0 42px; width:42px; height:42px; overflow:hidden; border:2px solid var(--sion-gold); border-radius:50%; background:var(--sion-green-soft); color:var(--sion-green); font-size:.78rem; font-weight:800; letter-spacing:0; }
+ .nav-member-avatar img { display:block; width:100%; height:100%; object-fit:cover; border-radius:50%; }
 .nav-section { display:grid; gap:5px; }
 .nav-section h2 { margin:0 8px 5px; color:var(--sion-muted); font-size:.68rem; letter-spacing:.12em; font-weight:800; }
 .nav-section button, .nav-footer button { display:flex; align-items:center; gap:12px; width:100%; min-height:46px; padding:9px 11px; border:0; border-radius:12px; background:transparent; color:var(--sion-ink); text-align:left; font-weight:650; }
@@ -270,7 +272,7 @@ input:focus, select:focus, textarea:focus {
   body.sion-authenticated.sion-nav-collapsed .barre,
   body.sion-authenticated.sion-nav-collapsed .vue { margin-left:76px; }
   body.sion-nav-collapsed .nav-brand { justify-content:center; padding-left:0; padding-right:0; }
-  body.sion-nav-collapsed .nav-brand span,
+  body.sion-nav-collapsed .nav-brand > span:not(.nav-member-avatar),
   body.sion-nav-collapsed .nav-section h2,
   body.sion-nav-collapsed .nav-footer { display:none; }
   body.sion-nav-collapsed .nav-section button { justify-content:center; overflow:hidden; font-size:0; padding-left:5px; padding-right:5px; }
