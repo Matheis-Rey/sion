@@ -222,6 +222,10 @@
     });
     $("btn-nav-back").addEventListener("click", retourNavigation);
     $("nav-scrim").addEventListener("click", fermerNavigation);
+    document.addEventListener("sion:ouvrir-module-musique", function () {
+      // Afficher d’abord la vue Plus ; le module Musique ouvre ensuite son panneau.
+      if (vueActuelle !== "plus") { montrerPlus(); }
+    });
     $("nav-home").addEventListener("click", function () { fermerNavigation(); montrer("accueil"); });
     $("nav-logout").addEventListener("click", function () { fermerNavigation(); deconnexion(); });
     document.querySelectorAll("[data-sion-nav]").forEach(function (bouton) {
