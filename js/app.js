@@ -176,6 +176,16 @@
       var departements = etat.departements || [];
       $("accueil-section-departements").hidden = departements.length === 0;
       $("accueil-departements").textContent = departements.map(function (d) { return d.nom; }).join(" · ");
+
+      // Afficher tous les départements du membre dans la barre latérale.
+      var listeDepartementsNav = $("nav-departements-liste");
+      if (listeDepartementsNav) {
+        listeDepartementsNav.textContent = "";
+        departements.forEach(function (departement) {
+          listeDepartementsNav.appendChild(creer("span", "nav-departement-etiquette", departement.nom));
+        });
+      }
+      $("nav-section-departements").hidden = departements.length === 0;
       $("accueil-musique").hidden = $("nav-musique").hidden;
     }
   }
@@ -212,6 +222,10 @@
       bouton.addEventListener("click", function () {
         var cibleNavigation = this.getAttribute("data-sion-nav");
         fermerNavigation();
+        if (cibleNavigation === "menu-groupe-musical") {
+          document.dispatchEvent(new CustomEvent("sion:ouvrir-module-musique"));
+          return;
+        }
         var commande = $(cibleNavigation);
         if (commande && !commande.hidden) { commande.click(); }
       });
