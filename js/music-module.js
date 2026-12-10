@@ -799,6 +799,9 @@
   function appliquerPeriodeBilan(mois) {
     bilanDebut = dateLocaleISO(dateDebutPeriode(mois));
     bilanFin = dateLocaleISO(new Date());
+    var champsDates = zoneBilan.querySelectorAll('input[type="date"]');
+    if (champsDates[0]) champsDates[0].value = bilanDebut;
+    if (champsDates[1]) champsDates[1].value = bilanFin;
     afficherBilan();
   }
 
@@ -818,6 +821,7 @@
         if (!parLead[lead.member_id]) parLead[lead.member_id] = { id: lead.member_id, nom: lead.nom, moments: {}, programmes: {}, tonalites: {} };
         var stats = parLead[lead.member_id];
         var moment = lead.type_lead || ligne.type_prestation;
+        if (["pre_culte","louange","adoration"].indexOf(moment) === -1) return;
         var cleProgramme = ligne.programme_id + "|" + moment;
         stats.programmes[cleProgramme] = { moment: moment };
         var tonalite = (ligne.tonalite_utilisee || "Non renseignée").trim();
@@ -826,7 +830,7 @@
         stats.tonalites[cleTonalite] = (stats.tonalites[cleTonalite] || 0) + 1;
       });
     });
-    var momentOrdre = [["pre_culte","Prélude / Pré-culte"],["louange","Louange"],["adoration","Adoration"],["offrande","Offrande"]];
+    var momentOrdre = [["pre_culte","Prélude / Pré-culte"],["louange","Louange"],["adoration","Adoration"]];
     Object.keys(parLead).forEach(function (id) {
       var stats = parLead[id];
       Object.keys(stats.programmes).forEach(function (cle) {
@@ -931,6 +935,8 @@
     var dates = creer("div", "musique-bilan-dates");
     var debut = champ("Du", "date", "", 10);
     var fin = champ("Au", "date", "", 10);
+    debut.input.setAttribute("aria-label", "Date de début du bilan");
+    fin.input.setAttribute("aria-label", "Date de fin du bilan");
     debut.input.value = bilanDebut;
     fin.input.value = bilanFin;
     debut.input.addEventListener("change", function () {
