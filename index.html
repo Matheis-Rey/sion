@@ -539,6 +539,14 @@
       <input id="a-quartier" type="text" maxlength="60" autocomplete="off">
 
       <div id="a-membre-seulement">
+        <section id="a-invitation-bloc" class="bloc-formulaire">
+          <label for="a-invite">Cette personne a-t-elle été invitée par un membre de SION ?</label>
+          <select id="a-invite"><option value="non">Non</option><option value="oui">Oui</option></select>
+          <div id="a-inviteur-bloc" hidden>
+            <label for="a-inviteur">Membre qui l'a invitée</label>
+            <select id="a-inviteur"><option value="">Choisir le membre…</option></select>
+          </div>
+        </section>
         <div id="a-email-bloc">
           <label for="a-email">Adresse e-mail (facultatif)</label>
           <input id="a-email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254">
