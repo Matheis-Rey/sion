@@ -261,8 +261,18 @@
   }
 
   function montrer(nom) {
+    var vueCouranteConnectee = VUES_CONNECTEES.indexOf(vueActuelle) !== -1;
+    var vueCibleConnectee = VUES_CONNECTEES.indexOf(nom) !== -1;
+    var routesAuth = ["connexion", "oubli", "mdp", "confidentialite"];
+    var vueCouranteAuth = routesAuth.indexOf(vueActuelle) !== -1;
+    var vueCibleAuth = routesAuth.indexOf(nom) !== -1;
+    var navigationDansEspaceConnecte = vueCouranteConnectee && vueCibleConnectee;
+    var navigationDansEspaceAuth = vueCouranteAuth && vueCibleAuth;
+    var navigationVersConfidentialite = vueCouranteConnectee && nom === "confidentialite";
+    var retourDepuisConfidentialite = vueActuelle === "confidentialite" && vueCibleConnectee;
     if (vueActuelle && vueActuelle !== nom && !retourNavigationEnCours &&
-        VUES_CONNECTEES.indexOf(vueActuelle) !== -1 && VUES_CONNECTEES.indexOf(nom) !== -1) {
+        (navigationDansEspaceConnecte || navigationDansEspaceAuth ||
+         navigationVersConfidentialite || retourDepuisConfidentialite)) {
       if (historiqueVues.length && historiqueVues[historiqueVues.length - 1] === nom) {
         historiqueVues.pop();
       } else {
@@ -270,7 +280,7 @@
         if (historiqueVues.length > 30) { historiqueVues.shift(); }
       }
     }
-    if (nom === "connexion" || nom === "chargement" || nom === "mdp" || nom === "oubli") { historiqueVues = []; }
+    if (nom === "connexion" || nom === "chargement") { historiqueVues = []; }
     VUES.forEach(function (n) {
       $("vue-" + n).hidden = (n !== nom);
     });
