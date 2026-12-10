@@ -152,8 +152,12 @@
   function montrer(nom) {
     if (vueActuelle && vueActuelle !== nom && !retourNavigationEnCours &&
         VUES_CONNECTEES.indexOf(vueActuelle) !== -1 && VUES_CONNECTEES.indexOf(nom) !== -1) {
-      historiqueVues.push(vueActuelle);
-      if (historiqueVues.length > 30) { historiqueVues.shift(); }
+      if (historiqueVues.length && historiqueVues[historiqueVues.length - 1] === nom) {
+        historiqueVues.pop();
+      } else {
+        historiqueVues.push(vueActuelle);
+        if (historiqueVues.length > 30) { historiqueVues.shift(); }
+      }
     }
     if (nom === "connexion" || nom === "chargement" || nom === "mdp" || nom === "oubli") { historiqueVues = []; }
     VUES.forEach(function (n) {
