@@ -35,12 +35,48 @@ function eventForm(ev){
  var type=el("select");["culte","répétition","conférence","séminaire","évangélisation","jeunesse","autre"].forEach(function(t){var o=el("option","",t);o.value=t;type.appendChild(o);});type.value=ev?ev.type_activite:"culte";
  var desc=el("textarea");desc.rows=2;desc.placeholder="Description facultative";desc.value=ev?ev.description||"":"";
  var summary=el("textarea");summary.rows=5;summary.placeholder="Résumé écrit du culte ou de l’activité";summary.value=ev?ev.resume_culte||"":"";
- [["Titre",title],["Date",date],["Type d’activité",type],["Description",desc],["Résumé",summary]].forEach(function(p){var l=el("label","mediatheque-field",p[0]);l.appendChild(p[1]);f.appendChild(l);});
- f.appendChild(button("Enregistrer","bouton",function(){if(!title.value.trim()||!date.value){msg("Le titre et la date sont obligatoires.","erreur");return;}var data={titre:title.value.trim(),date_evenement:date.value,type_activite:type.value,description:desc.value.trim()||null,resume_culte:summary.value.trim()||null};(ev?api.modifierEvenementMediatheque(ev.id,data):api.creerEvenementMediatheque(data)).then(function(){f.hidden=true;msg("Événement enregistré.","succes");return refresh();}).catch(function(e){msg(e.message,"erreur");});}));
+ [["Titre",title],["Date",date],["Type d’activité",type],["Description",desc],["Résumé écrit du culte ou de l’activité",summary]].forEach(function(p){var l=el("label","mediatheque-field",p[0]);l.appendChild(p[1]);f.appendChild(l);});
+ f.appendChild(el("h3","sous-titre-page","Ajouter des fichiers à cet événement"));
+ f.appendChild(el("p","aide","Vous pouvez sélectionner plusieurs fichiers. Les fichiers seront envoyés après l’enregistrement de l’événement."));
+ var selections=[];
+ [
+  {type:"photo",label:"Photos",accept:"image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp",max:10485760,multiple:true},
+  {type:"video",label:"Vidéos",accept:"video/mp4,video/webm,.mp4,.webm",max:52428800,multiple:true},
+  {type:"audio",label:"Audios",accept:"audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/x-wav,.mp3,.m4a,.aac,.ogg,.wav",max:52428800,multiple:true}
+ ].forEach(function(spec){
+  var l=el("label","mediatheque-field","Fichiers "+spec.label+" ( "+(spec.max/1048576)+" Mo maximum par fichier )");
+  var input=el("input","mediatheque-event-file");input.type="file";input.accept=spec.accept;input.multiple=spec.multiple;
+  var info=el("small","mediatheque-file-info","Aucun fichier sélectionné");
+  input.addEventListener("change",function(){var chosen=Array.prototype.slice.call(input.files||[]);info.textContent=chosen.length?chosen.length+" fichier(s) sélectionné(s) : "+chosen.map(function(x){return x.name;}).join(", "):"Aucun fichier sélectionné";});
+  l.appendChild(input);l.appendChild(info);f.appendChild(l);selections.push({type:spec.type,input:input,max:spec.max});
+ });
+ var save=button("Enregistrer l’événement et envoyer les fichiers","bouton",function(){
+  if(!title.value.trim()||!date.value){msg("Le titre et la date sont obligatoires.","erreur");return;}
+  var pending=[];
+  selections.forEach(function(s){Array.prototype.forEach.call(s.input.files||[],function(file){
+   var allowed=s.type==="photo"?["image/jpeg","image/png","image/webp"]:s.type==="video"?["video/mp4","video/webm"]:["audio/mpeg","audio/mp4","audio/aac","audio/ogg","audio/wav","audio/x-wav"];
+   if(file.size<=0||file.size>s.max||allowed.indexOf(file.type)===-1){pending.push({invalid:true,name:file.name,type:s.type,max:s.max});}
+   else pending.push({file:file,type:s.type});
+  });});
+  if(pending.some(function(x){return x.invalid;})){var bad=pending.filter(function(x){return x.invalid;})[0];msg("Fichier non accepté : "+bad.name+". Vérifiez le format et la limite de "+(bad.max/1048576)+" Mo.","erreur");return;}
+  if(selections[0].input.files.length>5){msg("Vous pouvez ajouter 5 photos maximum à la fois.","erreur");return;}
+  save.disabled=true;save.textContent="Enregistrement et envoi…";
+  var data={titre:title.value.trim(),date_evenement:date.value,type_activite:type.value,description:desc.value.trim()||null,resume_culte:summary.value.trim()||null};
+  (ev?api.modifierEvenementMediatheque(ev.id,data):api.creerEvenementMediatheque(data))
+   .then(function(savedEvent){
+    var chain=Promise.resolve();
+    pending.forEach(function(item){chain=chain.then(function(){msg("Envoi de "+item.file.name+"…");return api.envoyerFichierMediatheque(item.file,savedEvent.id,item.type);});});
+    return chain.then(function(){f.hidden=true;msg(pending.length?"Événement et fichiers enregistrés.":"Événement enregistré.","succes");return refresh();})
+     .catch(function(error){f.hidden=true;return refresh().then(function(){msg("L’événement a été enregistré, mais l’envoi d’un fichier a échoué : "+(error.message||"erreur inconnue")+". Vous pourrez réessayer depuis les boutons d’ajout de médias de cet événement.","erreur");});});
+   })
+   .catch(function(error){msg(error.message||"Enregistrement impossible.","erreur");})
+   .then(function(){save.disabled=false;save.textContent="Enregistrer l’événement et envoyer les fichiers";});
+ });
+ f.appendChild(save);
  f.appendChild(button("Annuler","bouton-texte",function(){f.hidden=true;}));
 }
 function upload(event,type){
- var input=el("input");input.type="file";input.hidden=true;input.multiple=type==="photo";input.accept=type==="photo"?"image/jpeg,image/png,image/webp":type==="audio"?"audio/*":"video/mp4,video/webm";
+ var input=el("input");input.type="file";input.hidden=true;input.multiple=true;input.accept=type==="photo"?"image/jpeg,image/png,image/webp":type==="audio"?"audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/x-wav": "video/mp4,video/webm";
  input.addEventListener("change",function(){var chosen=Array.prototype.slice.call(input.files||[]),max=type==="photo"?10485760:52428800;if(type==="photo"&&chosen.length>5){msg("5 photos maximum par envoi.","erreur");input.value="";return;}if(chosen.some(function(x){return x.size>max;})){msg(type==="photo"?"10 Mo maximum par photo.":"50 Mo maximum par fichier.","erreur");input.value="";return;}var p=Promise.resolve();chosen.forEach(function(file){p=p.then(function(){msg("Envoi de "+file.name+"…");return api.envoyerFichierMediatheque(file,event.id,type);});});p.then(function(){msg("Fichier(s) ajouté(s).","succes");return refresh();}).catch(function(e){msg(e.message||"Envoi impossible.","erreur");refresh();});input.value="";});return input;
 }
 function deleteButton(f){return manager?button("Supprimer","bouton-texte bouton-danger-texte",function(){if(confirm("Supprimer définitivement ce fichier ?"))api.supprimerFichierMediatheque(f.id).then(refresh).catch(function(e){msg(e.message,"erreur");});}):null;}
