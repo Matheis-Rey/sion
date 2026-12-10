@@ -1764,13 +1764,50 @@
       .sort(function(a,b){return comparer(nomComplet(a),nomComplet(b));}).forEach(function(m){var o=creer("option","",nomComplet(m));o.value=m.id;select.appendChild(o);});
     select.value=valeur||"";
   }
+  function preparerPhotoEnfant(fichier) {
+    return new Promise(function(resolve,reject){
+      var url=URL.createObjectURL(fichier),img=new Image();
+      img.onload=function(){
+        try{
+          var c=document.createElement("canvas");c.width=512;c.height=512;
+          var ctx=c.getContext("2d"),e=Math.max(512/img.naturalWidth,512/img.naturalHeight);
+          var w=img.naturalWidth*e,h=img.naturalHeight*e;
+          ctx.fillStyle="#FCF4E9";ctx.fillRect(0,0,512,512);
+          ctx.drawImage(img,(512-w)/2,(512-h)/2,w,h);
+          c.toBlob(function(blob){URL.revokeObjectURL(url);if(blob)resolve(blob);else reject(new Error("La photo n'a pas pu être préparée."));},"image/jpeg",0.85);
+        }catch(err){URL.revokeObjectURL(url);reject(err);}
+      };
+      img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("Image illisible."));};
+      img.src=url;
+    });
+  }
+
   function afficherEnfantsFamille() {
     var zone=$("fam-enfants-liste"); zone.textContent="";
     if(!familleCourante.enfants.length){zone.appendChild(creer("p","aide","Aucun enfant enregistré pour le moment."));return;}
     familleCourante.enfants.forEach(function(enfant){
       var ligne=creer("article","carte carte-enfant");
       ligne.appendChild(creer("strong","",enfant.first_name+" "+enfant.last_name));
+      if(enfant.photo_path){
+        chargerPhotos([enfant.photo_path]).then(function(){
+          if(photos.urls[enfant.photo_path]&&ligne.isConnected){
+            var photo=creer("img","photo-enfant");photo.src=photos.urls[enfant.photo_path];photo.alt="Photo de "+enfant.first_name+" "+enfant.last_name;ligne.insertBefore(photo,ligne.firstChild);
+          }
+        });
+      }
       ligne.appendChild(creer("p","aide",dateNaissanceTexte(enfant.date_of_birth)+" · "+ageEnAnnees(enfant.date_of_birth)+" an(s)"));
+      var champPhoto=creer("input","champ-photo-enfant");champPhoto.type="file";champPhoto.accept="image/jpeg,image/png,image/webp";champPhoto.setAttribute("aria-label","Ajouter ou changer la photo de "+enfant.first_name);
+      champPhoto.addEventListener("change",function(){
+        var fichier=this.files&&this.files[0];if(!fichier)return;
+        if(["image/jpeg","image/png","image/webp"].indexOf(fichier.type)===-1||fichier.size>10*1024*1024){afficherMessage($("msg-familles"),"Choisissez une photo JPG, PNG ou WebP de 10 Mo maximum.");this.value="";return;}
+        champPhoto.disabled=true;
+        preparerPhotoEnfant(fichier).then(function(blob){return SionApi.envoyerPhotoEnfant(enfant.id,blob,enfant.photo_path);})
+          .then(function(chemin){enfant.photo_path=chemin;photos.urls[chemin]=null;delete photos.urls[chemin];return chargerPhotos([chemin]);})
+          .then(function(){afficherEnfantsFamille();afficherMessage($("msg-familles"),"La photo de "+enfant.first_name+" a été mise à jour.","ok");})
+          .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));})
+          .then(function(){champPhoto.disabled=false;champPhoto.value="";});
+      });
+      ligne.appendChild(champPhoto);
       var supprimer=creer("button","bouton bouton-secondaire","Retirer");supprimer.type="button";
       supprimer.addEventListener("click",function(){
         if(!window.confirm("Retirer "+enfant.first_name+" "+enfant.last_name+" de cette fiche familiale ?"))return;
