@@ -1604,7 +1604,7 @@
       return SionApi.chargerMaFiche(user.id);
     }).then(function (fiche) {
       if (!fiche || !fiche.membre || !fiche.membre.compte_actif || fiche.membre.statut !== "membre") {
-        estPasteur = false; estMembreMusique = false; estResponsableMusique = false; estOperateurPointage = false; lectureSeule = true; membreConnecteId = null;
+        estPasteur = false; estMembreMusique = false; estResponsableMusique = false; estOperateurPointage = false; estOperateurCotisation = false; lectureSeule = true; membreConnecteId = null;
         if (menuItem) menuItem.hidden = true;
           var navSection = document.getElementById("nav-section-departements");
         var homeMusic = document.getElementById("accueil-musique");
@@ -1629,7 +1629,8 @@
       if (estMembreMusique && !estPasteur) {
         return Promise.all([
           SionApi.listerResponsables(),
-          SionApi.listerAutorisationsPointageMusique()
+          SionApi.listerAutorisationsPointageMusique(),
+          SionApi.listerAutorisationsCotisationsMusique()
         ]).then(function (r) {
           estResponsableMusique = (r[0] || []).some(function (x) {
             return x.membreId === membreConnecteId && x.deptId === 1 && x.statut === "actif";
@@ -1637,7 +1638,14 @@
           estOperateurPointage = estResponsableMusique || (r[1] || []).some(function (x) {
             return x.member_id === membreConnecteId && !x.revoked_at;
           });
-        }).catch(function () { estResponsableMusique = false; estOperateurPointage = false; estOperateurCotisation = false; });
+          estOperateurCotisation = estResponsableMusique || (r[2] || []).some(function (x) {
+            return x.member_id === membreConnecteId && !x.revoked_at;
+          });
+        }).catch(function () {
+          estResponsableMusique = false;
+          estOperateurPointage = false;
+          estOperateurCotisation = false;
+        });
       }
     }).catch(function () {
       estResponsableMusique = false;
