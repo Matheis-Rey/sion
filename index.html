@@ -633,15 +633,17 @@
       <label for="a-quartier">Quartier</label>
       <input id="a-quartier" type="text" maxlength="60" autocomplete="off">
 
-      <div id="a-membre-seulement">
-        <section id="a-invitation-bloc" class="bloc-formulaire">
+      <section id="a-invitation-bloc" class="bloc-formulaire">
+        <div id="a-invitation-question">
           <label for="a-invite">Cette personne a-t-elle été invitée par un membre de SION ?</label>
           <select id="a-invite"><option value="non">Non</option><option value="oui">Oui</option></select>
-          <div id="a-inviteur-bloc" hidden>
-            <label for="a-inviteur">Membre qui l'a invitée</label>
-            <select id="a-inviteur"><option value="">Choisir le membre…</option></select>
-          </div>
-        </section>
+        </div>
+        <div id="a-inviteur-bloc" hidden>
+          <label for="a-inviteur">Membre qui l'a invitée</label>
+          <select id="a-inviteur"><option value="">Choisir le membre…</option></select>
+        </div>
+      </section>
+      <div id="a-membre-seulement">
         <div id="a-email-bloc">
           <label for="a-email">Adresse e-mail (facultatif)</label>
           <input id="a-email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254">
@@ -1175,7 +1177,7 @@
 <script src="js/supabase.js?v=19"></script>
 <script src="js/api.js?v=53"></script>
 <script src="js/photo.js?v=19"></script>
-<script src="js/app.js?v=69"></script>
+<script src="js/app.js?v=70"></script>
 <script src="js/music-module.js?v=63"></script>
 <script src="js/mediatheque.js?v=7"></script>
 </body>
