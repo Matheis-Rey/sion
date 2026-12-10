@@ -133,7 +133,14 @@
 
   function initialiserNavigation() {
     $("btn-nav-menu").addEventListener("click", function () {
-      if ($("nav-drawer").classList.contains("ouvert")) { fermerNavigation(); } else { ouvrirNavigation(); }
+      if (window.matchMedia && window.matchMedia("(min-width: 900px)").matches) {
+        var reduit = document.body.classList.toggle("sion-nav-collapsed");
+        this.setAttribute("aria-expanded", reduit ? "false" : "true");
+      } else if ($("nav-drawer").classList.contains("ouvert")) {
+        fermerNavigation();
+      } else {
+        ouvrirNavigation();
+      }
     });
     $("btn-nav-back").addEventListener("click", retourNavigation);
     $("nav-scrim").addEventListener("click", fermerNavigation);
