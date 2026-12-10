@@ -126,15 +126,28 @@
           client.from("member_departments").select("principal, departments(nom)").eq("member_id", membre.id),
           client.from("member_permissions").select("permission").eq("member_id", membre.id)
         ]).then(function (r) {
-          return {
+          var fonctions = verifier(r[1]).map(function (l) { return l.fonction; });
+          var departements = verifier(r[2]).map(function (l) {
+            return { nom: depNom(l), principal: !!l.principal };
+          });
+          var resultat = {
             membre: membre,
             prive: verifier(r[0]),
-            fonctions: verifier(r[1]).map(function (l) { return l.fonction; }),
-            departements: verifier(r[2]).map(function (l) {
-              return { nom: depNom(l), principal: !!l.principal };
-            }),
+            fonctions: fonctions,
+            departements: departements,
+            departements_accessibles: departements.slice(),
             permissions: verifier(r[3]).map(function (l) { return l.permission; })
           };
+          // Le Pasteur supervise tous les départements sans modifier ses affectations personnelles.
+          if (fonctions.indexOf("Pasteur") !== -1) {
+            return client.from("departments").select("id, nom").order("nom").then(verifier).then(function (tous) {
+              resultat.departements_accessibles = tous.map(function (d) {
+                return { nom: d.nom, principal: false };
+              });
+              return resultat;
+            });
+          }
+          return resultat;
         });
       });
   }
