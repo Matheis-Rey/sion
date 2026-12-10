@@ -1032,18 +1032,38 @@
           if (point && point.updated_at) {
             ligne.appendChild(creer("p", "aide", "Dernière mise à jour : " + new Date(point.updated_at).toLocaleString("fr-FR", { timeZone: "Africa/Abidjan" })));
           }
+          if (point && point.status) ligne.classList.add("musique-presence-" + point.status);
           if (estOperateurPointage) {
-            var choix = selectChamp("Enregistrer / corriger le pointage", [
-              ["", "Choisir un statut"], ["present", "Présent"], ["retard", "En retard"], ["absent", "Absent"]
-            ], point ? point.status : "");
-            var save = bouton(point ? "Corriger le pointage" : "Enregistrer le pointage", "bouton bouton-secondaire", function () {
-              if (!choix.input.value) { statut("Choisissez un statut.", true); return; }
-              save.disabled = true;
-              SionApi.enregistrerPointageMusique(p.id, m.id, choix.input.value)
-                .then(function () { statut("Pointage enregistré. L’opération est conservée dans l’historique."); chargerPourProgramme(); })
-                .catch(function (e) { statut(SionApi.messageErreur(e), true); save.disabled = false; });
+            var actionsPointage = creer("div", "musique-pointage-actions");
+            var debutProgramme = new Date(p.date_programme + "T" + (p.heure_debut || "00:00:00"));
+            var retardAutorise = !isNaN(debutProgramme.getTime()) && Date.now() > debutProgramme.getTime();
+            [
+              ["present", "Présent", "pointage-present"],
+              ["retard", "En retard", "pointage-retard"],
+              ["absent", "Absent", "pointage-absent"]
+            ].forEach(function (option) {
+              var dejaChoisi = !!point && point.status === option[0];
+              var action = bouton(option[1], "bouton pointage-action " + option[2] +
+                (dejaChoisi ? " pointage-selectionne" : ""), function () {
+                actionsPointage.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+                SionApi.enregistrerPointageMusique(p.id, m.id, option[0])
+                  .then(function () {
+                    statut("Pointage de " + nom + " enregistré : " + option[1] + ". L’opération est conservée dans l’historique.");
+                    chargerPourProgramme();
+                  })
+                  .catch(function (e) {
+                    statut(SionApi.messageErreur(e), true);
+                    actionsPointage.querySelectorAll("button").forEach(function (b) { b.disabled = false; });
+                  });
+              });
+              action.setAttribute("aria-pressed", dejaChoisi ? "true" : "false");
+              if (option[0] === "retard" && !retardAutorise) {
+                action.disabled = true;
+                action.title = "Le retard ne peut être enregistré qu’après l’heure de début du programme.";
+              }
+              actionsPointage.appendChild(action);
             });
-            ligne.appendChild(choix.bloc); ligne.appendChild(save);
+            ligne.appendChild(actionsPointage);
           }
           roster.appendChild(ligne);
         });
