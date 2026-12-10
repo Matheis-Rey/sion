@@ -182,7 +182,11 @@
       if (listeDepartementsNav) {
         listeDepartementsNav.textContent = "";
         departements.forEach(function (departement) {
-          listeDepartementsNav.appendChild(creer("span", "nav-departement-etiquette", departement.nom));
+          var boutonDepartement = creer("button", "nav-departement-etiquette", departement.nom);
+          boutonDepartement.type = "button";
+          boutonDepartement.setAttribute("data-sion-departement", departement.nom);
+          boutonDepartement.setAttribute("aria-label", "Ouvrir l'espace " + departement.nom);
+          listeDepartementsNav.appendChild(boutonDepartement);
         });
       }
       $("nav-section-departements").hidden = departements.length === 0;
@@ -229,6 +233,18 @@
         var commande = $(cibleNavigation);
         if (commande && !commande.hidden) { commande.click(); }
       });
+    });
+    $("nav-departements-liste").addEventListener("click", function (e) {
+      var bouton = e.target.closest("[data-sion-departement]");
+      if (!bouton) return;
+      var nom = bouton.getAttribute("data-sion-departement") || "";
+      fermerNavigation();
+      var cle = normaliser(nom);
+      if (cle === "groupe musical") {
+        document.dispatchEvent(new CustomEvent("sion:ouvrir-module-musique"));
+        return;
+      }
+      window.alert("L'espace « " + nom + " » n'a pas encore de module dédié dans cette version de SION.");
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") { fermerNavigation(); } });
   }
