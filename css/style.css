@@ -761,3 +761,16 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
 .musique-presence-ligne.musique-presence-present strong { color: #12643D; }
 .musique-presence-ligne.musique-presence-retard strong { color: #925600; }
 .musique-presence-ligne.musique-presence-absent strong { color: #A91F2C; }
+
+
+/* Actions rapides pour les numéros de téléphone */
+.actions-telephone { display: inline-flex; align-items: center; gap: 10px; margin-left: 10px; vertical-align: middle; }
+.action-telephone, .action-whatsapp {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 50%;
+  text-decoration: none; font-size: 1.15rem; font-weight: 700;
+  border: 1px solid var(--dore-fonce);
+}
+.action-telephone { color: #fff; background: var(--vert); }
+.action-whatsapp { color: #fff; background: #25D366; border-color: #25D366; }
+.telephone-valeur { display: inline-block; }
