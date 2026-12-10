@@ -989,7 +989,7 @@
     var label = creer("label", null, "Programme");
     var select = document.createElement("select");
     select.appendChild(new Option("Choisir un programme", ""));
-    programmes.forEach(function (p) {
+    programmes.filter(function (p) { return p.statut !== "annule"; }).forEach(function (p) {
       select.appendChild(new Option((p.titre || (p.type_programme === "repetition" ? "Répétition" : "Culte")) +
         " — " + dateFr(p.date_programme, p.heure_debut), p.id));
     });
@@ -1119,6 +1119,7 @@
     var etat = selectChamp("Disponibilité", [["disponible", "Disponible"], ["indisponible", "Indisponible"]], "disponible");
     var note = champ("Note (facultatif)", "text", "", 250);
     [date, debut, fin, etat, note].forEach(function (x) { form.appendChild(x.bloc); });
+    form.hidden = lectureSeule;
     var enregistrer = creer("button", "bouton", "Enregistrer ma disponibilité");
     enregistrer.type = "submit"; form.appendChild(enregistrer);
     form.addEventListener("submit", function (e) {
@@ -1185,7 +1186,7 @@
           }));
           item.appendChild(bouton("Archiver ma déclaration", "bouton bouton-danger", function () {
             SionApi.supprimerDisponibiliteMusique(x.id).then(function () {
-              statut("Déclaration supprimée et historisée."); chargerDisponibilites();
+              statut("Déclaration archivée et historisée."); chargerDisponibilites();
             }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
           }));
         }
