@@ -1,0 +1,2 @@
+-- SION — Module Cotisations du Groupe musical
+-- Écritures financières append-only, autorisations dédiées et RLS.
