@@ -448,6 +448,33 @@
         <button id="btn-conv-annuler" class="bouton bouton-secondaire" type="button">Annuler</button>
       </form>
     </section>
+    <section id="carte-suivi-visiteur" class="carte" hidden>
+      <h2>Suivi du visiteur</h2>
+      <form id="form-suivi-visiteur" novalidate>
+        <label for="sv-canal">Moyen de contact</label>
+        <select id="sv-canal">
+          <option value="telephone">Appel téléphonique</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="visite">Visite</option>
+          <option value="autre">Autre</option>
+        </select>
+        <label for="sv-resultat">Résultat du suivi</label>
+        <select id="sv-resultat">
+          <option value="sans_reponse">Pas de réponse</option>
+          <option value="a_rappeler">À rappeler</option>
+          <option value="interesse">Souhaite en savoir plus</option>
+          <option value="ne_souhaite_pas">Ne souhaite pas intégrer SION</option>
+          <option value="autre">Autre résultat</option>
+        </select>
+        <label for="sv-notes">Notes (facultatif)</label>
+        <textarea id="sv-notes" rows="3" maxlength="1000" placeholder="Résumé de l'échange ou prochaine action…"></textarea>
+        <p id="msg-suivi-visiteur" class="message" role="status" hidden></p>
+        <button id="btn-suivi-visiteur" class="bouton" type="submit">Enregistrer le suivi</button>
+      </form>
+      <h3>Historique des contacts</h3>
+      <ul id="liste-suivi-visiteur" class="liste-simple"></ul>
+      <p id="suivi-visiteur-vide" class="aide" hidden>Aucun suivi enregistré pour le moment.</p>
+    </section>
     <section id="carte-statut" class="carte" hidden>
       <h2>Statut</h2>
       <p id="statut-etat" class="aide"></p>
