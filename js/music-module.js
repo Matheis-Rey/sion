@@ -9,7 +9,7 @@
   var ongletActif = "programmes";
   var bilanLignes = [], bilanMembres = [], bilanDebut = "", bilanFin = "", bilanLeadId = "", bilanVue = "frequence";
   var programmeDeepLinkEnCours = false;
-  var zonePresences, zoneDisponibilites, estOperateurPointage = false;
+  var zonePresences, zoneDisponibilites, zoneCotisations, estOperateurPointage = false, estOperateurCotisation = false;
 
   var TONALITES = ["Do", "Do dièse", "Ré", "Ré dièse", "Mi", "Fa", "Fa dièse", "Sol", "Sol dièse", "La", "La dièse", "Si"];
   var MOMENTS = [
@@ -1234,6 +1234,221 @@
     }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
   }
 
+  function chargerCotisations() {
+    zoneCotisations.textContent = "";
+    zoneCotisations.appendChild(creer("h3", null, "Cotisations du Groupe musical"));
+    zoneCotisations.appendChild(creer("p", "aide",
+      "Suivi des cotisations mensuelles et spontanées. Les paiements sont saisis manuellement. Toute correction passe par une annulation tracée ; aucune écriture financière n’est supprimée."));
+    var filtreMois = champ("Mois à consulter", "month", new Date().toISOString().slice(0,7));
+    zoneCotisations.appendChild(filtreMois.bloc);
+    var contenu = creer("div");
+    zoneCotisations.appendChild(contenu);
+    statut("Chargement des cotisations…");
+
+    Promise.all([
+      SionApi.listerBaremesCotisationsMusique(),
+      SionApi.listerEcrituresCotisationsMusique(),
+      SionApi.listerHistoriqueCotisationsMusique(),
+      (estOperateurCotisation || estPasteur) ? SionApi.listerMembresMusique() : Promise.resolve([])
+    ]).then(function (r) {
+      var baremes = r[0] || [], ecritures = r[1] || [], historique = r[2] || [];
+      var listeMembres = r[3] || [];
+      if (listeMembres.length) membres = listeMembres;
+      contenu.textContent = "";
+
+      function montant(n) {
+        return Math.round(Number(n || 0)).toLocaleString("fr-FR") + " FCFA";
+      }
+      function nom(id) {
+        var m = membres.filter(function (x) { return x.id === id; })[0];
+        return m ? [m.prenom,m.nom].filter(Boolean).join(" ") : "Membre";
+      }
+      function moisCourant() {
+        var v = filtreMois.input.value || new Date().toISOString().slice(0,7);
+        return v + "-01";
+      }
+      function baremePour(memberId, mois) {
+        return baremes.filter(function (x) { return x.member_id === memberId && x.effective_month <= mois; })
+          .sort(function (a,b) { return b.effective_month.localeCompare(a.effective_month); })[0] || null;
+      }
+      function rafraichir() { chargerCotisations(); }
+
+      var mois = moisCourant();
+      var visibles = (estOperateurCotisation || estPasteur)
+        ? membres.slice()
+        : [{id:membreConnecteId, prenom:"Ma", nom:"situation"}];
+      var paiementsMois = ecritures.filter(function (x) {
+        return x.entry_type === "mensuelle" && x.period_month === mois;
+      });
+      var totalAttendu = 0, totalMensuel = 0;
+      var resume = creer("section", "carte");
+      resume.appendChild(creer("h4", null, "Résumé — " + mois.slice(0,7)));
+      var lignesResume = creer("div", "musique-cotisations-resume");
+      visibles.forEach(function (m) {
+        var b = baremePour(m.id, mois);
+        if (b) totalAttendu += Number(b.monthly_amount);
+      });
+      totalMensuel = paiementsMois.reduce(function (s,x) { return s + Number(x.amount); }, 0);
+      lignesResume.appendChild(creer("p", null, "Montant mensuel attendu : " + montant(totalAttendu)));
+      lignesResume.appendChild(creer("p", null, "Paiements mensuels enregistrés : " + montant(totalMensuel)));
+      lignesResume.appendChild(creer("p", null, "Reste global : " + montant(Math.max(0,totalAttendu-totalMensuel))));
+      resume.appendChild(lignesResume);
+      contenu.appendChild(resume);
+
+      var situation = creer("section", "carte");
+      situation.appendChild(creer("h4", null, "Situation par membre"));
+      visibles.forEach(function (m) {
+        var b = baremePour(m.id, mois);
+        var du = b ? Number(b.monthly_amount) : 0;
+        var verse = paiementsMois.filter(function (x) { return x.member_id === m.id; })
+          .reduce(function (s,x) { return s + Number(x.amount); }, 0);
+        var reste = du - verse;
+        var ligne = creer("article", "carte musique-cotisation-ligne");
+        ligne.appendChild(creer("strong", null, (m.prenom || "Ma") + " " + (m.nom || "situation")));
+        ligne.appendChild(creer("p", "aide", "Cotisation mensuelle : " + (b ? montant(du) : "Non définie")));
+        ligne.appendChild(creer("p", "aide", "Payé : " + montant(verse)));
+        ligne.appendChild(creer("p", reste > 0 ? "message erreur" : "message",
+          reste > 0 ? "Reste à payer : " + montant(reste) : (b ? "Situation soldée" : "Aucun barème défini")));
+        situation.appendChild(ligne);
+      });
+      contenu.appendChild(situation);
+
+      if (estOperateurCotisation) {
+        var gestionBareme = creer("form", "carte");
+        gestionBareme.appendChild(creer("h4", null, "Définir le montant mensuel"));
+        var membreBareme = selectChamp("Membre", [["","Choisir un membre"]].concat(membres.map(function(m){
+          return [m.id,[m.prenom,m.nom].filter(Boolean).join(" ")];
+        })),"");
+        var montantBareme = champ("Montant mensuel (FCFA)", "number", "", 12);
+        montantBareme.input.min = "0"; montantBareme.input.step = "1";
+        var dateEffet = champ("Applicable à partir du mois", "month", filtreMois.input.value);
+        [membreBareme,montantBareme,dateEffet].forEach(function(x){gestionBareme.appendChild(x.bloc);});
+        var btnBareme = creer("button","bouton","Enregistrer le barème"); btnBareme.type="submit"; gestionBareme.appendChild(btnBareme);
+        gestionBareme.addEventListener("submit",function(ev){
+          ev.preventDefault();
+          if(!membreBareme.input.value || montantBareme.input.value==="" || Number(montantBareme.input.value)<0 || !dateEffet.input.value){
+            statut("Renseignez le membre, le montant et le mois d’effet.",true); return;
+          }
+          btnBareme.disabled=true;
+          SionApi.enregistrerBaremeCotisationMusique({member_id:membreBareme.input.value,monthly_amount:Number(montantBareme.input.value),effective_month:dateEffet.input.value+"-01"})
+            .then(function(){statut("Nouveau barème enregistré et historisé.");rafraichir();})
+            .catch(function(e){statut(SionApi.messageErreur(e),true);btnBareme.disabled=false;});
+        });
+        contenu.appendChild(gestionBareme);
+
+        var gestionPaiement = creer("form","carte");
+        gestionPaiement.appendChild(creer("h4",null,"Enregistrer un paiement"));
+        var membrePaiement = selectChamp("Membre", [["","Choisir un membre"]].concat(membres.map(function(m){
+          return [m.id,[m.prenom,m.nom].filter(Boolean).join(" ")];
+        })),"");
+        var typePaiement = selectChamp("Type de contribution",[["mensuelle","Cotisation mensuelle"],["spontanee","Contribution spontanée"]],"mensuelle");
+        var montantPaiement = champ("Montant reçu (FCFA)","number","",12);
+        montantPaiement.input.min="1"; montantPaiement.input.step="1";
+        var modePaiement = selectChamp("Mode de paiement",[["especes","Espèces"],["mobile_money","Mobile Money"]],"especes");
+        var reference = champ("Référence Mobile Money (facultatif)","text","",120);
+        var notePaiement = champ("Note (facultatif)","text","",250);
+        [membrePaiement,typePaiement,montantPaiement,modePaiement,reference,notePaiement].forEach(function(x){gestionPaiement.appendChild(x.bloc);});
+        var btnPaiement=creer("button","bouton","Enregistrer le paiement");btnPaiement.type="submit";gestionPaiement.appendChild(btnPaiement);
+        typePaiement.input.addEventListener("change",function(){
+          var mensuel=typePaiement.input.value==="mensuelle";
+          modePaiement.bloc.hidden=!mensuel; reference.bloc.hidden=!mensuel;
+        });
+        gestionPaiement.addEventListener("submit",function(ev){
+          ev.preventDefault();
+          if(!membrePaiement.input.value || !Number.isInteger(Number(montantPaiement.input.value)) || Number(montantPaiement.input.value)<=0){
+            statut("Choisissez un membre et indiquez un montant entier supérieur à zéro.",true);return;
+          }
+          btnPaiement.disabled=true;
+          SionApi.enregistrerPaiementCotisationMusique({
+            member_id:membrePaiement.input.value,entry_type:typePaiement.input.value,
+            period_month:typePaiement.input.value==="mensuelle"?mois:null,
+            amount:Number(montantPaiement.input.value),payment_method:modePaiement.input.value,
+            transaction_reference:reference.input.value.trim(),note:notePaiement.input.value.trim()
+          }).then(function(){statut("Paiement enregistré. L’écriture est conservée dans le journal.");rafraichir();})
+            .catch(function(e){statut(SionApi.messageErreur(e),true);btnPaiement.disabled=false;});
+        });
+        contenu.appendChild(gestionPaiement);
+      }
+
+      var registre = creer("section","carte");
+      registre.appendChild(creer("h4",null,"Registre des paiements et contributions"));
+      var entriesVisibles = ecritures.filter(function(x){
+        return (estOperateurCotisation || estPasteur || x.member_id===membreConnecteId) &&
+          (x.entry_type==="mensuelle" ? x.period_month===mois : (x.recorded_at||"").slice(0,7)===mois.slice(0,7));
+      });
+      if(!entriesVisibles.length) registre.appendChild(creer("p","aide","Aucune écriture pour ce mois."));
+      entriesVisibles.forEach(function(x){
+        var ligne=creer("article","carte musique-cotisation-ligne");
+        var membreNom=x.membre?[x.membre.prenom,x.membre.nom].filter(Boolean).join(" "):nom(x.member_id);
+        var type=x.entry_type==="mensuelle"?"Cotisation mensuelle":"Contribution spontanée";
+        ligne.appendChild(creer("strong",null,membreNom+" — "+type));
+        ligne.appendChild(creer("p","aide",montant(x.amount)+" · "+(x.amount<0?"Annulation":(x.payment_method==="especes"?"Espèces":"Mobile Money"))));
+        ligne.appendChild(creer("p","aide",new Date(x.recorded_at).toLocaleString("fr-FR",{timeZone:"Africa/Abidjan"})+(x.transaction_reference?" · Réf. "+x.transaction_reference:"")));
+        if(x.note) ligne.appendChild(creer("p","aide",x.note));
+        var dejaAnnule=ecritures.some(function(y){return y.reverses_entry_id===x.id;});
+        if(estOperateurCotisation && x.amount>0 && !dejaAnnule){
+          ligne.appendChild(bouton("Annuler cette écriture", "bouton bouton-danger",function(){
+            var raison=window.prompt("Motif de l’annulation (obligatoire) :");
+            if(!raison || !raison.trim()) return;
+            SionApi.annulerPaiementCotisationMusique(x.id,raison.trim())
+              .then(function(){statut("Écriture annulée par une contre-écriture. L’historique est conservé.");rafraichir();})
+              .catch(function(e){statut(SionApi.messageErreur(e),true);});
+          }));
+        }
+        registre.appendChild(ligne);
+      });
+      contenu.appendChild(registre);
+
+      if(estResponsableMusique){
+        var autorisations=creer("section","carte");
+        autorisations.appendChild(creer("h4",null,"Personnes autorisées à gérer les cotisations"));
+        autorisations.appendChild(creer("p","aide","Le responsable musical peut accorder ou retirer ces droits."));
+        var choix=selectChamp("Désigner un membre", [["","Choisir un membre"]].concat(membres.filter(function(m){return m.id!==membreConnecteId;}).map(function(m){return [m.id,[m.prenom,m.nom].filter(Boolean).join(" ")];})),"");
+        var accorder=bouton("Accorder l’autorisation","bouton bouton-secondaire",function(){
+          if(!choix.input.value){statut("Choisissez un membre.",true);return;}
+          accorder.disabled=true;
+          SionApi.accorderAutorisationCotisationsMusique(choix.input.value).then(function(){statut("Autorisation accordée.");rafraichir();})
+            .catch(function(e){statut(SionApi.messageErreur(e),true);accorder.disabled=false;});
+        });
+        autorisations.appendChild(choix.bloc);autorisations.appendChild(accorder);
+        SionApi.listerAutorisationsCotisationsMusique().then(function(rows){
+          (rows||[]).forEach(function(a){
+            var nm=a.membre?[a.membre.prenom,a.membre.nom].filter(Boolean).join(" "):"Membre";
+            var l=creer("p","aide",nm+(a.revoked_at?" — droit retiré":" — autorisé"));
+            if(!a.revoked_at)l.appendChild(bouton("Retirer","bouton bouton-danger",function(){
+              SionApi.retirerAutorisationCotisationsMusique(a.id).then(function(){statut("Autorisation retirée.");rafraichir();})
+                .catch(function(e){statut(SionApi.messageErreur(e),true);});
+            }));
+            autorisations.appendChild(l);
+          });
+        }).catch(function(e){statut(SionApi.messageErreur(e),true);});
+        SionApi.listerHistoriqueAutorisationsCotisationsMusique().then(function(events){
+          autorisations.appendChild(creer("h4",null,"Historique des autorisations"));
+          (events||[]).forEach(function(ev){
+            var mm=ev.membre||{},aa=ev.auteur||{};
+            autorisations.appendChild(creer("p","aide",new Date(ev.event_at).toLocaleString("fr-FR",{timeZone:"Africa/Abidjan"})+
+              " — "+[aa.prenom,aa.nom].filter(Boolean).join(" ")+" : "+[mm.prenom,mm.nom].filter(Boolean).join(" ")+
+              " — "+(ev.action==="autorisation"?"droit accordé":"droit retiré")));
+          });
+        }).catch(function(e){statut(SionApi.messageErreur(e),true);});
+      }
+
+      var hist=creer("section","carte");
+      hist.appendChild(creer("h4",null,"Journal des opérations financières"));
+      var histVis=historique.filter(function(x){return estOperateurCotisation||estPasteur||x.member_id===membreConnecteId;});
+      if(!histVis.length)hist.appendChild(creer("p","aide","Aucune opération dans l’historique."));
+      histVis.slice(0,100).forEach(function(ev){
+        var mm=ev.membre||{},aa=ev.auteur||{};
+        hist.appendChild(creer("p","aide",new Date(ev.event_at).toLocaleString("fr-FR",{timeZone:"Africa/Abidjan"})+
+          " — "+[aa.prenom,aa.nom].filter(Boolean).join(" ")+" : "+[mm.prenom,mm.nom].filter(Boolean).join(" ")+
+          " — "+(ev.amount<0?"Annulation ":"Paiement ")+montant(ev.amount)));
+      });
+      contenu.appendChild(hist);
+      statut("");
+    }).catch(function(e){statut(SionApi.messageErreur(e),true);});
+    filtreMois.input.addEventListener("change",chargerCotisations);
+  }
+
   function choisirOnglet(nom) {
     ongletActif = nom;
     var boutons = panneau.querySelectorAll("[data-musique-onglet]");
@@ -1246,6 +1461,7 @@
     zoneBilan.hidden = nom !== "bilan";
     zonePresences.hidden = nom !== "presences";
     zoneDisponibilites.hidden = nom !== "disponibilites";
+    zoneCotisations.hidden = nom !== "cotisations";
     zoneDetail.hidden = true;
     if (nom === "programmes") chargerProgrammes();
     if (nom === "chants") chargerChants();
@@ -1253,6 +1469,7 @@
     if (nom === "bilan") chargerBilan();
     if (nom === "presences") chargerPresences();
     if (nom === "disponibilites") chargerDisponibilites();
+    if (nom === "cotisations") chargerCotisations();
   }
 
   function initialiserInterface(contenu) {
@@ -1283,7 +1500,7 @@
 
     var nav = creer("nav", "musique-navigation");
     nav.setAttribute("aria-label", "Rubriques du groupe musical");
-    [["programmes","📅","Programme"],["presences","✓","Présences"],["disponibilites","🗓","Disponibilités"],["chants","📖","Répertoire des chants"],["historique","🕒","Historique"],["bilan","📊","Bilan"]].forEach(function (x) {
+    [["programmes","📅","Programme"],["presences","✓","Présences"],["disponibilites","🗓","Disponibilités"],["cotisations","💰","Cotisations"],["chants","📖","Répertoire des chants"],["historique","🕒","Historique"],["bilan","📊","Bilan"]].forEach(function (x) {
       var b = bouton("", "musique-navigation-item", function () { choisirOnglet(x[0]); });
       var icone = creer("span", "musique-navigation-icon", x[1]);
       icone.setAttribute("aria-hidden", "true");
@@ -1302,6 +1519,7 @@
     zoneHistorique = creer("div"); zoneHistorique.hidden = true;
     zonePresences = creer("div"); zonePresences.hidden = true;
     zoneDisponibilites = creer("div"); zoneDisponibilites.hidden = true;
+    zoneCotisations = creer("div"); zoneCotisations.hidden = true;
     listeProgrammes = creer("div");
     listeChants = creer("div");
     listeHistorique = creer("div");
@@ -1332,6 +1550,7 @@
     panneau.appendChild(zoneHistorique);
     panneau.appendChild(zonePresences);
     panneau.appendChild(zoneDisponibilites);
+    panneau.appendChild(zoneCotisations);
     panneau.appendChild(construireBilan());
     zoneHistorique.appendChild(creer("h3", null, "Historique des chants"));
     var rechercheHistorique = champ("Rechercher un chant", "search", "", 200);
@@ -1418,7 +1637,7 @@
           estOperateurPointage = estResponsableMusique || (r[1] || []).some(function (x) {
             return x.member_id === membreConnecteId && !x.revoked_at;
           });
-        }).catch(function () { estResponsableMusique = false; estOperateurPointage = false; });
+        }).catch(function () { estResponsableMusique = false; estOperateurPointage = false; estOperateurCotisation = false; });
       }
     }).catch(function () {
       estResponsableMusique = false;
