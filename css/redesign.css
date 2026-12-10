@@ -382,7 +382,7 @@ input:focus, select:focus, textarea:focus {
 @media (max-width:899px) { .nav-back { flex-basis:44px; width:44px; height:44px; min-height:44px; } }
 
 /* Module musical — navigation aux couleurs SION */
-.musique-navigation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 20px;padding:7px;border:1px solid var(--sion-border);border-radius:17px;background:var(--sion-cream)}
+.musique-navigation{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 20px;padding:7px;border:1px solid var(--sion-border);border-radius:17px;background:var(--sion-cream)}
 .musique-navigation-item{display:flex;min-width:0;min-height:82px;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:9px 5px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--sion-green);box-shadow:none;font-weight:750}
 .musique-navigation-item:hover{background:#fff}
 .musique-navigation-item[aria-pressed=true]{border-color:rgba(187,145,41,.58);background:#fff;color:var(--sion-green);box-shadow:0 4px 12px rgba(19,34,25,.07)}
@@ -404,3 +404,19 @@ input:focus, select:focus, textarea:focus {
 .musique-recueil-carte>strong{color:var(--sion-green)}
 .musique-recueil-carte .fonctions{margin:5px 0 2px;font-weight:700}
 .musique-recueil-carte .aide{margin:2px 0;color:var(--texte-secondaire)}
+
+
+/* Bilan du groupe musical */
+.musique-bilan-filtres{padding:15px;margin-bottom:14px}
+.musique-bilan-periodes{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.musique-bilan-periodes .musique-sous-navigation-item{margin:0}
+.musique-bilan-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.musique-bilan-dates .champ-musique{min-width:0}
+.musique-bilan-resume{padding:14px 16px;margin:0 0 14px;border:1px solid rgba(187,145,41,.35);border-radius:14px;background:var(--sion-cream)}
+.musique-bilan-resume strong{color:var(--sion-green)}
+.musique-bilan-resume p{margin:4px 0 0}
+.musique-bilan-carte h4{margin:0 0 10px;color:var(--sion-green)}
+.musique-bilan-ligne{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--sion-border)}
+.musique-bilan-ligne:last-of-type{border-bottom:0}
+.musique-bilan-ligne strong{color:var(--sion-green);white-space:nowrap}
+@media(max-width:390px){.musique-navigation{grid-template-columns:repeat(4,minmax(0,1fr))}.musique-navigation-label{font-size:.62rem}.musique-navigation-item{padding-left:2px;padding-right:2px}.musique-bilan-dates{grid-template-columns:1fr}}

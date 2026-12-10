@@ -1049,6 +1049,39 @@
       });
   }
 
+  function listerBilanLeadsMusique() {
+    return client.from("music_song_occurrences")
+      .select("id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, titre_utilise, music_programmes!music_occurrence_programme_fk!inner(date_programme, repertoire_statut), music_song_occurrence_leads(type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
+      .eq("music_programmes.repertoire_statut", "valide")
+      .order("ajoute_le", { ascending: false })
+      .limit(5000)
+      .then(verifier)
+      .then(function (lignes) {
+        return lignes.map(function (l) {
+          var programme = Array.isArray(l.music_programmes) ? l.music_programmes[0] : l.music_programmes;
+          var leads = (l.music_song_occurrence_leads || []).map(function (lead) {
+            var part = Array.isArray(lead.music_programme_participants) ? lead.music_programme_participants[0] : lead.music_programme_participants;
+            var membre = part && (Array.isArray(part.members) ? part.members[0] : part.members);
+            return {
+              member_id: part ? part.member_id : null,
+              nom: membre ? [membre.prenom, membre.nom].filter(Boolean).join(" ") : "Lead",
+              type_lead: lead.type_prestation || l.type_prestation
+            };
+          }).filter(function (lead) { return !!lead.member_id; });
+          return {
+            id: l.id,
+            programme_id: l.programme_id,
+            date_programme: programme ? programme.date_programme : null,
+            type_prestation: l.type_prestation,
+            tonalite_utilisee: l.tonalite_utilisee,
+            mode_utilise: l.mode_utilise || "majeur",
+            titre_chant: l.titre_utilise || "Chant",
+            leads: leads
+          };
+        });
+      });
+  }
+
   function ajouterOccurrenceMusique(p) {
     return client.from("music_song_occurrences")
       .insert({
@@ -1206,6 +1239,7 @@
     archiverChantMusique: archiverChantMusique,
     listerHistoriqueChantsMusique: listerHistoriqueChantsMusique,
     listerRecueilChantsMusique: listerRecueilChantsMusique,
+    listerBilanLeadsMusique: listerBilanLeadsMusique,
     listerOccurrencesMusique: listerOccurrencesMusique,
     ajouterOccurrenceMusique: ajouterOccurrenceMusique,
     retirerOccurrenceMusique: retirerOccurrenceMusique,
