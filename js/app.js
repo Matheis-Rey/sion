@@ -1957,6 +1957,7 @@
     $("btn-oa-membres").hidden = !peutGerer();
     afficherMessage($("msg-oa-equipe"),"");
     $("oa-invitations-bloc").hidden = !peutGerer();
+    $("oa-invitations-stats").hidden = !peutGerer();
     if(peutGerer()){
       SionApi.listerBilanInvitations().then(function(lignes){
         var groupes={};
