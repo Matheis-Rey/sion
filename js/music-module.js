@@ -213,33 +213,45 @@
 
   function afficherProgrammes() {
     listeProgrammes.textContent = "";
-    if (!programmes.length) {
-      listeProgrammes.appendChild(creer("p", "aide", "Aucun programme musical enregistré."));
-      return;
-    }
-    programmes.forEach(function (p) {
-      var carte = creer("article", "carte");
-      carte.appendChild(creer("h3", null, p.titre || (p.type_programme === "repetition" ? "Répétition" : "Culte")));
-      carte.appendChild(creer("p", "fonctions", dateFr(p.date_programme, p.heure_debut)));
-      carte.appendChild(creer("p", "aide", infoCreationProgramme(p)));
-      var modification = infoModificationProgramme(p);
-      if (modification) carte.appendChild(creer("p", "aide", modification));
-      carte.appendChild(creer("p", "aide", p.type_programme === "repetition" ? "Répétition" : "Culte"));
-      var etat = p.repertoire_statut === "valide" ? "Répertoire validé" :
-        p.repertoire_statut === "en_preparation" ? "Répertoire en préparation" : "Répertoire à préparer";
-      carte.appendChild(creer("p", "aide", etat));
-      carte.appendChild(bouton("Voir le programme et le répertoire", "bouton bouton-secondaire", function () {
-        afficherDetailProgramme(p);
-      }));
-      if (!lectureSeule && p.statut !== "annule") {
-        carte.appendChild(bouton("Annuler le programme", "bouton bouton-danger", function () {
-          if (!window.confirm("Annuler ce programme musical ?")) return;
-          SionApi.annulerProgrammeMusique(p.id).then(chargerProgrammes)
-            .catch(function (e) { statut(SionApi.messageErreur(e), true); });
-        }));
-      }
-      listeProgrammes.appendChild(carte);
+    var aujourdHui = new Date().toISOString().slice(0, 10);
+    var enCours = programmes.filter(function (p) {
+      return p.statut !== "annule" && (p.date_programme === aujourdHui || p.repertoire_statut === "en_preparation");
     });
+    var aVenir = programmes.filter(function (p) {
+      return p.statut !== "annule" && p.date_programme > aujourdHui && enCours.indexOf(p) === -1;
+    });
+    var passes = programmes.filter(function (p) {
+      return p.statut !== "annule" && p.date_programme < aujourdHui;
+    });
+    function afficherGroupe(titre, lignes, vide) {
+      var section = creer("section", "musique-groupe-programmes");
+      section.appendChild(creer("h3", null, titre));
+      if (!lignes.length) section.appendChild(creer("p", "aide", vide));
+      lignes.forEach(function (p) {
+        var carte = creer("article", "carte musique-programme-carte");
+        carte.appendChild(creer("h4", null, p.titre || (p.type_programme === "repetition" ? "Répétition" : "Culte")));
+        carte.appendChild(creer("p", "fonctions", dateFr(p.date_programme, p.heure_debut)));
+        carte.appendChild(creer("p", "aide", p.type_programme === "repetition" ? "Répétition" : "Culte"));
+        var etat = p.repertoire_statut === "valide" ? "Répertoire validé" :
+          p.repertoire_statut === "en_preparation" ? "Répertoire en préparation" : "Répertoire à préparer";
+        carte.appendChild(creer("p", "aide", etat));
+        carte.appendChild(bouton("Voir le programme et le répertoire", "bouton bouton-secondaire", function () {
+          afficherDetailProgramme(p);
+        }));
+        if (!lectureSeule && p.statut !== "annule") {
+          carte.appendChild(bouton("Annuler le programme", "bouton bouton-danger", function () {
+            if (!window.confirm("Annuler ce programme musical ?")) return;
+            SionApi.annulerProgrammeMusique(p.id).then(chargerProgrammes)
+              .catch(function (e) { statut(SionApi.messageErreur(e), true); });
+          }));
+        }
+        section.appendChild(carte);
+      });
+      listeProgrammes.appendChild(section);
+    }
+    afficherGroupe("Programme en cours", enCours, "Aucun programme en cours ou en préparation.");
+    afficherGroupe("Programme à venir", aVenir, "Aucun programme à venir.");
+    afficherGroupe("Historique des programmes", passes, "Aucun programme passé.");
   }
 
   function afficherDetailProgramme(p, messageApres) {
@@ -592,12 +604,7 @@
     chants.forEach(function (chant) {
       var carte = creer("article", "carte");
       carte.appendChild(creer("strong", null, chant.titre));
-      carte.appendChild(creer("p", "aide", "Tonalité de référence : " + (chant.tonalite || "À définir") + " · " + (chant.mode === "mineur" ? "Mineur" : "Majeur")));
-      if (chant.lien_externe) {
-        var a = creer("a", "lien-musique", "Ouvrir le lien");
-        a.href = chant.lien_externe; a.target = "_blank"; a.rel = "noopener noreferrer";
-        carte.appendChild(a);
-      }
+      carte.appendChild(creer("p", "fonctions", "Tonalité : " + (chant.tonalite || "À définir")));
       if (!lectureSeule) {
         carte.appendChild(bouton("Modifier la fiche du chant", "bouton bouton-secondaire", function () {
           var titre = window.prompt("Titre du chant :", chant.titre);
@@ -715,15 +722,21 @@
     message.hidden = true;
     panneau.appendChild(message);
 
-    var nav = creer("div", "actions");
-    [["programmes","Programmes"],["chants","Catalogue des chants"],["historique","Historique des chants"]].forEach(function (x) {
-      var b = bouton(x[1], "bouton bouton-secondaire", function () { choisirOnglet(x[0]); });
+    var nav = creer("nav", "musique-navigation");
+    nav.setAttribute("aria-label", "Rubriques du groupe musical");
+    [["programmes","▦","Programme"],["chants","▱","Recueil des chants"],["historique","◷","Historique des chants"]].forEach(function (x) {
+      var b = bouton("", "musique-navigation-item", function () { choisirOnglet(x[0]); });
+      var icone = creer("span", "musique-navigation-icon", x[1]);
+      icone.setAttribute("aria-hidden", "true");
+      b.appendChild(icone);
+      b.appendChild(creer("span", "musique-navigation-label", x[2]));
       b.setAttribute("data-musique-onglet", x[0]);
+      b.setAttribute("aria-pressed", x[0] === ongletActif ? "true" : "false");
       nav.appendChild(b);
     });
     panneau.appendChild(nav);
 
-    zoneProgrammes = creer("div");
+    zoneProgrammes = creer("div", "musique-zone-programmes");
     zoneDetail = creer("section", "carte");
     zoneDetail.hidden = true;
     zoneChants = creer("div"); zoneChants.hidden = true;
@@ -731,13 +744,41 @@
     listeProgrammes = creer("div");
     listeChants = creer("div");
     listeHistorique = creer("div");
+    var sousNavProgrammes = creer("div", "musique-sous-navigation");
+    [["tous","Tous"],["en-cours","En cours"],["a-venir","À venir"],["passes","Historique"]].forEach(function (x) {
+      var b = bouton(x[1], "musique-sous-navigation-item", function () {
+        var groupes = listeProgrammes.querySelectorAll(".musique-groupe-programmes");
+        groupes.forEach(function (g) {
+          var h = g.querySelector("h3");
+          var nom = h ? h.textContent : "";
+          g.hidden = x[0] === "en-cours" ? nom !== "Programme en cours" :
+            x[0] === "a-venir" ? nom !== "Programme à venir" :
+            x[0] === "passes" ? nom !== "Historique des programmes" : false;
+        });
+        sousNavProgrammes.querySelectorAll("button").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", btn === b ? "true" : "false");
+        });
+      });
+      b.setAttribute("aria-pressed", x[0] === "tous" ? "true" : "false");
+      sousNavProgrammes.appendChild(b);
+    });
+    zoneProgrammes.appendChild(sousNavProgrammes);
     zoneProgrammes.appendChild(listeProgrammes);
     zoneChants.appendChild(listeChants);
     panneau.appendChild(zoneProgrammes);
     panneau.appendChild(zoneDetail);
     panneau.appendChild(zoneChants);
     panneau.appendChild(zoneHistorique);
-    zoneHistorique.appendChild(creer("h3", null, "Historique des utilisations validées"));
+    zoneHistorique.appendChild(creer("h3", null, "Historique des chants"));
+    var rechercheHistorique = champ("Rechercher un chant", "search", "", 200);
+    rechercheHistorique.input.placeholder = "Saisir le titre d’un chant…";
+    zoneHistorique.appendChild(rechercheHistorique.bloc);
+    rechercheHistorique.input.addEventListener("input", function () {
+      var q = rechercheHistorique.input.value.trim().toLocaleLowerCase("fr");
+      Array.prototype.forEach.call(listeHistorique.children, function (carte) {
+        carte.hidden = !!q && !carte.textContent.toLocaleLowerCase("fr").includes(q);
+      });
+    });
     zoneHistorique.appendChild(listeHistorique);
     contenu.appendChild(panneau);
 
