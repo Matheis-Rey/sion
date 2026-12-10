@@ -1082,10 +1082,8 @@
       // Ne pas bloquer son ouverture à cause de l'état du menu interne « Plus ».
       if (!menuItem || !menuListe || !panneau) return;
       var vuePlus = document.getElementById("vue-plus");
-      var ongletPlus = document.getElementById("onglet-plus");
-      if (vuePlus && vuePlus.hidden && ongletPlus) { ongletPlus.click(); }
       if (vuePlus && vuePlus.hidden) {
-        statut("Impossible d’ouvrir l’espace musical : la page « Plus » n’est pas disponible.", true);
+        statut("Impossible d’ouvrir l’espace musical : la navigation principale n’a pas affiché la page « Plus ».", true);
         return;
       }
       menuListe.hidden = true; panneau.hidden = false; choisirOnglet(ongletActif);
