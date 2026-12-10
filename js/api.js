@@ -1632,8 +1632,6 @@
       });
   }
 
-  window.SionApi  }
-
   window.SionApi = {
     version: "37",
     listerMediatheque:listerMediatheque, initialiserMediatheque:initialiserMediatheque,
