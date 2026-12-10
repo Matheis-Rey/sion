@@ -695,6 +695,7 @@
     menuItem = creer("li");
     menuItem.hidden = true;
     var menu = creer("button", "item-menu");
+    menu.id = "menu-groupe-musical";
     menu.type = "button";
     menu.appendChild(creer("strong", null, "Groupe musical"));
     menu.appendChild(creer("span", null, "Programmes, Leads, instrumentistes et répertoire"));
@@ -741,11 +742,24 @@
     contenu.appendChild(panneau);
 
     menu.addEventListener("click", function () {
+      var vuePlus = document.getElementById("vue-plus");
+      var ongletPlus = document.getElementById("onglet-plus");
+      if (vuePlus && vuePlus.hidden && ongletPlus) { ongletPlus.click(); }
       menuListe.hidden = true; panneau.hidden = false; choisirOnglet(ongletActif);
+      var navMusique = document.getElementById("nav-musique");
+      var homeMusique = document.getElementById("accueil-musique");
+      var raccourciPlus = document.querySelector('[data-sion-nav="onglet-plus"]');
+      if (navMusique) navMusique.setAttribute("aria-current", "page");
+      if (homeMusique) homeMusique.setAttribute("aria-current", "page");
+      if (raccourciPlus) raccourciPlus.removeAttribute("aria-current");
     });
     var plus = document.getElementById("onglet-plus");
     if (plus) plus.addEventListener("click", function () {
       menuListe.hidden = false; panneau.hidden = true;
+      var navMusique = document.getElementById("nav-musique");
+      var homeMusique = document.getElementById("accueil-musique");
+      if (navMusique) navMusique.removeAttribute("aria-current");
+      if (homeMusique) homeMusique.removeAttribute("aria-current");
     });
   }
 
@@ -757,6 +771,12 @@
       if (!fiche || !fiche.membre || !fiche.membre.compte_actif || fiche.membre.statut !== "membre") {
         estPasteur = false; estMembreMusique = false; estResponsableMusique = false; lectureSeule = true; membreConnecteId = null;
         if (menuItem) menuItem.hidden = true;
+        var navMusique = document.getElementById("nav-musique");
+        var navSection = document.getElementById("nav-section-departements");
+        if (navMusique) navMusique.hidden = true;
+        if (navSection) navSection.hidden = true;
+        var homeMusic = document.getElementById("accueil-musique");
+        if (homeMusic) homeMusic.hidden = true;
         return;
       }
       membreConnecteId = fiche.membre.id;
@@ -764,6 +784,12 @@
       estMembreMusique = (fiche.departements || []).some(function (d) { return d.nom === "Groupe musical"; });
       lectureSeule = estPasteur || !estMembreMusique;
       menuItem.hidden = !(estPasteur || estMembreMusique);
+      var navMusique = document.getElementById("nav-musique");
+      var navSection = document.getElementById("nav-section-departements");
+      if (navMusique) navMusique.hidden = menuItem.hidden;
+      if (navSection) navSection.hidden = menuItem.hidden;
+      var homeMusic = document.getElementById("accueil-musique");
+      if (homeMusic) homeMusic.hidden = menuItem.hidden;
       if (formulaireProgramme) formulaireProgramme.hidden = lectureSeule;
       if (formulaireChant) formulaireChant.hidden = lectureSeule;
       if (menuItem.hidden) { panneau.hidden = true; menuListe.hidden = false; }
@@ -778,6 +804,12 @@
     }).catch(function () {
       estResponsableMusique = false;
       menuItem.hidden = true; panneau.hidden = true;
+      var navMusique = document.getElementById("nav-musique");
+      var navSection = document.getElementById("nav-section-departements");
+      if (navMusique) navMusique.hidden = true;
+      if (navSection) navSection.hidden = true;
+      var homeMusic = document.getElementById("accueil-musique");
+      if (homeMusic) homeMusic.hidden = true;
     });
   }
 

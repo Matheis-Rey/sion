@@ -2,8 +2,8 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
-  var VUES_CONNECTEES = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES_CONNECTEES = ["accueil", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "29";
+  var VERSION = "30";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -31,9 +31,11 @@
   var modeEvenement = { type: "creation" };
   var parametres = { ligne: null, reseaux: [] };
   var vueActuelle = "";
+  var historiqueVues = [];
+  var retourNavigationEnCours = false;
   var STATUTS_TICKET = { nouveau: "Nouveau", en_cours: "En cours", resolu: "Résolu" };
   var NOMS_VUES = {
-    fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
+    accueil: "Accueil", fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
     responsables: "Responsables", plus: "Plus", evenements: "Événements", evenement: "Détail d'un événement",
     "evenement-form": "Formulaire d'un événement", priere: "Mes sujets de prière", "priere-recues": "Sujets de prière reçus",
     "priere-detail": "Détail d'un sujet de prière", parametres: "Paramètres", contacts: "Contacts et réseaux sociaux",
@@ -90,20 +92,157 @@
 
   /* ---------- Utilitaires d'affichage ---------- */
 
+  function ouvrirNavigation() {
+    var drawer = $("nav-drawer");
+    if (!drawer) { return; }
+    drawer.classList.add("ouvert");
+    drawer.setAttribute("aria-hidden", "false");
+    $("nav-scrim").hidden = false;
+    $("btn-nav-menu").setAttribute("aria-expanded", "true");
+    $("btn-nav-menu").setAttribute("aria-label", "Fermer le menu");
+    document.body.classList.add("sion-nav-open");
+  }
+
+  function fermerNavigation() {
+    var drawer = $("nav-drawer");
+    if (!drawer) { return; }
+    $("nav-scrim").hidden = true;
+    document.body.classList.remove("sion-nav-open");
+    if (window.matchMedia && window.matchMedia("(min-width: 900px)").matches) {
+      drawer.classList.remove("ouvert");
+      var visible = !drawer.hidden;
+      var reduit = document.body.classList.contains("sion-nav-collapsed");
+      drawer.setAttribute("aria-hidden", visible ? "false" : "true");
+      $("btn-nav-menu").setAttribute("aria-expanded", visible && !reduit ? "true" : "false");
+      $("btn-nav-menu").setAttribute("aria-label", reduit ? "Développer le menu" : "Réduire le menu");
+      return;
+    }
+    drawer.classList.remove("ouvert");
+    drawer.setAttribute("aria-hidden", "true");
+    $("btn-nav-menu").setAttribute("aria-expanded", "false");
+    $("btn-nav-menu").setAttribute("aria-label", "Ouvrir le menu");
+  }
+
+  function retourNavigation() {
+    if (!historiqueVues.length) { return; }
+    var precedente = historiqueVues.pop();
+    retourNavigationEnCours = true;
+    montrer(precedente);
+    retourNavigationEnCours = false;
+  }
+
+  function synchroniserNavigation() {
+    var retour = $("btn-nav-back");
+    if (retour) { retour.hidden = historiqueVues.length === 0; }
+    if ($("nav-priere-recues")) { $("nav-priere-recues").hidden = !peutRecevoirPriere(); }
+    if ($("nav-tickets-recus")) { $("nav-tickets-recus").hidden = !peutSupport(); }
+    if ($("accueil-priere-recues")) { $("accueil-priere-recues").hidden = !peutRecevoirPriere(); }
+    if ($("accueil-tickets-recus")) { $("accueil-tickets-recus").hidden = !peutSupport(); }
+    var cibleActive = {
+      accueil: "nav-home", fiche: "onglet-fiche", membres: "onglet-membres",
+      detail: detailOrigine === "responsables" ? "menu-responsables" : "onglet-membres",
+      ajout: "onglet-membres", evenements: "onglet-evenements", evenement: "onglet-evenements",
+      "evenement-form": "onglet-evenements", responsables: "menu-responsables",
+      priere: "menu-priere", "priere-detail": "menu-priere",
+      "priere-recues": "menu-priere-recues", tickets: "menu-aide",
+      "tickets-recus": "menu-tickets-recus", ticket: "menu-aide",
+      signaler: "menu-aide", faq: "menu-aide", guide: "menu-aide",
+      aide: "menu-aide", parametres: "menu-parametres", contacts: "menu-parametres",
+      "contacts-form": "menu-parametres", plus: "onglet-plus"
+    };
+    var actif = cibleActive[vueActuelle] || "";
+    $("nav-home").removeAttribute("aria-current");
+    if (vueActuelle === "accueil") { $("nav-home").setAttribute("aria-current", "page"); }
+    document.querySelectorAll("[data-sion-nav]").forEach(function (bouton) {
+      if (bouton.getAttribute("data-sion-nav") === actif) {
+        bouton.setAttribute("aria-current", "page");
+      } else {
+        bouton.removeAttribute("aria-current");
+      }
+    });
+    if (etat.membre) {
+      $("nav-member-name").textContent = nomComplet(etat.membre) || "Mon espace SION";
+      $("nav-member-departments").textContent = (etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
+      $("accueil-nom").textContent = nomComplet(etat.membre);
+      var heure = new Date().getHours();
+      $("accueil-salutation").textContent = (heure < 12 ? "Bonjour" : (heure < 18 ? "Bon après-midi" : "Bonsoir")) + " " + (etat.membre.prenom || "");
+      var departements = etat.departements || [];
+      $("accueil-section-departements").hidden = departements.length === 0;
+      $("accueil-departements").textContent = departements.map(function (d) { return d.nom; }).join(" · ");
+      $("accueil-musique").hidden = $("nav-musique").hidden;
+    }
+  }
+
+  function initialiserNavigation() {
+    var menuDesktop = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
+    $("btn-nav-menu").setAttribute("aria-expanded", menuDesktop ? "true" : "false");
+    $("btn-nav-menu").setAttribute("aria-label", menuDesktop ? "Réduire le menu" : "Ouvrir le menu");
+    window.addEventListener("resize", function () {
+      var desktop = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
+      var reduit = document.body.classList.contains("sion-nav-collapsed");
+      var ouvert = $("nav-drawer").classList.contains("ouvert");
+      $("btn-nav-menu").setAttribute("aria-expanded", desktop ? (reduit ? "false" : "true") : (ouvert ? "true" : "false"));
+      $("btn-nav-menu").setAttribute("aria-label", desktop
+        ? (reduit ? "Développer le menu" : "Réduire le menu")
+        : (ouvert ? "Fermer le menu" : "Ouvrir le menu"));
+    });
+    $("btn-nav-menu").addEventListener("click", function () {
+      if (window.matchMedia && window.matchMedia("(min-width: 900px)").matches) {
+        var reduit = document.body.classList.toggle("sion-nav-collapsed");
+        this.setAttribute("aria-expanded", reduit ? "false" : "true");
+        this.setAttribute("aria-label", reduit ? "Développer le menu" : "Réduire le menu");
+      } else if ($("nav-drawer").classList.contains("ouvert")) {
+        fermerNavigation();
+      } else {
+        ouvrirNavigation();
+      }
+    });
+    $("btn-nav-back").addEventListener("click", retourNavigation);
+    $("nav-scrim").addEventListener("click", fermerNavigation);
+    $("nav-home").addEventListener("click", function () { fermerNavigation(); montrer("accueil"); });
+    $("nav-logout").addEventListener("click", function () { fermerNavigation(); deconnexion(); });
+    document.querySelectorAll("[data-sion-nav]").forEach(function (bouton) {
+      bouton.addEventListener("click", function () {
+        var cibleNavigation = this.getAttribute("data-sion-nav");
+        fermerNavigation();
+        var commande = $(cibleNavigation);
+        if (commande && !commande.hidden) { commande.click(); }
+      });
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { fermerNavigation(); } });
+  }
+
   function montrer(nom) {
+    if (vueActuelle && vueActuelle !== nom && !retourNavigationEnCours &&
+        VUES_CONNECTEES.indexOf(vueActuelle) !== -1 && VUES_CONNECTEES.indexOf(nom) !== -1) {
+      if (historiqueVues.length && historiqueVues[historiqueVues.length - 1] === nom) {
+        historiqueVues.pop();
+      } else {
+        historiqueVues.push(vueActuelle);
+        if (historiqueVues.length > 30) { historiqueVues.shift(); }
+      }
+    }
+    if (nom === "connexion" || nom === "chargement" || nom === "mdp" || nom === "oubli") { historiqueVues = []; }
     VUES.forEach(function (n) {
       $("vue-" + n).hidden = (n !== nom);
     });
 
     var connecte = VUES_CONNECTEES.indexOf(nom) !== -1;
     var avecOnglets = VUES_AVEC_ONGLETS.indexOf(nom) !== -1;
+    document.body.classList.toggle("sion-authenticated", connecte);
     $("barre").hidden = !connecte;
-    $("onglets").hidden = !avecOnglets;
+    $("nav-drawer").hidden = !connecte;
+    $("nav-drawer").setAttribute("aria-hidden", connecte ? "false" : "true");
+    if (!connecte) { fermerNavigation(); }
+    $("onglets").hidden = true;
     vueActuelle = nom;
     majSoutien();
+    synchroniserNavigation();
 
     var actif = "onglet-membres";
-    if (nom === "fiche") {
+    if (nom === "accueil") {
+      actif = "";
+    } else if (nom === "fiche") {
       actif = "onglet-fiche";
     } else if (nom === "evenements" || nom === "evenement") {
       actif = "onglet-evenements";
@@ -413,7 +552,7 @@
           return chargerReferences().then(function () {
             etat = donnees;
             afficherFiche();
-            montrer("fiche");
+            montrer("accueil");
             chargerParametres();
           });
         });
@@ -1912,8 +2051,8 @@
 
   function majSoutien() {
     var lien = parametres.ligne ? urlSure(parametres.ligne.lien_wave) : "";
-    var avecOnglets = VUES_AVEC_ONGLETS.indexOf(vueActuelle) !== -1;
-    var visible = lien !== "" && avecOnglets;
+    var connecte = VUES_CONNECTEES.indexOf(vueActuelle) !== -1;
+    var visible = lien !== "" && connecte;
     var bouton = $("btn-soutien");
 
     if (lien) {
@@ -1923,10 +2062,8 @@
     }
     bouton.hidden = !visible;
 
-    var classes = [];
-    if (avecOnglets) { classes.push("avec-onglets"); }
-    if (visible) { classes.push("avec-soutien"); }
-    document.body.className = classes.join(" ");
+    document.body.classList.remove("avec-onglets");
+    document.body.classList.toggle("avec-soutien", visible);
   }
 
   function rafraichirParametres() {
@@ -3252,6 +3389,7 @@
   function demarrer() {
     afficherVersion();
     initConnexion();
+    initialiserNavigation();
     initEdition();
     initVisibilite();
     initMembres();
@@ -3299,6 +3437,8 @@
 
     SionApi.surChangementSession(function (evenement) {
       if (evenement === "SIGNED_OUT") {
+        historiqueVues = [];
+        fermerNavigation();
         montrer("connexion");
       }
     });

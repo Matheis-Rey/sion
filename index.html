@@ -9,15 +9,51 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/redesign.css?v=8">
 </head>
 <body>
 
 <!-- Barre du haut (quand on est connecté) -->
 <header id="barre" class="barre" hidden>
+  <button id="btn-nav-back" class="nav-control nav-back" type="button" aria-label="Retour" hidden>←</button>
+  <button id="btn-nav-menu" class="nav-control nav-menu" type="button" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
   <img class="logo-barre" src="icons/logo.webp" alt="SION" width="420" height="293">
   <button id="btn-signaler" class="bouton-texte barre-lien" type="button" aria-label="Signaler un problème">Signaler</button>
   <button id="btn-deconnexion" class="bouton-texte" type="button">Déconnexion</button>
 </header>
+
+<!-- Navigation SION : les destinations réutilisent les commandes existantes -->
+<div id="nav-scrim" class="nav-scrim" hidden></div>
+<aside id="nav-drawer" class="nav-drawer" aria-label="Menu principal" aria-hidden="true">
+  <button id="nav-home" class="nav-brand nav-home" type="button" aria-label="Accueil SION"><img src="icons/logo.webp" alt="" width="420" height="293"><span>SION</span></button>
+  <section class="nav-section">
+    <h2>ESPACE PERSONNEL</h2>
+    <button type="button" data-sion-nav="onglet-fiche"><span class="nav-symbol">◉</span>Ma fiche</button>
+    <button type="button" data-sion-nav="menu-priere"><span class="nav-symbol">♡</span>Mes sujets de prière</button>
+  </section>
+  <section class="nav-section">
+    <h2>VIE DE L'ÉGLISE</h2>
+    <button type="button" data-sion-nav="onglet-membres"><span class="nav-symbol">♧</span>Membres</button>
+    <button type="button" data-sion-nav="onglet-evenements"><span class="nav-symbol">▦</span>Événements</button>
+    <button type="button" data-sion-nav="menu-responsables"><span class="nav-symbol">♙</span>Responsables</button>
+  </section>
+  <section id="nav-section-departements" class="nav-section" hidden>
+    <h2>DÉPARTEMENTS</h2>
+    <button id="nav-musique" type="button" data-sion-nav="menu-groupe-musical"><span class="nav-symbol">♫</span>Groupe musical</button>
+  </section>
+  <section class="nav-section">
+    <h2>GESTION ET ASSISTANCE</h2>
+    <button type="button" data-sion-nav="onglet-plus"><span class="nav-symbol">⌘</span>Plus et outils</button>
+    <button type="button" data-sion-nav="menu-aide"><span class="nav-symbol">?</span>Aide et support</button>
+    <button type="button" data-sion-nav="menu-parametres"><span class="nav-symbol">⚙</span>Paramètres</button>
+    <button id="nav-priere-recues" type="button" data-sion-nav="menu-priere-recues" hidden><span class="nav-symbol">✧</span>Sujets de prière reçus</button>
+    <button id="nav-tickets-recus" type="button" data-sion-nav="menu-tickets-recus" hidden><span class="nav-symbol">▤</span>Signalements reçus</button>
+  </section>
+  <div class="nav-footer">
+    <strong id="nav-member-name">Mon espace SION</strong><span id="nav-member-departments">Départements</span>
+    <button type="button" data-sion-nav="onglet-fiche">Mon profil</button><button id="nav-logout" type="button">Déconnexion</button>
+  </div>
+</aside>
 
 <!-- Chargement -->
 <div id="vue-chargement" class="vue vue-centree">
@@ -206,6 +242,39 @@
       <button id="btn-mdp-quitter" class="bouton bouton-secondaire" type="button">Se déconnecter</button>
       <p class="liens"><button id="lien-conf-mdp" class="bouton-texte" type="button">Politique de confidentialité</button></p>
     </form>
+  </main>
+</div>
+
+<!-- Accueil membre -->
+<div id="vue-accueil" class="vue" hidden>
+  <main class="contenu accueil-contenu">
+    <section class="accueil-bienvenue carte">
+      <p class="accueil-sur-titre">ÉGLISE SION</p>
+      <h1 id="accueil-salutation">Bienvenue dans votre espace</h1>
+      <p id="accueil-nom" class="accueil-nom"></p>
+      <p class="aide">Retrouvez ici les espaces et les informations utiles à votre vie dans l'Église.</p>
+    </section>
+    <section class="accueil-section">
+      <h2>Mon espace</h2>
+      <div class="accueil-grille">
+        <button type="button" class="accueil-tuile" data-sion-nav="onglet-fiche"><span class="accueil-icone">◉</span><strong>Ma fiche</strong><small>Mes informations et ma confidentialité</small></button>
+        <button type="button" class="accueil-tuile" data-sion-nav="onglet-membres"><span class="accueil-icone">♧</span><strong>Membres</strong><small>Consulter l'annuaire de l'Église</small></button>
+        <button type="button" class="accueil-tuile" data-sion-nav="onglet-evenements"><span class="accueil-icone">▦</span><strong>Événements</strong><small>Retrouver les activités de l'Église</small></button>
+        <button type="button" class="accueil-tuile" data-sion-nav="menu-priere"><span class="accueil-icone">♡</span><strong>Mes sujets de prière</strong><small>Partager un sujet et suivre son évolution</small></button>
+        <button id="accueil-priere-recues" type="button" class="accueil-tuile" data-sion-nav="menu-priere-recues" hidden><span class="accueil-icone">✧</span><strong>Sujets de prière reçus</strong><small>Espace réservé au Pasteur et à l'Intercession autorisée</small></button>
+        <button id="accueil-tickets-recus" type="button" class="accueil-tuile" data-sion-nav="menu-tickets-recus" hidden><span class="accueil-icone">▤</span><strong>Signalements reçus</strong><small>Suivre les demandes adressées au support</small></button>
+        <button type="button" class="accueil-tuile" data-sion-nav="onglet-plus"><span class="accueil-icone">⌘</span><strong>Plus et outils</strong><small>Responsables, aide et paramètres</small></button>
+      </div>
+    </section>
+    <section id="accueil-section-departements" class="accueil-section" hidden>
+      <h2>Mes départements</h2>
+      <div id="accueil-departements" class="accueil-departements"></div>
+      <button id="accueil-musique" class="accueil-tuile accueil-tuile-departement" type="button" data-sion-nav="menu-groupe-musical" hidden><span class="accueil-icone">♫</span><strong>Groupe musical</strong><small>Programmes, Leads et répertoire musical</small></button>
+    </section>
+    <section class="accueil-section">
+      <h2>Besoin d'aide ?</h2>
+      <button type="button" class="accueil-aide" data-sion-nav="menu-aide"><span class="accueil-icone">?</span><span><strong>Aide et support</strong><small>Consulter le guide ou contacter le support</small></span><span aria-hidden="true">›</span></button>
+    </section>
   </main>
 </div>
 
@@ -935,8 +1004,8 @@
 <script src="js/supabase.js?v=19"></script>
 <script src="js/api.js?v=33"></script>
 <script src="js/photo.js?v=19"></script>
-<script src="js/app.js?v=30"></script>
+<script src="js/app.js?v=39"></script>
 <script src="js/music-notifications.js?v=30"></script>
-<script src="js/music-module.js?v=33"></script>
+<script src="js/music-module.js?v=36"></script>
 </body>
 </html>
