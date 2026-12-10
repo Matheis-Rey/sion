@@ -439,6 +439,31 @@
     ];
   }
 
+  function creerLogoWhatsApp() {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "whatsapp-logo");
+    svg.setAttribute("aria-hidden", "true");
+    var bulle = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    bulle.setAttribute("d", "M12 2.5a9.3 9.3 0 0 0-8 14l-1 4 4.1-1.1A9.3 9.3 0 1 0 12 2.5Z");
+    bulle.setAttribute("fill", "none"); bulle.setAttribute("stroke", "currentColor"); bulle.setAttribute("stroke-width", "1.8");
+    var combine = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    combine.setAttribute("d", "M8.2 7.4c-.4.5-.6 1-.4 1.7.7 2.2 2.5 4 4.7 4.8.7.2 1.2 0 1.7-.4l.8-.8-1.8-1.1-.8.8c-1-.5-1.8-1.3-2.3-2.3l.8-.8-1.1-1.8-.8-.1Z");
+    combine.setAttribute("fill", "currentColor");
+    svg.appendChild(bulle); svg.appendChild(combine);
+    return svg;
+  }
+
+  function creerLienWhatsApp(url, numero) {
+    var lien = creer("a", "action-whatsapp");
+    lien.href = url; lien.target = "_blank"; lien.rel = "noopener noreferrer";
+    lien.setAttribute("aria-label", "Ouvrir WhatsApp avec " + numero);
+    lien.setAttribute("title", "WhatsApp");
+    lien.appendChild(creerLogoWhatsApp());
+    lien.appendChild(document.createTextNode(" WhatsApp"));
+    return lien;
+  }
+
   function creerActionsTelephone(numero, whatsapp) {
     var zone = creer("span", "actions-telephone");
     var normalise = String(numero || "").replace(/[^+0-9]/g, "");
@@ -449,12 +474,7 @@
     appel.setAttribute("title", "Appeler");
     zone.appendChild(appel);
     if (whatsapp) {
-      var wa = creer("a", "action-whatsapp", "WhatsApp");
-      wa.href = "https://wa.me/" + normalise.replace(/\D/g, "");
-      wa.target = "_blank";
-      wa.rel = "noopener noreferrer";
-      wa.setAttribute("aria-label", "Ouvrir WhatsApp avec " + numero);
-      wa.setAttribute("title", "WhatsApp");
+      var wa = creerLienWhatsApp("https://wa.me/" + normalise.replace(/\D/g, ""), numero);
       zone.appendChild(wa);
     }
     return zone;
@@ -2638,7 +2658,9 @@
     function ligneContact(libelle, valeur, href, externe) {
       dl.appendChild(creer("dt", null, libelle));
       var dd = creer("dd");
-      if (href) { ajouterLien(dd, valeur, href, externe); } else { dd.textContent = valeur; }
+      if (href && libelle === "WhatsApp") { dd.appendChild(creerLienWhatsApp(href, valeur)); }
+      else if (href) { ajouterLien(dd, valeur, href, externe); }
+      else { dd.textContent = valeur; }
       dl.appendChild(dd);
       nbContacts += 1;
     }
