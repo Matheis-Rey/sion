@@ -211,6 +211,7 @@
 
     var connecte = VUES_CONNECTEES.indexOf(nom) !== -1;
     var avecOnglets = VUES_AVEC_ONGLETS.indexOf(nom) !== -1;
+    document.body.classList.toggle("sion-authenticated", connecte);
     $("barre").hidden = !connecte;
     $("nav-drawer").hidden = !connecte;
     $("nav-drawer").setAttribute("aria-hidden", connecte ? "false" : "true");
