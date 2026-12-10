@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v32-music-progressive-validation";
+var VERSION = "sion-v33-global-navigation-home";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -35,6 +35,7 @@ var FICHIERS = [
   "index.html",
   "manifest.json",
   "css/style.css",
+  "css/redesign.css",
   "js/config.js",
   "js/firebase.js",
   "js/supabase.js",
