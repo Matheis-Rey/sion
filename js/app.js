@@ -2,8 +2,8 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
-  var VUES_CONNECTEES = ["accueil", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES_CONNECTEES = ["accueil", "musique", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -35,7 +35,7 @@
   var retourNavigationEnCours = false;
   var STATUTS_TICKET = { nouveau: "Nouveau", en_cours: "En cours", resolu: "Résolu" };
   var NOMS_VUES = {
-    accueil: "Accueil", fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
+    accueil: "Accueil", musique: "Groupe musical", fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
     responsables: "Responsables", plus: "Plus", evenements: "Événements", evenement: "Détail d'un événement",
     "evenement-form": "Formulaire d'un événement", priere: "Mes sujets de prière", "priere-recues": "Sujets de prière reçus",
     "priere-detail": "Détail d'un sujet de prière", parametres: "Paramètres", contacts: "Contacts et réseaux sociaux",
@@ -222,10 +222,6 @@
     });
     $("btn-nav-back").addEventListener("click", retourNavigation);
     $("nav-scrim").addEventListener("click", fermerNavigation);
-    document.addEventListener("sion:ouvrir-module-musique", function () {
-      // Afficher d’abord la vue Plus ; le module Musique ouvre ensuite son panneau.
-      if (vueActuelle !== "plus") { montrerPlus(); }
-    });
     $("nav-home").addEventListener("click", function () { fermerNavigation(); montrer("accueil"); });
     $("nav-logout").addEventListener("click", function () { fermerNavigation(); deconnexion(); });
     document.querySelectorAll("[data-sion-nav]").forEach(function (bouton) {
@@ -2548,6 +2544,8 @@
 
   // Point d’entrée public pour afficher la vue hôte des modules intégrés.
   window.SionAfficherVuePlus = montrerPlus;
+  // Vue autonome du Groupe musical : elle ne passe jamais par « Plus ».
+  window.SionAfficherVueMusique = function () { montrer("musique"); };
 
   function dateHeure(iso) {
     var d = new Date(iso);
