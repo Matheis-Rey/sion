@@ -275,7 +275,7 @@
       });
       return (r[0] || []).filter(function (m) {
         return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire === false &&
-          (m.departements || []).some(function (d) { return d.nom === "Ordre et Accueil"; });
+          ((m.departements || []).some(function (d) { return d.nom === "Ordre et Accueil"; }) || responsables[m.id] === true);
       }).map(function (m) {
         m.fonctions = fonctions[m.id] || [];
         m.responsable_ordre_accueil = responsables[m.id] === true;
