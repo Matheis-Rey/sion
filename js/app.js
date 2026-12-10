@@ -180,16 +180,6 @@
       $("nav-member-name").textContent = nomComplet(etat.membre) || "Mon espace SION";
       $("nav-member-departments").textContent = (etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
       var avatarNavigation = $("nav-member-avatar");
-      if (peutGerer() && !departements.some(function (d) { return normaliser(d.nom) === "ordre et accueil"; })) {
-        var boutonOrdreAccueil = creer("button", "nav-departement-etiquette", "Ordre et Accueil");
-        boutonOrdreAccueil.type = "button"; boutonOrdreAccueil.setAttribute("data-sion-departement", "Ordre et Accueil");
-        listeDepartementsNav.appendChild(boutonOrdreAccueil);
-      }
-      if (peutGerer() && !departements.some(function (d) { return normaliser(d.nom) === "ecodim"; })) {
-        var boutonEcodim = creer("button", "nav-departement-etiquette", "ÉCODIM");
-        boutonEcodim.type = "button"; boutonEcodim.setAttribute("data-sion-departement", "ÉCODIM");
-        listeDepartementsNav.appendChild(boutonEcodim);
-      }
       if (avatarNavigation) {
         remplirAvatar(avatarNavigation, etat.membre);
         chargerPhotos([etat.membre.photo_path]).then(function (nouveau) {
@@ -214,6 +204,21 @@
           boutonDepartement.setAttribute("aria-label", "Ouvrir l'espace " + departement.nom);
           listeDepartementsNav.appendChild(boutonDepartement);
         });
+        // Espaces de gestion réservés aux comptes autorisés.
+        if (peutGerer() && !departements.some(function (d) { return normaliser(d.nom) === "ordre et accueil"; })) {
+          var boutonOrdreAccueil = creer("button", "nav-departement-etiquette", "Ordre et Accueil");
+          boutonOrdreAccueil.type = "button";
+          boutonOrdreAccueil.setAttribute("data-sion-departement", "Ordre et Accueil");
+          boutonOrdreAccueil.setAttribute("aria-label", "Ouvrir l'espace Ordre et Accueil");
+          listeDepartementsNav.appendChild(boutonOrdreAccueil);
+        }
+        if (peutGerer() && !departements.some(function (d) { return normaliser(d.nom) === "ecodim"; })) {
+          var boutonEcodim = creer("button", "nav-departement-etiquette", "ÉCODIM");
+          boutonEcodim.type = "button";
+          boutonEcodim.setAttribute("data-sion-departement", "ÉCODIM");
+          boutonEcodim.setAttribute("aria-label", "Ouvrir l'espace ÉCODIM");
+          listeDepartementsNav.appendChild(boutonEcodim);
+        }
         // La Médiathèque est un espace commun, accessible à tous les membres actifs.
         var boutonMediatheque = creer("button", "nav-departement-etiquette", "Médiathèque");
         boutonMediatheque.type = "button";
