@@ -9,16 +9,47 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/redesign.css?v=1">
+<link rel="stylesheet" href="css/redesign.css?v=2">
 </head>
 <body>
 
 <!-- Barre du haut (quand on est connecté) -->
 <header id="barre" class="barre" hidden>
+  <button id="btn-nav-back" class="nav-control nav-back" type="button" aria-label="Retour" hidden>←</button>
+  <button id="btn-nav-menu" class="nav-control nav-menu" type="button" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
   <img class="logo-barre" src="icons/logo.webp" alt="SION" width="420" height="293">
   <button id="btn-signaler" class="bouton-texte barre-lien" type="button" aria-label="Signaler un problème">Signaler</button>
   <button id="btn-deconnexion" class="bouton-texte" type="button">Déconnexion</button>
 </header>
+
+<!-- Navigation SION : les destinations réutilisent les commandes existantes -->
+<div id="nav-scrim" class="nav-scrim" hidden></div>
+<aside id="nav-drawer" class="nav-drawer" aria-label="Menu principal" aria-hidden="true">
+  <div class="nav-brand"><img src="icons/logo.webp" alt="" width="420" height="293"><span>SION</span></div>
+  <section class="nav-section">
+    <h2>ESPACE PERSONNEL</h2>
+    <button type="button" data-sion-nav="onglet-fiche"><span class="nav-symbol">◉</span>Ma fiche</button>
+    <button type="button" data-sion-nav="menu-priere"><span class="nav-symbol">♡</span>Mes sujets de prière</button>
+  </section>
+  <section class="nav-section">
+    <h2>VIE DE L'ÉGLISE</h2>
+    <button type="button" data-sion-nav="onglet-membres"><span class="nav-symbol">♧</span>Membres</button>
+    <button type="button" data-sion-nav="onglet-evenements"><span class="nav-symbol">▦</span>Événements</button>
+    <button type="button" data-sion-nav="menu-responsables"><span class="nav-symbol">♙</span>Responsables</button>
+  </section>
+  <section class="nav-section">
+    <h2>GESTION ET ASSISTANCE</h2>
+    <button type="button" data-sion-nav="onglet-plus"><span class="nav-symbol">⌘</span>Plus et outils</button>
+    <button type="button" data-sion-nav="menu-aide"><span class="nav-symbol">?</span>Aide et support</button>
+    <button type="button" data-sion-nav="menu-parametres"><span class="nav-symbol">⚙</span>Paramètres</button>
+    <button id="nav-priere-recues" type="button" data-sion-nav="menu-priere-recues" hidden><span class="nav-symbol">✧</span>Sujets de prière reçus</button>
+    <button id="nav-tickets-recus" type="button" data-sion-nav="menu-tickets-recus" hidden><span class="nav-symbol">▤</span>Signalements reçus</button>
+  </section>
+  <div class="nav-footer">
+    <strong id="nav-member-name">Mon espace SION</strong><span id="nav-member-departments">Départements</span>
+    <button type="button" data-sion-nav="onglet-fiche">Mon profil</button><button id="nav-logout" type="button">Déconnexion</button>
+  </div>
+</aside>
 
 <!-- Chargement -->
 <div id="vue-chargement" class="vue vue-centree">
@@ -936,7 +967,7 @@
 <script src="js/supabase.js?v=19"></script>
 <script src="js/api.js?v=33"></script>
 <script src="js/photo.js?v=19"></script>
-<script src="js/app.js?v=30"></script>
+<script src="js/app.js?v=31"></script>
 <script src="js/music-notifications.js?v=30"></script>
 <script src="js/music-module.js?v=33"></script>
 </body>
