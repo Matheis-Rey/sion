@@ -967,6 +967,51 @@
       .order("event_at", { ascending: false }).limit(200).then(verifier);
   }
 
+  function listerDepensesMusique() {
+    return client.from("music_expense_entries")
+      .select("id, category, description, beneficiary, expense_date, amount, payment_method, transaction_reference, receipt_reference, note, reverses_expense_id, recorded_by, recorded_at, auteur:members!music_expense_entries_recorded_by_fkey(prenom, nom)")
+      .order("expense_date", { ascending: false })
+      .order("recorded_at", { ascending: false }).limit(1000).then(verifier);
+  }
+
+  function listerHistoriqueDepensesMusique() {
+    return client.from("music_expense_entry_events")
+      .select("id, expense_id, category, description, beneficiary, expense_date, amount, payment_method, transaction_reference, receipt_reference, note, reverses_expense_id, actor_id, event_at, auteur:members!music_expense_entry_events_actor_id_fkey(prenom, nom)")
+      .order("event_at", { ascending: false }).limit(500).then(verifier);
+  }
+
+  function enregistrerDepenseMusique(p) {
+    return client.from("music_expense_entries")
+      .insert({
+        category: p.category,
+        description: p.description,
+        beneficiary: p.beneficiary || null,
+        expense_date: p.expense_date,
+        amount: p.amount,
+        payment_method: p.payment_method,
+        transaction_reference: p.transaction_reference || null,
+        receipt_reference: p.receipt_reference || null,
+        note: p.note || null
+      }).select("id").single().then(verifier);
+  }
+
+  function annulerDepenseMusique(id, raison) {
+    return client.from("music_expense_entries").select("*").eq("id", id).single()
+      .then(verifier).then(function (original) {
+        if (original.amount <= 0) throw new Error("Seule une dépense initiale peut être annulée.");
+        return client.from("music_expense_entries").insert({
+          category: original.category,
+          description: original.description,
+          beneficiary: original.beneficiary,
+          expense_date: new Date().toISOString().slice(0, 10),
+          amount: -original.amount,
+          receipt_reference: original.receipt_reference,
+          note: raison || "Annulation/correction",
+          reverses_expense_id: original.id
+        }).select("id").single().then(verifier);
+      });
+  }
+
   function verifierLignesModifiees(lignes) {
     if (!lignes || lignes.length === 0) {
       throw new Error("permission denied");
@@ -1432,6 +1477,10 @@
     retirerAutorisationCotisationsMusique: retirerAutorisationCotisationsMusique,
     listerHistoriqueAutorisationsCotisationsMusique: listerHistoriqueAutorisationsCotisationsMusique,
     listerHistoriqueCotisationsMusique: listerHistoriqueCotisationsMusique,
+    listerDepensesMusique: listerDepensesMusique,
+    listerHistoriqueDepensesMusique: listerHistoriqueDepensesMusique,
+    enregistrerDepenseMusique: enregistrerDepenseMusique,
+    annulerDepenseMusique: annulerDepenseMusique,
     listerProgrammesMusique: listerProgrammesMusique,
     creerProgrammeMusique: creerProgrammeMusique,
     creerProgrammeCompletMusique: creerProgrammeCompletMusique,
