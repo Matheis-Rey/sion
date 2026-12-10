@@ -1156,26 +1156,41 @@
   }
 
   function initialiser() {
-    if (!window.SionApi) return;
+    window.SionMusicInitError = "";
     var vuePlus = document.getElementById("vue-plus");
     var vueMusique = document.getElementById("vue-musique");
     var contenu = vueMusique && vueMusique.querySelector(".contenu");
     menuListe = vuePlus && vuePlus.querySelector(".menu-liste");
-    if (!contenu || !menuListe) return;
-    initialiserInterface(contenu);
-    construireFormulaireProgramme();
-    construireFormulaireChant();
-    zoneProgrammes.insertBefore(formulaireProgramme, listeProgrammes);
-    zoneChants.appendChild(formulaireChant);
-    formulaireProgramme.hidden = true;
-    formulaireChant.hidden = true;
-    SionApi.surChangementSession(function (event) {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "INITIAL_SESSION") {
-        Promise.resolve().then(actualiserAcces).then(ouvrirProgrammeDepuisLien);
-      }
-    });
-    actualiserAcces().then(ouvrirProgrammeDepuisLien);
 
+    if (!window.SionApi) {
+      window.SionMusicInitError = "L'API SION n'est pas disponible au démarrage du module.";
+      console.error("[SION Musique] " + window.SionMusicInitError);
+      return;
+    }
+    if (!contenu || !menuListe) {
+      window.SionMusicInitError = "Conteneur de la vue Musique ou menu Plus introuvable.";
+      console.error("[SION Musique] " + window.SionMusicInitError);
+      return;
+    }
+
+    try {
+      initialiserInterface(contenu);
+      construireFormulaireProgramme();
+      construireFormulaireChant();
+      zoneProgrammes.insertBefore(formulaireProgramme, listeProgrammes);
+      zoneChants.appendChild(formulaireChant);
+      formulaireProgramme.hidden = true;
+      formulaireChant.hidden = true;
+      SionApi.surChangementSession(function (event) {
+        if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "INITIAL_SESSION") {
+          Promise.resolve().then(actualiserAcces).then(ouvrirProgrammeDepuisLien);
+        }
+      });
+      actualiserAcces().then(ouvrirProgrammeDepuisLien);
+    } catch (erreur) {
+      window.SionMusicInitError = erreur && erreur.message ? erreur.message : String(erreur);
+      console.error("[SION Musique] Échec de l'initialisation :", erreur);
+    }
   }
 
   function ouvrirProgrammeDepuisLien() {
