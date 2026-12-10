@@ -1008,20 +1008,19 @@
       var p = programmes.filter(function (x) { return x.id === select.value; })[0];
       if (!p) return;
       roster.appendChild(creer("p", "aide", "Début prévu : " + dateFr(p.date_programme, p.heure_debut)));
+      var lignesPointage = [], evenementsPointage = [];
       Promise.all([
         SionApi.listerPointagesMusique(p.id),
         SionApi.listerHistoriquePointagesMusique(p.id)
       ]).then(function (r) {
-        var existants = r[0] || [], events = r[1] || [];
-        var parMembre = {};
-        existants.forEach(function (x) { parMembre[x.member_id] = x; });
-        if (!membres.length) return SionApi.listerMembresMusique().then(function (l) { membres = l || []; });
+        lignesPointage = r[0] || [];
+        evenementsPointage = r[1] || [];
+        if (!membres.length) {
+          return SionApi.listerMembresMusique().then(function (l) { membres = l || []; });
+        }
       }).then(function () {
-        // Les données de pointage sont rechargées ici pour conserver une liste cohérente.
-        return Promise.all([SionApi.listerPointagesMusique(p.id), SionApi.listerHistoriquePointagesMusique(p.id)]);
-      }).then(function (r) {
         var parMembre = {};
-        (r[0] || []).forEach(function (x) { parMembre[x.member_id] = x; });
+        lignesPointage.forEach(function (x) { parMembre[x.member_id] = x; });
         roster.textContent = "";
         membres.forEach(function (m) {
           var ligne = creer("article", "carte musique-presence-ligne");
@@ -1049,8 +1048,8 @@
           roster.appendChild(ligne);
         });
         historique.appendChild(creer("h4", null, "Historique des pointages"));
-        if (!(r[1] || []).length) historique.appendChild(creer("p", "aide", "Aucune opération enregistrée."));
-        (r[1] || []).forEach(function (ev) {
+        if (!evenementsPointage.length) historique.appendChild(creer("p", "aide", "Aucune opération enregistrée."));
+        evenementsPointage.forEach(function (ev) {
           var membre = (ev.membre || {});
           var auteur = (ev.auteur || {});
           var nomM = [membre.prenom, membre.nom].filter(Boolean).join(" ") || "Membre";
