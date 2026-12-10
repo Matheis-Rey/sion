@@ -191,7 +191,7 @@
 
   function listerMembres() {
     return Promise.all([
-      client.from("members").select("id, nom, prenom, situation_matrimoniale, commune, quartier, photo_path, statut, compte_actif"),
+      client.from("members").select("id, nom, prenom, situation_matrimoniale, commune, quartier, photo_path, statut, compte_actif, mdp_temporaire, visiteur_converti_le"),
       client.from("member_departments").select("member_id, principal, departments(nom)")
     ]).then(function (r) {
       var membres = verifier(r[0]);
@@ -581,7 +581,8 @@
     return client.from("visitor_followups")
       .select("id, contact_date, channel, outcome, notes, created_at")
       .eq("member_id", membreId)
-      .order("contact_date", { ascending: false });
+      .order("contact_date", { ascending: false })
+      .then(verifier);
   }
 
   function ajouterSuiviVisiteur(membreId, suivi) {
