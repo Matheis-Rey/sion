@@ -1353,17 +1353,12 @@
         var notePaiement = champ("Note (facultatif)","text","",250);
         [membrePaiement,typePaiement,montantPaiement,modePaiement,reference,notePaiement].forEach(function(x){gestionPaiement.appendChild(x.bloc);});
         var btnPaiement=creer("button","bouton","Enregistrer le paiement");btnPaiement.type="submit";gestionPaiement.appendChild(btnPaiement);
-        typePaiement.input.addEventListener("change",function(){
-          var mensuel=typePaiement.input.value==="mensuelle";
-          modePaiement.bloc.hidden=!mensuel; reference.bloc.hidden=!mensuel;
-          reference.input.required=mensuel && modePaiement.input.value==="mobile_money";
-        });
         modePaiement.input.addEventListener("change",function(){
-          reference.input.required=typePaiement.input.value==="mensuelle" && modePaiement.input.value==="mobile_money";
+          reference.input.required=modePaiement.input.value==="mobile_money";
         });
         gestionPaiement.addEventListener("submit",function(ev){
           ev.preventDefault();
-          if(typePaiement.input.value==="mensuelle" && modePaiement.input.value==="mobile_money" && !reference.input.value.trim()){
+          if(modePaiement.input.value==="mobile_money" && !reference.input.value.trim()){
             statut("La référence de transaction est obligatoire pour Mobile Money.",true);return;
           }
           if(!membrePaiement.input.value || !Number.isInteger(Number(montantPaiement.input.value)) || Number(montantPaiement.input.value)<=0){
