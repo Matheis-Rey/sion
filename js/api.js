@@ -1603,14 +1603,36 @@
   function modifierEvenementMediatheque(id,data) {
     return client.from("mediatheque_evenements").update(data).eq("id",id).select("*").single().then(function(r){if(r.error)throw r.error;return r.data;});
   }
-  function envoyerFichierMediatheque(file,eventId,type) {
-    return mediathequeAction({action:"prepare_upload",evenement_id:eventId,type_fichier:type,nom_fichier:file.name,type_mime:file.type,taille_octets:file.size})
+  function envoyerFichierMediatheque(file,eventId,type,onProgress) {
+    return mediathequeAction({action:"prepare_upload",evenement_id:eventId||null,type_fichier:type,nom_fichier:file.name,type_mime:file.type,taille_octets:file.size})
       .then(function(p){
-        return client.storage.from("mediatheque").uploadToSignedUrl(p.path,p.token,file,{contentType:file.type,upsert:false})
-          .then(function(u){if(u.error)throw u.error;return mediathequeAction({action:"confirm_upload",item_id:p.item_id});})
+        var encodedPath=p.path.split("/").map(encodeURIComponent).join("/");
+        var url=cfg.SUPABASE_URL+"/storage/v1/object/upload/sign/mediatheque/"+encodedPath+"?token="+encodeURIComponent(p.token);
+        return new Promise(function(resolve,reject){
+          var xhr=new XMLHttpRequest();
+          xhr.open("PUT",url,true);
+          xhr.setRequestHeader("Content-Type",file.type);
+          xhr.setRequestHeader("cache-control","max-age=3600");
+          xhr.upload.onprogress=function(event){
+            if(onProgress&&event.lengthComputable)onProgress({loaded:event.loaded,total:event.total,percent:Math.min(100,Math.round(event.loaded/event.total*100))});
+          };
+          xhr.onload=function(){
+            if(xhr.status>=200&&xhr.status<300){resolve();}
+            else{
+              var detail="Téléversement refusé (HTTP "+xhr.status+").";
+              try{var body=JSON.parse(xhr.responseText||"{}");detail=body.message||body.error||detail;}catch(e){}
+              reject(new Error(detail));
+            }
+          };
+          xhr.onerror=function(){reject(new Error("Connexion interrompue pendant le téléversement."));};
+          xhr.onabort=function(){reject(new Error("Téléversement annulé."));};
+          xhr.send(file);
+        }).then(function(){return mediathequeAction({action:"confirm_upload",item_id:p.item_id});})
           .catch(function(e){return mediathequeAction({action:"cancel_upload",item_id:p.item_id}).catch(function(){}).then(function(){throw e;});});
       });
   }
+
+  window.SionApi  }
 
   window.SionApi = {
     version: "37",
