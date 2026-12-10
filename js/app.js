@@ -1021,6 +1021,8 @@
         });
     }
     afficherConversion(m);
+    $("carte-suivi-visiteur").hidden = !(gerer && m.statut === "visiteur");
+    if (gerer && m.statut === "visiteur") { chargerSuiviVisiteur(m); }
     afficherStatut(m);
     $("form-nommer").hidden = true;
     $("btn-nommer").hidden = false;
@@ -1062,6 +1064,61 @@
       redessinerInfos();
     }).catch(function () {
       /* les informations de base restent affichées */
+    });
+  }
+
+  function chargerSuiviVisiteur(m) {
+    var zone = $("liste-suivi-visiteur");
+    zone.textContent = "";
+    $("suivi-visiteur-vide").hidden = true;
+    SionApi.listerSuivisVisiteur(m.id).then(function (lignes) {
+      if (detailCourant !== m) { return; }
+      zone.textContent = "";
+      lignes.forEach(function (suivi) {
+        var li = creer("li", "ligne-respons");
+        var date = new Date(suivi.contact_date || suivi.created_at);
+        var canal = { telephone: "Appel", whatsapp: "WhatsApp", visite: "Visite", autre: "Autre" }[suivi.channel] || suivi.channel;
+        var resultat = {
+          sans_reponse: "Pas de réponse",
+          a_rappeler: "À rappeler",
+          interesse: "Intéressé(e)",
+          ne_souhaite_pas: "Ne souhaite pas intégrer SION",
+          autre: "Autre"
+        }[suivi.outcome] || suivi.outcome;
+        li.appendChild(creer("strong", null, date.toLocaleString("fr-FR") + " · " + canal));
+        li.appendChild(creer("p", "aide", resultat));
+        if (suivi.notes) { li.appendChild(creer("p", null, suivi.notes)); }
+        zone.appendChild(li);
+      });
+      $("suivi-visiteur-vide").hidden = lignes.length > 0;
+    }).catch(function (err) {
+      afficherMessage($("msg-suivi-visiteur"), SionApi.messageErreur(err));
+    });
+  }
+
+  function initSuiviVisiteurs() {
+    $("form-suivi-visiteur").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var m = detailCourant;
+      if (!m || m.statut !== "visiteur" || !peutGerer()) { return; }
+      var bouton = $("btn-suivi-visiteur");
+      afficherMessage($("msg-suivi-visiteur"), "");
+      bouton.disabled = true;
+      bouton.textContent = "Enregistrement…";
+      SionApi.ajouterSuiviVisiteur(m.id, {
+        channel: $("sv-canal").value,
+        outcome: $("sv-resultat").value,
+        notes: $("sv-notes").value.trim()
+      }).then(function () {
+        $("sv-notes").value = "";
+        afficherMessage($("msg-suivi-visiteur"), "Le suivi a été enregistré.", "ok");
+        chargerSuiviVisiteur(m);
+      }).catch(function (err) {
+        afficherMessage($("msg-suivi-visiteur"), SionApi.messageErreur(err));
+      }).then(function () {
+        bouton.disabled = false;
+        bouton.textContent = "Enregistrer le suivi";
+      });
     });
   }
 
@@ -3675,6 +3732,7 @@
     initMembres();
     initPhoto();
     initAjout();
+  initSuiviVisiteurs();
     initMdp();
     initAcces();
     initResponsabilites();
