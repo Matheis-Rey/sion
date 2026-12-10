@@ -906,8 +906,21 @@
     var requete = normaliser($("recherche").value);
     var filtre = $("filtre-statut").value;
 
+    var visiteurs = annuaire.membres.filter(function (m) { return m.statut === "visiteur"; }).length;
+    var convertis = annuaire.membres.filter(function (m) { return !!m.visiteur_converti_le; }).length;
+    var actifs = annuaire.membres.filter(function (m) {
+      return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire !== true;
+    }).length;
+    if ($("bilan-visiteurs")) {
+      $("bilan-visiteurs").hidden = !peutGerer();
+      $("bilan-visiteurs-passage").textContent = String(visiteurs);
+      $("bilan-visiteurs-restes").textContent = String(convertis);
+      $("bilan-membres-actifs").textContent = String(actifs);
+    }
+
     var resultat = annuaire.membres.filter(function (m) {
-      if (filtre === "membre" && m.statut !== "membre") { return false; }
+      if (filtre === "membre" && !(m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire !== true)) { return false; }
+      if (filtre === "en_attente" && !(m.statut === "membre" && (m.compte_actif !== true || m.mdp_temporaire === true))) { return false; }
       if (filtre === "visiteur" && m.statut !== "visiteur") { return false; }
       if (filtre === "desactive" && m.statut !== "desactive") { return false; }
       if (!requete) { return true; }
@@ -955,6 +968,15 @@
   function initMembres() {
     $("recherche").addEventListener("input", dessinerListe);
     $("filtre-statut").addEventListener("change", dessinerListe);
+    document.querySelectorAll("[data-filtre-annuaire]").forEach(function (bouton) {
+      bouton.addEventListener("click", function () {
+        $("filtre-statut").value = this.getAttribute("data-filtre-annuaire");
+        document.querySelectorAll("[data-filtre-annuaire]").forEach(function (b) {
+          b.classList.toggle("actif", b === bouton);
+        });
+        dessinerListe();
+      });
+    });
     $("btn-ajouter").addEventListener("click", ouvrirAjout);
   }
 
