@@ -125,6 +125,28 @@
     if (retour) { retour.hidden = historiqueVues.length === 0; }
     if ($("nav-priere-recues")) { $("nav-priere-recues").hidden = $("li-priere-recues").hidden; }
     if ($("nav-tickets-recus")) { $("nav-tickets-recus").hidden = $("li-tickets-recus").hidden; }
+    var cibleActive = {
+      accueil: "nav-home", fiche: "onglet-fiche", membres: "onglet-membres",
+      detail: detailOrigine === "responsables" ? "menu-responsables" : "onglet-membres",
+      ajout: "onglet-membres", evenements: "onglet-evenements", evenement: "onglet-evenements",
+      "evenement-form": "onglet-evenements", responsables: "menu-responsables",
+      priere: "menu-priere", "priere-detail": "menu-priere",
+      "priere-recues": "menu-priere-recues", tickets: "menu-aide",
+      "tickets-recus": "menu-tickets-recus", ticket: "menu-aide",
+      signaler: "menu-aide", faq: "menu-aide", guide: "menu-aide",
+      aide: "menu-aide", parametres: "menu-parametres", contacts: "menu-parametres",
+      "contacts-form": "menu-parametres", plus: "onglet-plus"
+    };
+    var actif = cibleActive[vueActuelle] || "";
+    $("nav-home").removeAttribute("aria-current");
+    if (vueActuelle === "accueil") { $("nav-home").setAttribute("aria-current", "page"); }
+    document.querySelectorAll("[data-sion-nav]").forEach(function (bouton) {
+      if (bouton.getAttribute("data-sion-nav") === actif) {
+        bouton.setAttribute("aria-current", "page");
+      } else {
+        bouton.removeAttribute("aria-current");
+      }
+    });
     if (etat.membre) {
       $("nav-member-name").textContent = nomComplet(etat.membre) || "Mon espace SION";
       $("nav-member-departments").textContent = (etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
