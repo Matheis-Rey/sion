@@ -1239,9 +1239,22 @@
         zone.appendChild(etiquette);
       });
       $("conv-email").value = "";
+      $("conv-invite").value = "non";
+      $("conv-inviteur-bloc").hidden = true;
+      var convInviteur = $("conv-inviteur");
+      convInviteur.textContent = "";
+      var convVide = creer("option", "", "Choisir le membre…"); convVide.value = ""; convInviteur.appendChild(convVide);
+      (annuaire.membres || []).filter(function (x) { return x.statut === "membre" && x.compte_actif === true && x.mdp_temporaire === false; })
+        .sort(function (x, y) { return comparer(nomComplet(x), nomComplet(y)); }).forEach(function (x) {
+          var option = creer("option", "", nomComplet(x)); option.value = x.id; convInviteur.appendChild(option);
+        });
       afficherMessage($("msg-conv"), "");
       $("form-convertir").hidden = false;
       this.hidden = true;
+    });
+
+    $("conv-invite").addEventListener("change", function () {
+      $("conv-inviteur-bloc").hidden = this.value !== "oui";
     });
 
     $("conv-dept").addEventListener("change", function () {
@@ -1267,8 +1280,12 @@
       var email = $("conv-email").value.trim();
       if (!m) { return; }
 
-      if (email && !/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(email)) {
-        afficherMessage(zone, "Saisissez une adresse e-mail valide.");
+      if (!/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(email)) {
+        afficherMessage(zone, "Une adresse e-mail valide est nécessaire pour envoyer l'accès SION.");
+        return;
+      }
+      if ($("conv-invite").value === "oui" && !$("conv-inviteur").value) {
+        afficherMessage(zone, "Sélectionnez le membre qui a invité cette personne.");
         return;
       }
 
@@ -1284,15 +1301,27 @@
 
       SionApi.convertirVisiteur(
         m.id,
-        email || null,
+        email,
         $("conv-dept").value ? Number($("conv-dept").value) : null,
         secondaires
       )
         .then(function () {
-          return apresChangementStatut(
-            m,
-            nomComplet(m) + " est maintenant membre. Ajoutez sa photo, puis créez son accès."
+          if ($("conv-invite").value === "oui") {
+            return SionApi.attribuerInvitation(m.id, $("conv-inviteur").value);
+          }
+          return null;
+        })
+        .then(function () {
+          return SionApi.creerCompte(m.id, email, "creer").then(
+            function () { return { invitationEnvoyee: true }; },
+            function (err) { return { invitationEnvoyee: false, erreurInvitation: err }; }
           );
+        })
+        .then(function (resultat) {
+          var message = resultat.invitationEnvoyee
+            ? nomComplet(m) + " est maintenant membre et son accès a été envoyé par e-mail."
+            : "La personne est devenue membre, mais l'accès n'a pas été envoyé. Vous pourrez réessayer depuis sa fiche. " + SionApi.messageErreur(resultat.erreurInvitation);
+          return apresChangementStatut(m, message);
         })
         .catch(function (err) {
           afficherMessage(zone, SionApi.messageErreur(err));
