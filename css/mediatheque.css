@@ -1,0 +1,25 @@
+/* Médiathèque SION */
+.mediatheque-quota{background:#fff;border:1px solid var(--dore);border-radius:12px;padding:14px;margin:14px 0}
+.mediatheque-quota strong{display:block;margin-bottom:8px;color:var(--vert)}
+.mediatheque-bar{height:10px;background:#e9ece8;border-radius:20px;overflow:hidden;margin-bottom:7px}
+.mediatheque-bar span{display:block;height:100%;width:0;background:var(--vert);border-radius:20px}
+.mediatheque-filtres,.mediatheque-upload,.mediatheque-event-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.mediatheque-filtre{border:1px solid var(--dore);border-radius:24px;background:#fff;color:var(--vert);padding:9px 14px}
+.mediatheque-filtre[aria-pressed=true]{background:var(--vert);color:#fff}
+.mediatheque-search{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.mediatheque-search label{flex-basis:100%;font-weight:600}
+.mediatheque-search input{min-height:44px;padding:8px;border:1px solid #b9c5bb;border-radius:8px}
+.mediatheque-field{display:block;font-weight:600;margin:12px 0}
+.mediatheque-field input,.mediatheque-field select,.mediatheque-field textarea{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid #b9c5bb;border-radius:8px;font:inherit;background:#fff}
+.mediatheque-event{margin:14px 0}
+.mediatheque-event-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mediatheque-event-head h2{margin:0 0 5px;color:var(--vert)}
+.mediatheque-event-meta{font-size:.9rem;color:#59645c;margin:0 0 8px}
+.mediatheque-summary{margin:14px 0;padding:12px;border-left:4px solid var(--dore);background:#fbf7f2;border-radius:4px;white-space:pre-wrap}
+.mediatheque-files{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:12px}
+.mediatheque-file{min-width:0;border:1px solid #e2e6e2;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.mediatheque-file strong{overflow-wrap:anywhere}.mediatheque-file small{color:#5b655e}
+.mediatheque-photo,.mediatheque-file video{display:block;width:100%;max-height:320px;object-fit:contain;background:#111;border-radius:8px}
+.mediatheque-file audio{width:100%}
+.mediatheque-upload-label{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:1px solid var(--dore);border-radius:8px;color:var(--vert);font-weight:600;cursor:pointer}
+.bouton-danger-texte{color:#a22!important}
