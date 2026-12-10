@@ -899,6 +899,12 @@
       .order("effective_month", { ascending: false }).limit(1000).then(verifier);
   }
 
+  function listerHistoriqueBaremesCotisationsMusique() {
+    return client.from("music_member_dues_events")
+      .select("id, dues_id, member_id, effective_month, monthly_amount, actor_id, event_at, membre:members!music_member_dues_events_member_id_fkey(prenom, nom), auteur:members!music_member_dues_events_actor_id_fkey(prenom, nom)")
+      .order("event_at", { ascending: false }).limit(200).then(verifier);
+  }
+
   function listerEcrituresCotisationsMusique() {
     return client.from("music_contribution_entries")
       .select("id, member_id, entry_type, period_month, amount, payment_method, transaction_reference, note, reverses_entry_id, recorded_by, recorded_at, membre:members!music_contribution_entries_member_id_fkey(prenom, nom), auteur:members!music_contribution_entries_recorded_by_fkey(prenom, nom)")
@@ -1338,7 +1344,7 @@
   }
 
   window.SionApi = {
-    version: "30",
+    version: "31",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
@@ -1416,6 +1422,7 @@
     supprimerDisponibiliteMusique: supprimerDisponibiliteMusique,
     listerHistoriqueDisponibilitesMusique: listerHistoriqueDisponibilitesMusique,
     listerBaremesCotisationsMusique: listerBaremesCotisationsMusique,
+    listerHistoriqueBaremesCotisationsMusique: listerHistoriqueBaremesCotisationsMusique,
     listerEcrituresCotisationsMusique: listerEcrituresCotisationsMusique,
     enregistrerBaremeCotisationMusique: enregistrerBaremeCotisationMusique,
     enregistrerPaiementCotisationMusique: enregistrerPaiementCotisationMusique,
