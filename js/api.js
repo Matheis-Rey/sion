@@ -852,6 +852,12 @@
       .select("id").then(verifier).then(verifierLignesModifiees);
   }
 
+  function listerHistoriqueAutorisationsPointageMusique() {
+    return client.from("music_attendance_authorization_events")
+      .select("id, authorization_id, member_id, action, actor_id, event_at, membre:members!music_attendance_authorization_events_member_id_fkey(prenom, nom), auteur:members!music_attendance_authorization_events_actor_id_fkey(prenom, nom)")
+      .order("event_at", { ascending: false }).limit(100).then(verifier);
+  }
+
   function listerDisponibilitesMusique(dateDebut, dateFin) {
     var requete = client.from("music_availability")
       .select("id, member_id, availability_date, starts_at, ends_at, status, note, updated_at, membre:members!music_availability_member_id_fkey(prenom, nom)")
@@ -880,7 +886,7 @@
 
   function listerHistoriqueDisponibilitesMusique(disponibiliteId) {
     return client.from("music_availability_events")
-      .select("id, availability_id, member_id, old_status, new_status, old_date, new_date, old_starts_at, new_starts_at, old_ends_at, new_ends_at, actor_id, event_at, action")
+      .select("id, availability_id, member_id, old_status, new_status, old_date, new_date, old_starts_at, new_starts_at, old_ends_at, new_ends_at, actor_id, event_at, action, auteur:members!music_availability_events_actor_id_fkey(prenom, nom)")
       .eq("availability_id", disponibiliteId)
       .order("event_at", { ascending: false }).limit(100).then(verifier);
   }
@@ -1332,6 +1338,7 @@
     enregistrerPointageMusique: enregistrerPointageMusique,
     listerHistoriquePointagesMusique: listerHistoriquePointagesMusique,
     listerAutorisationsPointageMusique: listerAutorisationsPointageMusique,
+    listerHistoriqueAutorisationsPointageMusique: listerHistoriqueAutorisationsPointageMusique,
     accorderAutorisationPointageMusique: accorderAutorisationPointageMusique,
     retirerAutorisationPointageMusique: retirerAutorisationPointageMusique,
     listerDisponibilitesMusique: listerDisponibilitesMusique,
