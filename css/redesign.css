@@ -380,3 +380,19 @@ input:focus, select:focus, textarea:focus {
 .logout-switch-drawer { justify-content:flex-start; width:100%; min-height:48px; padding:8px 11px; border-radius:12px; }
 .logout-switch-drawer:hover { background:rgba(180,35,24,.07); }
 @media (max-width:899px) { .nav-back { flex-basis:44px; width:44px; height:44px; min-height:44px; } }
+
+/* Module musical — navigation aux couleurs SION */
+.musique-navigation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 20px;padding:7px;border:1px solid var(--sion-border);border-radius:17px;background:var(--sion-cream)}
+.musique-navigation-item{display:flex;min-width:0;min-height:82px;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:9px 5px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--sion-green);box-shadow:none;font-weight:750}
+.musique-navigation-item:hover{background:#fff}
+.musique-navigation-item[aria-pressed=true]{border-color:rgba(187,145,41,.58);background:#fff;color:var(--sion-green);box-shadow:0 4px 12px rgba(19,34,25,.07)}
+.musique-navigation-icon{display:grid;width:34px;height:34px;place-items:center;border-radius:11px;background:var(--sion-green-soft);color:var(--sion-green);font-size:1.45rem;line-height:1}
+.musique-navigation-item[aria-pressed=true] .musique-navigation-icon{background:var(--sion-gold-soft);color:#8A6818}
+.musique-navigation-label{font-size:.76rem;line-height:1.2;text-align:center}
+.musique-sous-navigation{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px}
+.musique-sous-navigation-item{flex:0 0 auto;min-height:38px;margin:0;padding:7px 12px;border:1px solid var(--sion-border);border-radius:999px;background:#fff;color:var(--sion-green);box-shadow:none;font-size:.78rem;font-weight:700}
+.musique-sous-navigation-item[aria-pressed=true]{border-color:var(--sion-green);background:var(--sion-green);color:#fff}
+.musique-groupe-programmes{margin-bottom:18px}
+.musique-groupe-programmes>h3{margin:16px 0 10px;color:var(--sion-green);font-size:1rem;font-weight:800}
+.musique-programme-carte h4{margin:0 0 8px;color:var(--sion-green)}
+@media(max-width:390px){.musique-navigation{gap:4px;padding:5px}.musique-navigation-label{font-size:.68rem}.musique-navigation-item{min-height:76px}}
