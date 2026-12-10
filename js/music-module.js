@@ -9,6 +9,7 @@
   var ongletActif = "programmes";
   var bilanLignes = [], bilanMembres = [], bilanDebut = "", bilanFin = "", bilanLeadId = "", bilanVue = "frequence";
   var programmeDeepLinkEnCours = false;
+  var zonePresences, zoneDisponibilites, estOperateurPointage = false;
 
   var TONALITES = ["Do", "Do dièse", "Ré", "Ré dièse", "Mi", "Fa", "Fa dièse", "Sol", "Sol dièse", "La", "La dièse", "Si"];
   var MOMENTS = [
@@ -975,6 +976,207 @@
     return zoneBilan;
   }
 
+
+  function libelleStatutPointage(s) {
+    return s === "present" ? "Présent" : s === "retard" ? "En retard" : s === "absent" ? "Absent" : "Non pointé";
+  }
+
+  function chargerPresences() {
+    zonePresences.textContent = "";
+    zonePresences.appendChild(creer("h3", null, "Présences du groupe musical"));
+    zonePresences.appendChild(creer("p", "aide", "Le pointage concerne les membres actifs du Groupe musical. Le statut En retard ne peut être enregistré qu’après l’heure de début du programme."));
+    var blocChoix = creer("div", "champ-musique");
+    var label = creer("label", null, "Programme");
+    var select = document.createElement("select");
+    select.appendChild(new Option("Choisir un programme", ""));
+    programmes.forEach(function (p) {
+      select.appendChild(new Option((p.titre || (p.type_programme === "repetition" ? "Répétition" : "Culte")) +
+        " — " + dateFr(p.date_programme, p.heure_debut), p.id));
+    });
+    blocChoix.appendChild(label); blocChoix.appendChild(select);
+    zonePresences.appendChild(blocChoix);
+    var roster = creer("div");
+    zonePresences.appendChild(roster);
+    var historique = creer("section", "carte");
+    zonePresences.appendChild(historique);
+    var panneauAutorisations = creer("section", "carte");
+    if (estResponsableMusique) zonePresences.appendChild(panneauAutorisations);
+
+    function chargerPourProgramme() {
+      roster.textContent = "";
+      historique.textContent = "";
+      var p = programmes.filter(function (x) { return x.id === select.value; })[0];
+      if (!p) return;
+      roster.appendChild(creer("p", "aide", "Début prévu : " + dateFr(p.date_programme, p.heure_debut)));
+      Promise.all([
+        SionApi.listerPointagesMusique(p.id),
+        SionApi.listerHistoriquePointagesMusique(p.id)
+      ]).then(function (r) {
+        var existants = r[0] || [], events = r[1] || [];
+        var parMembre = {};
+        existants.forEach(function (x) { parMembre[x.member_id] = x; });
+        if (!membres.length) return SionApi.listerMembresMusique().then(function (l) { membres = l || []; });
+      }).then(function () {
+        // Les données de pointage sont rechargées ici pour conserver une liste cohérente.
+        return Promise.all([SionApi.listerPointagesMusique(p.id), SionApi.listerHistoriquePointagesMusique(p.id)]);
+      }).then(function (r) {
+        var parMembre = {};
+        (r[0] || []).forEach(function (x) { parMembre[x.member_id] = x; });
+        roster.textContent = "";
+        membres.forEach(function (m) {
+          var ligne = creer("article", "carte musique-presence-ligne");
+          var nom = [m.prenom, m.nom].filter(Boolean).join(" ");
+          ligne.appendChild(creer("strong", null, nom));
+          var point = parMembre[m.id];
+          var etat = creer("p", "aide", "Statut : " + libelleStatutPointage(point && point.status));
+          ligne.appendChild(etat);
+          if (point && point.updated_at) {
+            ligne.appendChild(creer("p", "aide", "Dernière mise à jour : " + new Date(point.updated_at).toLocaleString("fr-FR", { timeZone: "Africa/Abidjan" })));
+          }
+          if (estOperateurPointage) {
+            var choix = selectChamp("Enregistrer / corriger le pointage", [
+              ["", "Choisir un statut"], ["present", "Présent"], ["retard", "En retard"], ["absent", "Absent"]
+            ], point ? point.status : "");
+            var save = bouton(point ? "Corriger le pointage" : "Enregistrer le pointage", "bouton bouton-secondaire", function () {
+              if (!choix.input.value) { statut("Choisissez un statut.", true); return; }
+              save.disabled = true;
+              SionApi.enregistrerPointageMusique(p.id, m.id, choix.input.value)
+                .then(function () { statut("Pointage enregistré. L’opération est conservée dans l’historique."); chargerPourProgramme(); })
+                .catch(function (e) { statut(SionApi.messageErreur(e), true); save.disabled = false; });
+            });
+            ligne.appendChild(choix.bloc); ligne.appendChild(save);
+          }
+          roster.appendChild(ligne);
+        });
+        historique.appendChild(creer("h4", null, "Historique des pointages"));
+        if (!(r[1] || []).length) historique.appendChild(creer("p", "aide", "Aucune opération enregistrée."));
+        (r[1] || []).forEach(function (ev) {
+          var membre = (ev.membre || {});
+          var auteur = (ev.auteur || {});
+          var nomM = [membre.prenom, membre.nom].filter(Boolean).join(" ") || "Membre";
+          var nomA = [auteur.prenom, auteur.nom].filter(Boolean).join(" ") || "Utilisateur";
+          var avant = ev.old_status ? libelleStatutPointage(ev.old_status) + " → " : "";
+          historique.appendChild(creer("p", "aide",
+            new Date(ev.event_at).toLocaleString("fr-FR", { timeZone: "Africa/Abidjan" }) +
+            " — " + nomA + " : " + nomM + " — " + avant + libelleStatutPointage(ev.new_status)));
+        });
+      }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
+    }
+    select.addEventListener("change", chargerPourProgramme);
+    if (programmes.length) select.value = programmes[0].id;
+    if (select.value) chargerPourProgramme();
+    else roster.appendChild(creer("p", "aide", "Aucun programme disponible."));
+
+    if (estResponsableMusique) {
+      panneauAutorisations.appendChild(creer("h4", null, "Personnes autorisées à pointer"));
+      panneauAutorisations.appendChild(creer("p", "aide", "Seul le responsable musical peut accorder ou retirer ces droits."));
+      var choixMembre = selectChamp("Désigner un membre", [["", "Choisir un membre"]].concat(
+        membres.filter(function (m) { return m.id !== membreConnecteId; }).map(function (m) {
+          return [m.id, [m.prenom, m.nom].filter(Boolean).join(" ")];
+        })), "");
+      var accorder = bouton("Accorder le droit de pointage", "bouton bouton-secondaire", function () {
+        if (!choixMembre.input.value) { statut("Choisissez un membre.", true); return; }
+        accorder.disabled = true;
+        SionApi.accorderAutorisationPointageMusique(choixMembre.input.value)
+          .then(function () { statut("Autorisation accordée."); chargerPresences(); })
+          .catch(function (e) { statut(SionApi.messageErreur(e), true); accorder.disabled = false; });
+      });
+      panneauAutorisations.appendChild(choixMembre.bloc); panneauAutorisations.appendChild(accorder);
+      SionApi.listerAutorisationsPointageMusique().then(function (rows) {
+        (rows || []).forEach(function (a) {
+          var nom = a.membre ? [a.membre.prenom, a.membre.nom].filter(Boolean).join(" ") : "Membre";
+          var ligne = creer("p", "aide", nom + (a.revoked_at ? " — autorisation retirée" : " — autorisé"));
+          if (!a.revoked_at) ligne.appendChild(bouton("Retirer", "bouton bouton-danger", function () {
+            SionApi.retirerAutorisationPointageMusique(a.id).then(function () {
+              statut("Autorisation retirée."); chargerPresences();
+            }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
+          }));
+          panneauAutorisations.appendChild(ligne);
+        });
+      }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
+    }
+  }
+
+  function chargerDisponibilites() {
+    zoneDisponibilites.textContent = "";
+    zoneDisponibilites.appendChild(creer("h3", null, "Disponibilités et compatibilité"));
+    zoneDisponibilites.appendChild(creer("p", "aide", "Chaque membre déclare ses disponibilités par date et plage horaire. La compatibilité est vérifiée à l’heure exacte de début du programme."));
+    var form = creer("form", "carte");
+    var date = champ("Date", "date");
+    var debut = champ("Début du créneau", "time");
+    var fin = champ("Fin du créneau", "time");
+    var etat = selectChamp("Disponibilité", [["disponible", "Disponible"], ["indisponible", "Indisponible"]], "disponible");
+    var note = champ("Note (facultatif)", "text", "", 250);
+    [date, debut, fin, etat, note].forEach(function (x) { form.appendChild(x.bloc); });
+    var enregistrer = creer("button", "bouton", "Enregistrer ma disponibilité");
+    enregistrer.type = "submit"; form.appendChild(enregistrer);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!date.input.value || !debut.input.value || !fin.input.value || debut.input.value >= fin.input.value) {
+        statut("Indiquez une date et une plage horaire valide.", true); return;
+      }
+      enregistrer.disabled = true;
+      SionApi.enregistrerDisponibiliteMusique({
+        date: date.input.value, debut: debut.input.value, fin: fin.input.value,
+        status: etat.input.value, note: note.input.value.trim(), member_id: membreConnecteId
+      }).then(function () {
+        statut("Disponibilité enregistrée. La modification est historisée.");
+        chargerDisponibilites();
+      }).catch(function (err) { statut(SionApi.messageErreur(err), true); enregistrer.disabled = false; });
+    });
+    zoneDisponibilites.appendChild(form);
+
+    var compat = creer("section", "carte");
+    compat.appendChild(creer("h4", null, "Vérifier la compatibilité d’un programme"));
+    var prog = selectChamp("Programme", [["", "Choisir un programme"]].concat(programmes.map(function (p) {
+      return [p.id, (p.titre || (p.type_programme === "repetition" ? "Répétition" : "Culte")) + " — " + dateFr(p.date_programme, p.heure_debut)];
+    })), "");
+    compat.appendChild(prog.bloc);
+    var resultats = creer("div"); compat.appendChild(resultats);
+    zoneDisponibilites.appendChild(compat);
+
+    var liste = creer("section", "carte");
+    liste.appendChild(creer("h4", null, "Déclarations du groupe"));
+    zoneDisponibilites.appendChild(liste);
+    SionApi.listerDisponibilitesMusique().then(function (rows) {
+      rows = rows || [];
+      if (!rows.length) liste.appendChild(creer("p", "aide", "Aucune disponibilité déclarée pour le moment."));
+      rows.forEach(function (x) {
+        var nom = x.membre ? [x.membre.prenom, x.membre.nom].filter(Boolean).join(" ") : "Membre";
+        var item = creer("article", "musique-disponibilite-ligne");
+        item.appendChild(creer("p", null, nom + " — " + x.availability_date + " · " + x.starts_at.slice(0,5) + " à " + x.ends_at.slice(0,5)));
+        item.appendChild(creer("p", "aide", x.status === "disponible" ? "Disponible" : "Indisponible" + (x.note ? " — " + x.note : "")));
+        if (x.member_id === membreConnecteId) {
+          item.appendChild(bouton("Supprimer ma déclaration", "bouton bouton-danger", function () {
+            SionApi.supprimerDisponibiliteMusique(x.id).then(function () {
+              statut("Déclaration supprimée et historisée."); chargerDisponibilites();
+            }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
+          }));
+        }
+        liste.appendChild(item);
+      });
+      function afficherCompatibilite() {
+        resultats.textContent = "";
+        var p = programmes.filter(function (x) { return x.id === prog.input.value; })[0];
+        if (!p) return;
+        var heure = p.heure_debut.slice(0,5);
+        resultats.appendChild(creer("p", "aide", "Évaluation au " + dateFr(p.date_programme, p.heure_debut) + " :"));
+        membres.forEach(function (m) {
+          var matches = rows.filter(function (x) {
+            return x.member_id === m.id && x.availability_date === p.date_programme &&
+              x.starts_at.slice(0,5) <= heure && x.ends_at.slice(0,5) > heure;
+          });
+          var statutCompat = !matches.length ? "Disponibilité non renseignée" :
+            (matches.some(function (x) { return x.status === "indisponible"; }) ? "Conflit : indisponible" : "Disponible");
+          var ligne = creer("p", "aide", [m.prenom, m.nom].filter(Boolean).join(" ") + " — " + statutCompat);
+          if (statutCompat.indexOf("Conflit") === 0) ligne.className = "message erreur";
+          resultats.appendChild(ligne);
+        });
+      }
+      prog.input.addEventListener("change", afficherCompatibilite);
+    }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
+  }
+
   function choisirOnglet(nom) {
     ongletActif = nom;
     var boutons = panneau.querySelectorAll("[data-musique-onglet]");
@@ -985,11 +1187,15 @@
     zoneChants.hidden = nom !== "chants";
     zoneHistorique.hidden = nom !== "historique";
     zoneBilan.hidden = nom !== "bilan";
+    zonePresences.hidden = nom !== "presences";
+    zoneDisponibilites.hidden = nom !== "disponibilites";
     zoneDetail.hidden = true;
     if (nom === "programmes") chargerProgrammes();
     if (nom === "chants") chargerChants();
     if (nom === "historique") chargerHistorique();
     if (nom === "bilan") chargerBilan();
+    if (nom === "presences") chargerPresences();
+    if (nom === "disponibilites") chargerDisponibilites();
   }
 
   function initialiserInterface(contenu) {
@@ -1020,7 +1226,7 @@
 
     var nav = creer("nav", "musique-navigation");
     nav.setAttribute("aria-label", "Rubriques du groupe musical");
-    [["programmes","📅","Programme"],["chants","📖","Répertoire des chants"],["historique","🕒","Historique"],["bilan","📊","Bilan"]].forEach(function (x) {
+    [["programmes","📅","Programme"],["presences","✓","Présences"],["disponibilites","🗓","Disponibilités"],["chants","📖","Répertoire des chants"],["historique","🕒","Historique"],["bilan","📊","Bilan"]].forEach(function (x) {
       var b = bouton("", "musique-navigation-item", function () { choisirOnglet(x[0]); });
       var icone = creer("span", "musique-navigation-icon", x[1]);
       icone.setAttribute("aria-hidden", "true");
@@ -1037,6 +1243,8 @@
     zoneDetail.hidden = true;
     zoneChants = creer("div"); zoneChants.hidden = true;
     zoneHistorique = creer("div"); zoneHistorique.hidden = true;
+    zonePresences = creer("div"); zonePresences.hidden = true;
+    zoneDisponibilites = creer("div"); zoneDisponibilites.hidden = true;
     listeProgrammes = creer("div");
     listeChants = creer("div");
     listeHistorique = creer("div");
@@ -1065,6 +1273,8 @@
     panneau.appendChild(zoneDetail);
     panneau.appendChild(zoneChants);
     panneau.appendChild(zoneHistorique);
+    panneau.appendChild(zonePresences);
+    panneau.appendChild(zoneDisponibilites);
     panneau.appendChild(construireBilan());
     zoneHistorique.appendChild(creer("h3", null, "Historique des chants"));
     var rechercheHistorique = champ("Rechercher un chant", "search", "", 200);
@@ -1118,7 +1328,7 @@
       return SionApi.chargerMaFiche(user.id);
     }).then(function (fiche) {
       if (!fiche || !fiche.membre || !fiche.membre.compte_actif || fiche.membre.statut !== "membre") {
-        estPasteur = false; estMembreMusique = false; estResponsableMusique = false; lectureSeule = true; membreConnecteId = null;
+        estPasteur = false; estMembreMusique = false; estResponsableMusique = false; estOperateurPointage = false; lectureSeule = true; membreConnecteId = null;
         if (menuItem) menuItem.hidden = true;
           var navSection = document.getElementById("nav-section-departements");
         var homeMusic = document.getElementById("accueil-musique");
@@ -1139,12 +1349,19 @@
       if (formulaireChant) formulaireChant.hidden = lectureSeule;
       if (menuItem.hidden) { panneau.hidden = true; menuListe.hidden = false; }
       estResponsableMusique = false;
+      estOperateurPointage = false;
       if (estMembreMusique && !estPasteur) {
-        return SionApi.listerResponsables().then(function (lignes) {
-          estResponsableMusique = (lignes || []).some(function (x) {
+        return Promise.all([
+          SionApi.listerResponsables(),
+          SionApi.listerAutorisationsPointageMusique()
+        ]).then(function (r) {
+          estResponsableMusique = (r[0] || []).some(function (x) {
             return x.membreId === membreConnecteId && x.deptId === 1 && x.statut === "actif";
           });
-        }).catch(function () { estResponsableMusique = false; });
+          estOperateurPointage = estResponsableMusique || (r[1] || []).some(function (x) {
+            return x.member_id === membreConnecteId && !x.revoked_at;
+          });
+        }).catch(function () { estResponsableMusique = false; estOperateurPointage = false; });
       }
     }).catch(function () {
       estResponsableMusique = false;
