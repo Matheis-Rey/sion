@@ -3205,9 +3205,12 @@
   /* ---------- Sujets de prière ---------- */
 
   function peutRecevoirPriere() {
+    // Les tableaux peuvent être absents sur un ancien profil ou une réponse partielle.
+    var permissions = Array.isArray(etat.permissions) ? etat.permissions : [];
+    var departements = Array.isArray(etat.departements) ? etat.departements : [];
     return estPasteur() ||
-      (etat.permissions.indexOf("gerer_priere") !== -1 &&
-       etat.departements.some(function (d) { return d.nom === "Intercession"; }));
+      (permissions.indexOf("gerer_priere") !== -1 &&
+       departements.some(function (d) { return d && d.nom === "Intercession"; }));
   }
 
   function montrerPlus() {
