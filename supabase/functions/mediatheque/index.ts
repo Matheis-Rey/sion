@@ -173,27 +173,29 @@ Deno.serve(async (request: Request) => {
 
     if (action === "prepare_upload") {
       const type = String(input.type_fichier || "");
-      const eventId = String(input.evenement_id || "");
+      const eventId = String(input.evenement_id || "").trim();
       const name = String(input.nom_fichier || "fichier").slice(0, 180);
       const mime = String(input.type_mime || "");
       const size = Number(input.taille_octets || 0);
-      if (!["photo", "audio", "video"].includes(type) || !eventId || !Number.isSafeInteger(size) || size <= 0 || size > MAX_FILE_BYTES) {
+      if (!["photo", "audio", "video"].includes(type) || !Number.isSafeInteger(size) || size <= 0 || size > MAX_FILE_BYTES) {
         return json({ error: "Informations de fichier invalides." }, 400);
       }
       if (type === "photo" && size > PHOTO_MAX_BYTES) return json({ error: "Chaque photo doit faire 10 Mo maximum." }, 400);
       if (!MIME_TYPES.includes(mime) || (type === "photo" && !mime.startsWith("image/")) || (type === "audio" && !mime.startsWith("audio/")) || (type === "video" && !mime.startsWith("video/"))) {
         return json({ error: "Format de fichier non autorisé." }, 400);
       }
-      const { data: event } = await admin.from("mediatheque_evenements").select("id").eq("id", eventId).maybeSingle();
-      if (!event) return json({ error: "Événement introuvable." }, 404);
+      if (eventId) {
+        const { data: event } = await admin.from("mediatheque_evenements").select("id").eq("id", eventId).maybeSingle();
+        if (!event) return json({ error: "Événement introuvable." }, 404);
+      }
       await nettoyerExpires();
       await libererEspace(size);
       const ext = name.includes(".") ? name.split(".").pop()!.toLowerCase().replace(/[^a-z0-9]/g, "") : "bin";
-      const path = `${eventId}/${crypto.randomUUID()}.${ext || "bin"}`;
+      const path = `${eventId || "independent"}/${crypto.randomUUID()}.${ext || "bin"}`;
       const { data: signed, error: signedError } = await admin.storage.from(BUCKET).createSignedUploadUrl(path);
       if (signedError || !signed) throw new Error("Impossible de préparer l'envoi du fichier.");
       const { data: item, error: insertError } = await admin.from("mediatheque_fichiers").insert({
-        evenement_id: eventId, type_fichier: type, chemin_stockage: path,
+        evenement_id: eventId || null, type_fichier: type, chemin_stockage: path,
         nom_fichier: name, type_mime: mime, taille_octets: size,
         statut: "pending", ajoute_par: ctx.member.id
       }).select("id").single();
