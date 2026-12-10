@@ -1,3 +1,4 @@
+alter table public.music_member_dues drop constraint if exists music_member_dues_member_month_unique;
 alter table public.music_member_dues drop constraint if exists music_member_dues_member_id_effective_month_key;
 create index if not exists music_member_dues_lookup_idx on public.music_member_dues(member_id,effective_month desc,created_at desc);
 create index if not exists music_contribution_entries_member_period_idx on public.music_contribution_entries(member_id,period_month,recorded_at desc);
