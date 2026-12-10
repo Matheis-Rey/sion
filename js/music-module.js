@@ -695,6 +695,7 @@
     menuItem = creer("li");
     menuItem.hidden = true;
     var menu = creer("button", "item-menu");
+    menu.id = "menu-groupe-musical";
     menu.type = "button";
     menu.appendChild(creer("strong", null, "Groupe musical"));
     menu.appendChild(creer("span", null, "Programmes, Leads, instrumentistes et répertoire"));
@@ -757,6 +758,10 @@
       if (!fiche || !fiche.membre || !fiche.membre.compte_actif || fiche.membre.statut !== "membre") {
         estPasteur = false; estMembreMusique = false; estResponsableMusique = false; lectureSeule = true; membreConnecteId = null;
         if (menuItem) menuItem.hidden = true;
+        var navMusique = document.getElementById("nav-musique");
+        var navSection = document.getElementById("nav-section-departements");
+        if (navMusique) navMusique.hidden = true;
+        if (navSection) navSection.hidden = true;
         return;
       }
       membreConnecteId = fiche.membre.id;
@@ -764,6 +769,10 @@
       estMembreMusique = (fiche.departements || []).some(function (d) { return d.nom === "Groupe musical"; });
       lectureSeule = estPasteur || !estMembreMusique;
       menuItem.hidden = !(estPasteur || estMembreMusique);
+      var navMusique = document.getElementById("nav-musique");
+      var navSection = document.getElementById("nav-section-departements");
+      if (navMusique) navMusique.hidden = menuItem.hidden;
+      if (navSection) navSection.hidden = menuItem.hidden;
       if (formulaireProgramme) formulaireProgramme.hidden = lectureSeule;
       if (formulaireChant) formulaireChant.hidden = lectureSeule;
       if (menuItem.hidden) { panneau.hidden = true; menuListe.hidden = false; }
@@ -778,6 +787,10 @@
     }).catch(function () {
       estResponsableMusique = false;
       menuItem.hidden = true; panneau.hidden = true;
+      var navMusique = document.getElementById("nav-musique");
+      var navSection = document.getElementById("nav-section-departements");
+      if (navMusique) navMusique.hidden = true;
+      if (navSection) navSection.hidden = true;
     });
   }
 
