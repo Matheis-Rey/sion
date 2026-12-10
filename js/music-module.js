@@ -1639,6 +1639,7 @@
       if (menuItem.hidden) { panneau.hidden = true; menuListe.hidden = false; }
       estResponsableMusique = false;
       estOperateurPointage = false;
+      estOperateurCotisation = false;
       if (estMembreMusique && !estPasteur) {
         return Promise.all([
           SionApi.listerResponsables(),
