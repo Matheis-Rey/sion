@@ -246,11 +246,16 @@
       })
       .then(verifier)
       .then(function (membreId) {
-        return client.from("member_private")
-          .update({ telephone_whatsapp: p.telephoneWhatsapp === true })
-          .eq("member_id", membreId)
-          .then(verifier)
-          .then(function () { return membreId; });
+        return Promise.all([
+          client.from("member_private")
+            .update({ telephone_whatsapp: p.telephoneWhatsapp === true })
+            .eq("member_id", membreId)
+            .then(verifier),
+          client.from("members")
+            .update({ a_ete_invite: p.aEteInvite === true, invite_par: p.aEteInvite === true ? p.invitePar : null })
+            .eq("id", membreId)
+            .then(verifier)
+        ]).then(function () { return membreId; });
       });
   }
 
