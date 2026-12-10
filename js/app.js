@@ -1813,11 +1813,28 @@
         if(!window.confirm("Retirer "+enfant.first_name+" "+enfant.last_name+" de cette fiche familiale ?"))return;
         supprimer.disabled=true;
         SionApi.supprimerEnfant(enfant.id).then(function(){return SionApi.chargerFamille(etat.membre.id);})
-          .then(function(r){familleCourante.enfants=r.enfants||[];$("fam-enfants").value=familleCourante.enfants.length?"oui":"non";$("fam-enfants-form-bloc").hidden=!familleCourante.enfants.length;afficherEnfantsFamille();})
+          .then(function(r){familleCourante.enfants=r.enfants||[];$("fam-enfants").value=familleCourante.enfants.length?"oui":"non";$("fam-enfants-form-bloc").hidden=!familleCourante.enfants.length;afficherEnfantsFamille();afficherArbreFamille();})
           .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));supprimer.disabled=false;});
       }); ligne.appendChild(supprimer);zone.appendChild(ligne);
     });
   }
+  function afficherArbreFamille() {
+    var zone=$("fam-arbre");zone.textContent="";
+    var couple=creer("div","fam-arbre-couple");
+    couple.appendChild(creer("div","fam-arbre-personne",nomComplet(etat.membre)));
+    var profil=familleCourante.profil||{},conjoint=null;
+    if(profil.spouse_member_id)conjoint=familleCourante.membres.filter(function(m){return m.id===profil.spouse_member_id;})[0];
+    var nomConjoint=conjoint?nomComplet(conjoint):(profil.spouse_name||"");
+    if(nomConjoint)couple.appendChild(creer("div","fam-arbre-personne",nomConjoint));
+    zone.appendChild(couple);
+    if(familleCourante.enfants.length){
+      zone.appendChild(creer("div","fam-arbre-lien","│"));
+      var enfants=creer("div","fam-arbre-enfants");
+      familleCourante.enfants.forEach(function(e){enfants.appendChild(creer("div","fam-arbre-enfant",e.first_name+" "+e.last_name));});
+      zone.appendChild(enfants);
+    }else zone.appendChild(creer("p","aide","Les enfants apparaîtront ici après leur enregistrement."));
+  }
+
   function chargerEspaceFamilles() {
     if(!etat.membre)return;
     $("fam-nom-membre").textContent=nomComplet(etat.membre);
@@ -1833,7 +1850,7 @@
       $("fam-conjoint-nom-bloc").hidden=!marie||$("fam-conjoint-membre").value!=="non";
       $("fam-conjoint-nom").value=familleCourante.profil.spouse_name||"";
       $("fam-enfants").value=familleCourante.enfants.length||familleCourante.profil.has_children?"oui":"non";
-      $("fam-enfants-form-bloc").hidden=$("fam-enfants").value!=="oui";afficherEnfantsFamille();
+      $("fam-enfants-form-bloc").hidden=$("fam-enfants").value!=="oui";afficherEnfantsFamille();afficherArbreFamille();
     }).catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));});
   }
   function ouvrirFamilles(){montrer("familles");chargerEspaceFamilles();}
@@ -1859,7 +1876,7 @@
       if(conjointMembre&&!profil.spouse_member_id){afficherMessage($("msg-familles"),"Sélectionnez le conjoint ou enregistrez d'abord les informations familiales.");bouton.disabled=false;return;}
       SionApi.enregistrerProfilFamille(etat.membre.id,profil).then(function(){familleCourante.profil=profil;return SionApi.ajouterEnfant(etat.membre.id,{first_name:prenom,last_name:nom,date_of_birth:naissance,second_parent_member_id:profil.spouse_member_id});})
         .then(function(){$("form-ajout-enfant").reset();return SionApi.chargerFamille(etat.membre.id);})
-        .then(function(r){familleCourante.enfants=r.enfants||[];$("fam-enfants").value="oui";$("fam-enfants-form-bloc").hidden=false;afficherEnfantsFamille();afficherMessage($("msg-familles"),"L'enfant a été ajouté à la fiche familiale.","ok");})
+        .then(function(r){familleCourante.enfants=r.enfants||[];$("fam-enfants").value="oui";$("fam-enfants-form-bloc").hidden=false;afficherEnfantsFamille();afficherArbreFamille();afficherMessage($("msg-familles"),"L'enfant a été ajouté à la fiche familiale.","ok");})
         .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));}).then(function(){bouton.disabled=false;});
     });
   }
