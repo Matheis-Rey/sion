@@ -691,6 +691,7 @@
             form.appendChild(aide);
             var confirmer = creer("button", "bouton", "Ajouter au programme");
             confirmer.type = "submit";
+            confirmer.disabled = true;
             var annuler = bouton("Fermer", "bouton bouton-texte", function () { form.remove(); ouvrirAttribution.disabled = false; });
             form.appendChild(confirmer);
             form.appendChild(annuler);
@@ -723,7 +724,8 @@
                 });
               }
               programme.input.addEventListener("change", function () {
-                chargerLeads().catch(function (err) { statut(SionApi.messageErreur(err), true); });
+                chargerLeads().then(function (leads) { confirmer.disabled = !leads.length; })
+                  .catch(function (err) { statut(SionApi.messageErreur(err), true); confirmer.disabled = true; });
               });
               if (!cibles.length) aide.textContent = "Créez d'abord un programme, puis vous pourrez y attribuer ce chant.";
               ouvrirAttribution.disabled = false;
@@ -765,6 +767,13 @@
         }
         listeHistorique.appendChild(carte);
       });
+      var recherche = zoneHistorique.querySelector('input[type="search"]');
+      if (recherche && recherche.value.trim()) {
+        var terme = recherche.value.trim().toLocaleLowerCase("fr");
+        Array.prototype.forEach.call(listeHistorique.children, function (carte) {
+          carte.hidden = !carte.textContent.toLocaleLowerCase("fr").includes(terme);
+        });
+      }
       statut("");
     }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
   }
