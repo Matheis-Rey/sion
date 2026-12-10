@@ -439,3 +439,8 @@ for insert to authenticated with check (
       and inviter.mdp_temporaire = false
   )
 );
+
+-- Empêcher les rattachements simultanés d'un même conjoint à plusieurs profils.
+create unique index if not exists member_family_spouse_unique_idx
+on public.member_family_profiles(spouse_member_id)
+where spouse_member_id is not null;
