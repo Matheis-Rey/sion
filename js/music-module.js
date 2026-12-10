@@ -1270,7 +1270,10 @@
       }
       function baremePour(memberId, mois) {
         return baremes.filter(function (x) { return x.member_id === memberId && x.effective_month <= mois; })
-          .sort(function (a,b) { return b.effective_month.localeCompare(a.effective_month); })[0] || null;
+          .sort(function (a,b) {
+            var ordre = b.effective_month.localeCompare(a.effective_month);
+            return ordre || (b.created_at || "").localeCompare(a.created_at || "");
+          })[0] || null;
       }
       function rafraichir() { chargerCotisations(); }
 
@@ -1346,16 +1349,23 @@
         var montantPaiement = champ("Montant reçu (FCFA)","number","",12);
         montantPaiement.input.min="1"; montantPaiement.input.step="1";
         var modePaiement = selectChamp("Mode de paiement",[["especes","Espèces"],["mobile_money","Mobile Money"]],"especes");
-        var reference = champ("Référence Mobile Money (facultatif)","text","",120);
+        var reference = champ("Référence Mobile Money (obligatoire pour Mobile Money)","text","",120);
         var notePaiement = champ("Note (facultatif)","text","",250);
         [membrePaiement,typePaiement,montantPaiement,modePaiement,reference,notePaiement].forEach(function(x){gestionPaiement.appendChild(x.bloc);});
         var btnPaiement=creer("button","bouton","Enregistrer le paiement");btnPaiement.type="submit";gestionPaiement.appendChild(btnPaiement);
         typePaiement.input.addEventListener("change",function(){
           var mensuel=typePaiement.input.value==="mensuelle";
           modePaiement.bloc.hidden=!mensuel; reference.bloc.hidden=!mensuel;
+          reference.input.required=mensuel && modePaiement.input.value==="mobile_money";
+        });
+        modePaiement.input.addEventListener("change",function(){
+          reference.input.required=typePaiement.input.value==="mensuelle" && modePaiement.input.value==="mobile_money";
         });
         gestionPaiement.addEventListener("submit",function(ev){
           ev.preventDefault();
+          if(typePaiement.input.value==="mensuelle" && modePaiement.input.value==="mobile_money" && !reference.input.value.trim()){
+            statut("La référence de transaction est obligatoire pour Mobile Money.",true);return;
+          }
           if(!membrePaiement.input.value || !Number.isInteger(Number(montantPaiement.input.value)) || Number(montantPaiement.input.value)<=0){
             statut("Choisissez un membre et indiquez un montant entier supérieur à zéro.",true);return;
           }
