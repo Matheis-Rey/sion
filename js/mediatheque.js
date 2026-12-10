@@ -1,17 +1,12 @@
 (function(){
 "use strict";
-var api=window.SionApi, menu, root, events=[], files=[], manager=false, filter="all", used=0, quota=1073741824;
+var api=window.SionApi, root, events=[], files=[], manager=false, activeMember=false, filter="all", used=0, quota=1073741824;
 function node(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
 function btn(txt,cls,fn){var b=node("button",cls||"bouton-secondaire",txt);b.type="button";b.addEventListener("click",fn);return b;}
 function msg(txt,kind){var e=document.getElementById("mediatheque-msg");if(e){e.textContent=txt||"";e.className="message "+(kind||"info");e.hidden=!txt;}}
 function bytes(n){return n>1048576?(n/1048576).toFixed(1)+" Mo":Math.round(n/1024)+" Ko";}
 function dateFR(d){return d?d.split("-").reverse().join("/"):"";}
-function initMenu(){
- var list=document.querySelector("#vue-plus .menu-liste");if(!list)return;
- var li=node("li");li.hidden=true;menu=li;var b=node("button","item-menu");b.id="menu-mediatheque";b.type="button";
- b.appendChild(node("strong","","Médiathèque"));b.appendChild(node("span","","Photos, audios, vidéos et résumés des cultes"));
- b.addEventListener("click",open);li.appendChild(b);list.insertBefore(li,list.firstChild);
-}
+function initMenu(){ /* Le raccourci est désormais dans la navigation Départements. */ }
 function build(){
  root=document.getElementById("mediatheque-contenu");if(!root)return;root.textContent="";
  root.appendChild(node("h1","titre-page","Médiathèque"));
@@ -93,7 +88,7 @@ function draw(){
 }
 function refresh(){return api.listerMediatheque().then(function(d){events=d.events||[];files=d.files||[];used=Number(d.used_bytes||0);quota=Number(d.quota_bytes||quota);manager=!!d.can_manage;document.getElementById("media-create").hidden=!manager;draw();}).catch(function(e){msg(e.message||"Chargement impossible.","erreur");});}
 function open(){if(window.SionAfficherVueMediatheque)window.SionAfficherVueMediatheque();refresh();}
-function access(){return api.utilisateur().then(function(u){if(!u){if(menu)menu.hidden=true;return;}return api.chargerMaFiche(u.id).then(function(f){var active=!!(f&&f.membre&&f.membre.compte_actif&&f.membre.statut==="membre");manager=active&&((f.fonctions||[]).indexOf("Pasteur")!==-1||(f.permissions||[]).indexOf("gerer_mediatheque")!==-1);if(menu)menu.hidden=!active;});}).catch(function(){if(menu)menu.hidden=true;});}
-function init(){if(!api)return;initMenu();build();api.surChangementSession(function(e){if(["SIGNED_IN","SIGNED_OUT","INITIAL_SESSION"].indexOf(e)!==-1)access().then(function(){if(menu&&!menu.hidden)refresh();});});access().then(function(){if(menu&&!menu.hidden)api.initialiserMediatheque().then(function(){if(!document.getElementById("vue-mediatheque").hidden)refresh();}).catch(function(e){msg(e.message,"erreur");});});}
+function access(){return api.utilisateur().then(function(u){if(!u){activeMember=false;manager=false;return;}return api.chargerMaFiche(u.id).then(function(f){activeMember=!!(f&&f.membre&&f.membre.compte_actif&&f.membre.statut==="membre");manager=activeMember&&((f.fonctions||[]).indexOf("Pasteur")!==-1||(f.permissions||[]).indexOf("gerer_mediatheque")!==-1);});}).catch(function(){activeMember=false;manager=false;});}
+function init(){if(!api)return;initMenu();build();document.addEventListener("sion:ouvrir-module-mediatheque",open);api.surChangementSession(function(e){if(["SIGNED_IN","SIGNED_OUT","INITIAL_SESSION"].indexOf(e)!==-1)access().then(function(){if(activeMember)refresh();});});access().then(function(){if(activeMember)api.initialiserMediatheque().then(function(){if(!document.getElementById("vue-mediatheque").hidden)refresh();}).catch(function(e){msg(e.message,"erreur");});});}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
