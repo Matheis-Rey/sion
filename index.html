@@ -9,17 +9,17 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/redesign.css?v=8">
+<link rel="stylesheet" href="css/redesign.css?v=9">
 </head>
 <body>
 
 <!-- Barre du haut (quand on est connecté) -->
 <header id="barre" class="barre" hidden>
-  <button id="btn-nav-back" class="nav-control nav-back" type="button" aria-label="Retour" hidden>←</button>
+  <button id="btn-nav-back" class="nav-control nav-back" type="button" aria-label="Back : revenir à la page précédente" hidden><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
   <button id="btn-nav-menu" class="nav-control nav-menu" type="button" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
   <img class="logo-barre" src="icons/logo.webp" alt="SION" width="420" height="293">
   <button id="btn-signaler" class="bouton-texte barre-lien" type="button" aria-label="Signaler un problème">Signaler</button>
-  <button id="btn-deconnexion" class="bouton-texte" type="button">Déconnexion</button>
+  <button id="btn-deconnexion" class="logout-switch" type="button" aria-label="Se déconnecter"><span class="logout-switch-track" aria-hidden="true"><span></span></span><span>Déconnexion</span></button>
 </header>
 
 <!-- Navigation SION : les destinations réutilisent les commandes existantes -->
@@ -51,7 +51,7 @@
   </section>
   <div class="nav-footer">
     <strong id="nav-member-name">Mon espace SION</strong><span id="nav-member-departments">Départements</span>
-    <button type="button" data-sion-nav="onglet-fiche">Mon profil</button><button id="nav-logout" type="button">Déconnexion</button>
+    <button type="button" data-sion-nav="onglet-fiche">Mon profil</button><button id="nav-logout" class="logout-switch logout-switch-drawer" type="button" aria-label="Se déconnecter"><span class="logout-switch-track" aria-hidden="true"><span></span></span><span>Déconnexion</span></button>
   </div>
 </aside>
 
@@ -137,7 +137,7 @@
 <!-- Politique de confidentialité -->
 <div id="vue-confidentialite" class="vue" hidden>
   <main class="contenu">
-    <button id="btn-conf-retour" class="bouton-texte" type="button">← Retour</button>
+    <button id="btn-conf-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
     <article class="carte politique">
       <h1>Politique de confidentialité</h1>
       <p class="bandeau">Version provisoire du 23 novembre 2026. Ce texte est un projet : il doit être relu et validé au regard du droit applicable en Côte d'Ivoire avant le lancement officiel de l'application.</p>
@@ -379,7 +379,7 @@
 <!-- Détail d'un membre -->
 <div id="vue-detail" class="vue" hidden>
   <main class="contenu">
-    <button id="btn-retour-liste" class="bouton-texte" type="button">← Retour à la liste</button>
+    <button id="btn-retour-liste" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span><span class="retour-texte">à la liste</span></button>
     <p id="msg-detail" class="message" role="status" hidden></p>
     <section class="carte carte-profil">
       <div id="d-avatar" class="avatar" aria-hidden="true"></div>
@@ -603,7 +603,7 @@
 <!-- Aide : questions fréquentes -->
 <div id="vue-faq" class="vue" hidden>
   <main class="contenu">
-    <button id="btn-faq-retour" class="bouton-texte" type="button">← Retour</button>
+    <button id="btn-faq-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
     <h1 class="titre-page">Questions fréquentes</h1>
     <div class="faq">
       <details><summary>Comment me connecter pour la première fois ?</summary><p>Vous recevez un e-mail avec l'adresse de l'application, votre identifiant et un mot de passe temporaire valable 7 jours. À la première connexion, vous choisissez un mot de passe personnel : au moins 10 caractères, avec des lettres et au moins un chiffre.</p></details>
@@ -623,7 +623,7 @@
 <!-- Aide : guide d'utilisation -->
 <div id="vue-guide" class="vue" hidden>
   <main class="contenu">
-    <button id="btn-guide-retour" class="bouton-texte" type="button">← Retour</button>
+    <button id="btn-guide-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
     <h1 class="titre-page">Guide d'utilisation</h1>
     <section class="carte"><h2>Ma fiche</h2><p>Consultez et modifiez vos informations, changez votre photo, choisissez ce que les autres membres peuvent voir, et envoyez un sujet de prière.</p></section>
     <section class="carte"><h2>Membres</h2><p>Retrouvez les membres avec la recherche (les majuscules et les accents sont ignorés). Touchez un nom pour voir sa fiche. Les responsables autorisés peuvent ajouter et modifier des fiches.</p></section>
@@ -636,7 +636,7 @@
 <!-- Aide : signaler un problème -->
 <div id="vue-signaler" class="vue" hidden>
   <main class="contenu">
-    <button id="btn-signaler-retour" class="bouton-texte" type="button">← Retour</button>
+    <button id="btn-signaler-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
     <form id="form-signaler" class="carte" novalidate>
       <h2>Signaler un problème</h2>
       <p id="signaler-contexte" class="aide"></p>
@@ -655,7 +655,7 @@
 <!-- Aide : mes signalements -->
 <div id="vue-tickets" class="vue" hidden>
   <main class="contenu">
-    <button id="btn-tickets-retour" class="bouton-texte" type="button">← Retour</button>
+    <button id="btn-tickets-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
     <h1 class="titre-page">Mes signalements</h1>
     <p id="msg-tickets" class="message" role="status" hidden></p>
     <ul id="liste-mes-tickets" class="liste"></ul>
@@ -666,7 +666,7 @@
 <!-- Aide : signalements reçus (support) -->
 <div id="vue-tickets-recus" class="vue" hidden>
   <main class="contenu">
-    <button id="btn-tickets-recus-retour" class="bouton-texte" type="button">← Retour</button>
+    <button id="btn-tickets-recus-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
     <h1 class="titre-page">Signalements reçus</h1>
     <label for="filtre-ticket">Afficher</label>
     <select id="filtre-ticket">
@@ -685,7 +685,7 @@
 <!-- Aide : détail d'un signalement -->
 <div id="vue-ticket" class="vue" hidden>
   <main class="contenu">
-    <button id="btn-ticket-retour" class="bouton-texte" type="button">← Retour</button>
+    <button id="btn-ticket-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
     <p id="msg-ticket" class="message" role="status" hidden></p>
     <article class="carte">
       <h1 id="tk-sujet"></h1>
@@ -752,7 +752,7 @@
 <!-- Contacts et réseaux sociaux -->
 <div id="vue-contacts" class="vue" hidden>
   <main class="contenu">
-    <button id="btn-contacts-retour" class="bouton-texte" type="button">← Retour</button>
+    <button id="btn-contacts-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
     <h1 class="titre-page">Contacts et réseaux sociaux</h1>
     <p id="msg-contacts" class="message" role="status" hidden></p>
     <div id="contenu-contacts"></div>
@@ -764,7 +764,7 @@
 <!-- Contacts : modification -->
 <div id="vue-contacts-form" class="vue" hidden>
   <main class="contenu">
-    <button id="btn-ct-retour" class="bouton-texte" type="button">← Retour</button>
+    <button id="btn-ct-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
     <form id="form-contacts" class="carte" novalidate>
       <h2>Coordonnées</h2>
 
@@ -867,7 +867,7 @@
 <!-- Sujets de prière : détail et messages -->
 <div id="vue-priere-detail" class="vue" hidden>
   <main class="contenu">
-    <button id="btn-priere-retour" class="bouton-texte" type="button">← Retour</button>
+    <button id="btn-priere-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
     <p id="msg-priere-detail" class="message" role="status" hidden></p>
     <article class="carte">
       <p id="pd-auteur" class="fonctions" hidden></p>
@@ -931,7 +931,7 @@
 <!-- Événements : détail -->
 <div id="vue-evenement" class="vue" hidden>
   <main class="contenu">
-    <button id="btn-evt-retour" class="bouton-texte" type="button">← Retour aux événements</button>
+    <button id="btn-evt-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span><span class="retour-texte">aux événements</span></button>
     <p id="msg-evenement" class="message" role="status" hidden></p>
     <article class="carte">
       <h1 id="evt-titre-detail"></h1>

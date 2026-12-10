@@ -328,3 +328,51 @@ input:focus, select:focus, textarea:focus {
   box-shadow:inset 3px 0 0 var(--sion-gold);
 }
 .nav-section button[aria-current="page"] { font-weight:800; }
+
+
+/* Commandes demandées : porte circulaire « back » et interrupteur de déconnexion */
+.nav-back {
+  flex: 0 0 48px; width:48px; height:48px; min-height:48px;
+  padding:0; border:1px solid rgba(15,85,43,.22); border-radius:50%;
+  background:rgba(235,243,238,.42); color:var(--sion-green);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);
+}
+.retour-porte {
+  position:relative; display:inline-flex; align-items:center; justify-content:center;
+  flex:0 0 48px; width:48px; height:48px; border:1px solid rgba(15,85,43,.24);
+  border-radius:50%; background:rgba(235,243,238,.42); color:var(--sion-green);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.58);
+}
+.retour-porte::before {
+  content:""; position:absolute; left:11px; top:10px; width:12px; height:25px;
+  border:1.5px solid currentColor; border-right-width:2px; border-radius:2px 2px 1px 1px;
+  opacity:.62;
+}
+.retour-porte::after {
+  content:""; position:absolute; left:20px; top:21px; width:2px; height:2px;
+  border-radius:50%; background:currentColor; opacity:.7;
+}
+.retour-porte > span { position:relative; z-index:1; margin-left:10px; padding:1px 2px; border-radius:4px; background:rgba(255,255,255,.88); font-size:.58rem; line-height:1; font-weight:900; letter-spacing:-.04em; }
+.retour-avec-porte { display:inline-flex; align-items:center; gap:9px; min-height:48px; padding:3px 8px 3px 0; text-decoration:none; }
+.retour-texte { color:var(--sion-green); font-weight:650; }
+.nav-back:hover, .retour-porte:hover { background:rgba(235,243,238,.8); }
+.logout-switch {
+  display:inline-flex; align-items:center; justify-content:center; gap:9px;
+  min-height:44px; padding:5px 10px; border:0; border-radius:999px;
+  background:transparent; color:var(--sion-danger); font-size:.86rem; font-weight:750;
+}
+.logout-switch:hover { background:rgba(180,35,24,.07); }
+.logout-switch-track {
+  position:relative; display:inline-flex; align-items:center; flex:0 0 42px;
+  width:42px; height:24px; padding:3px; border:1px solid rgba(180,35,24,.28);
+  border-radius:999px; background:rgba(180,35,24,.12); transition:background .16s ease;
+}
+.logout-switch-track > span {
+  display:block; width:16px; height:16px; border-radius:50%;
+  background:var(--sion-danger); box-shadow:0 1px 3px rgba(0,0,0,.2);
+  transition:transform .16s ease;
+}
+.logout-switch:active .logout-switch-track > span { transform:translateX(17px); }
+.logout-switch-drawer { justify-content:flex-start; width:100%; min-height:48px; padding:8px 11px; border-radius:12px; }
+.logout-switch-drawer:hover { background:rgba(180,35,24,.07); }
+@media (max-width:899px) { .nav-back { flex-basis:44px; width:44px; height:44px; min-height:44px; } }

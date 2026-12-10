@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "30";
+  var VERSION = "31";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -475,6 +475,7 @@
   }
 
   function deconnexion() {
+    if (!window.confirm("Voulez-vous vraiment vous déconnecter de SION ?")) { return; }
     // Les autorisations Push sont indépendantes de la session : ne pas les révoquer ici.
     SionApi.deconnecter().catch(function () {}).then(function () {
       etat = vide();
