@@ -2,7 +2,7 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
   var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -35,7 +35,7 @@
   var retourNavigationEnCours = false;
   var STATUTS_TICKET = { nouveau: "Nouveau", en_cours: "En cours", resolu: "Résolu" };
   var NOMS_VUES = {
-    accueil: "Accueil", musique: "Groupe musical", mediatheque: "Médiathèque", fiche: "Ma fiche", familles: "Familles", ecodim: "ÉCODIM", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
+    accueil: "Accueil", musique: "Groupe musical", mediatheque: "Médiathèque", fiche: "Ma fiche", familles: "Familles", ecodim: "ÉCODIM", "ordre-accueil": "Ordre et Accueil", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
     responsables: "Responsables", plus: "Plus", notifications: "Notifications", "notification-detail": "Détail d’une notification", evenements: "Événements", evenement: "Détail d'un événement",
     "evenement-form": "Formulaire d'un événement", priere: "Mes sujets de prière", "priere-recues": "Sujets de prière reçus",
     "priere-detail": "Détail d'un sujet de prière", parametres: "Paramètres", contacts: "Contacts et réseaux sociaux",
@@ -180,6 +180,11 @@
       $("nav-member-name").textContent = nomComplet(etat.membre) || "Mon espace SION";
       $("nav-member-departments").textContent = (etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
       var avatarNavigation = $("nav-member-avatar");
+      if (peutGerer() && !departements.some(function (d) { return normaliser(d.nom) === "ordre et accueil"; })) {
+        var boutonOrdreAccueil = creer("button", "nav-departement-etiquette", "Ordre et Accueil");
+        boutonOrdreAccueil.type = "button"; boutonOrdreAccueil.setAttribute("data-sion-departement", "Ordre et Accueil");
+        listeDepartementsNav.appendChild(boutonOrdreAccueil);
+      }
       if (peutGerer() && !departements.some(function (d) { return normaliser(d.nom) === "ecodim"; })) {
         var boutonEcodim = creer("button", "nav-departement-etiquette", "ÉCODIM");
         boutonEcodim.type = "button"; boutonEcodim.setAttribute("data-sion-departement", "ÉCODIM");
@@ -279,6 +284,10 @@
       }
       if (cle === "écodim" || cle === "ecodim") {
         ouvrirEcodim();
+        return;
+      }
+      if (cle === "ordre et accueil") {
+        ouvrirOrdreAccueil();
         return;
       }
       if (cle === "médiathèque" || cle === "mediatheque") {
@@ -1939,6 +1948,33 @@
         zone.appendChild(ligne);
       });
     }).catch(function(err){afficherMessage($("msg-ecodim"),SionApi.messageErreur(err));});
+  }
+
+  /* ---------- Module Ordre et Accueil : équipe ---------- */
+  function ouvrirOrdreAccueil(){montrer("ordre-accueil");chargerEquipeOrdreAccueil();}
+  function chargerEquipeOrdreAccueil(){
+    afficherMessage($("msg-oa-equipe"),"");
+    SionApi.listerEquipeOrdreAccueil().then(function(equipe){
+      $("oa-total").textContent=String(equipe.length);
+      $("oa-responsables").textContent=String(equipe.filter(function(m){return m.responsable_ordre_accueil;}).length);
+      var zone=$("oa-equipe-liste");zone.textContent="";
+      if(!equipe.length){zone.appendChild(creer("p","aide","Aucun membre n'est encore affecté au département Ordre et Accueil."));return;}
+      equipe.sort(function(a,b){return comparer(nomComplet(a),nomComplet(b));}).forEach(function(m){
+        var carte=creer("article","carte carte-equipe-oa");
+        var avatar=creer("span","avatar-equipe-oa");remplirAvatar(avatar,m);carte.appendChild(avatar);
+        if(m.photo_path)chargerPhotos([m.photo_path]).then(function(){if(photos.urls[m.photo_path]&&avatar.isConnected){avatar.style.backgroundImage="url('"+photos.urls[m.photo_path]+"')";avatar.textContent="";}});
+        carte.appendChild(creer("strong","",nomComplet(m)));
+        var roles=m.fonctions&&m.fonctions.length?m.fonctions.join(" · "):"Membre de l'équipe";
+        carte.appendChild(creer("p","aide",roles));
+        if(m.responsable_ordre_accueil)carte.appendChild(creer("span","badge-responsable-oa","Responsable du département"));
+        else if(m.departement_principal)carte.appendChild(creer("span","badge-responsable-oa","Affectation principale"));
+        zone.appendChild(carte);
+      });
+    }).catch(function(err){afficherMessage($("msg-oa-equipe"),SionApi.messageErreur(err));});
+  }
+  function initialiserOrdreAccueil(){
+    $("btn-oa-actualiser").addEventListener("click",chargerEquipeOrdreAccueil);
+    $("btn-oa-membres").addEventListener("click",ouvrirMembres);
   }
 
   /* ---------- Formulaire : ajout et modification d'une fiche ---------- */
@@ -3991,6 +4027,7 @@
     initPhoto();
     initAjout();
     initialiserFamilles();
+    initialiserOrdreAccueil();
     $("btn-ecodim-actualiser").addEventListener("click", chargerEspaceEcodim);
   initSuiviVisiteurs();
     initMdp();
