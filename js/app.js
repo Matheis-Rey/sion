@@ -229,7 +229,11 @@
         var cibleNavigation = this.getAttribute("data-sion-nav");
         fermerNavigation();
         if (cibleNavigation === "menu-groupe-musical") {
-          document.dispatchEvent(new CustomEvent("sion:ouvrir-module-musique"));
+          if (typeof window.SionOuvrirGroupeMusical === "function") {
+            window.SionOuvrirGroupeMusical();
+          } else {
+            document.dispatchEvent(new CustomEvent("sion:ouvrir-module-musique"));
+          }
           return;
         }
         var commande = $(cibleNavigation);
@@ -243,7 +247,11 @@
       fermerNavigation();
       var cle = normaliser(nom);
       if (cle === "groupe musical") {
-        document.dispatchEvent(new CustomEvent("sion:ouvrir-module-musique"));
+        if (typeof window.SionOuvrirGroupeMusical === "function") {
+          window.SionOuvrirGroupeMusical();
+        } else {
+          document.dispatchEvent(new CustomEvent("sion:ouvrir-module-musique"));
+        }
         return;
       }
       window.alert("L'espace « " + nom + " » n'a pas encore de module dédié dans cette version de SION.");
