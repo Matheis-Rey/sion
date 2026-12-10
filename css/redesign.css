@@ -319,3 +319,9 @@ input:focus, select:focus, textarea:focus {
 .nav-home { width:100%; border:0; background:transparent; cursor:pointer; text-align:left; }
 @media (min-width:620px) { .accueil-grille { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width:380px) { .accueil-grille { grid-template-columns:1fr; } .accueil-tuile { min-height:112px; } }
+
+.nav-home[aria-current="page"], .nav-section button[aria-current="page"] {
+  background:var(--sion-green-soft); color:var(--sion-green);
+  box-shadow:inset 3px 0 0 var(--sion-gold);
+}
+.nav-section button[aria-current="page"] { font-weight:800; }
