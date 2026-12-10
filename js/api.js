@@ -700,6 +700,91 @@
       });
   }
 
+  /* ---------- Familles et enfants ---------- */
+
+  function chargerFamille(membreId) {
+    return Promise.all([
+      client.from("member_family_profiles")
+        .select("member_id, spouse_member_id, spouse_name, has_children")
+        .eq("member_id", membreId).maybeSingle(),
+      client.from("family_children")
+        .select("id, parent_member_id, second_parent_member_id, first_name, last_name, date_of_birth, photo_path, created_at")
+        .or("parent_member_id.eq." + membreId + ",second_parent_member_id.eq." + membreId)
+        .order("date_of_birth", { ascending: true })
+    ]).then(function (r) {
+      return { profil: verifier(r[0]), enfants: verifier(r[1]) || [] };
+    });
+  }
+
+  function enregistrerProfilFamille(membreId, profil) {
+    return client.from("member_family_profiles")
+      .upsert({
+        member_id: membreId,
+        spouse_member_id: profil.spouse_member_id || null,
+        spouse_name: profil.spouse_name || null,
+        has_children: profil.has_children === true,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "member_id" })
+      .select("member_id")
+      .single()
+      .then(verifier);
+  }
+
+  function ajouterEnfant(membreId, enfant) {
+    return client.from("family_children")
+      .insert({
+        parent_member_id: membreId,
+        second_parent_member_id: enfant.second_parent_member_id || null,
+        first_name: enfant.first_name,
+        last_name: enfant.last_name,
+        date_of_birth: enfant.date_of_birth
+      })
+      .select("id, parent_member_id, second_parent_member_id, first_name, last_name, date_of_birth, photo_path, created_at")
+      .single()
+      .then(verifier);
+  }
+
+  function modifierEnfant(enfantId, champs) {
+    return client.from("family_children")
+      .update(champs)
+      .eq("id", enfantId)
+      .select("id")
+      .single()
+      .then(verifier);
+  }
+
+  function supprimerEnfant(enfantId) {
+    return client.from("family_children")
+      .delete()
+      .eq("id", enfantId)
+      .select("id")
+      .then(verifier);
+  }
+
+  function listerEnfantsEcodim() {
+    return client.from("family_children")
+      .select("id, parent_member_id, second_parent_member_id, first_name, last_name, date_of_birth, photo_path, created_at, parent:members!family_children_parent_member_id_fkey(prenom, nom), second_parent:members!family_children_second_parent_member_id_fkey(prenom, nom)")
+      .order("date_of_birth", { ascending: true })
+      .then(verifier);
+  }
+
+  function envoyerPhotoEnfant(enfantId, blob, ancienChemin) {
+    var chemin = "children/" + enfantId + "/" + Date.now() + ".jpg";
+    var depot = client.storage.from("avatars");
+    return depot.upload(chemin, blob, { contentType: "image/jpeg", upsert: false })
+      .then(function (r) {
+        if (r.error) throw r.error;
+        return modifierEnfant(enfantId, { photo_path: chemin }).catch(function (err) {
+          depot.remove([chemin]);
+          throw err;
+        });
+      })
+      .then(function () {
+        if (ancienChemin) depot.remove([ancienChemin]);
+        return chemin;
+      });
+  }
+
   function urlsPhotos(chemins) {
     if (!chemins.length) {
       return Promise.resolve({});
