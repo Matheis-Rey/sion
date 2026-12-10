@@ -194,18 +194,3 @@ using (
     )
   )
 );
-
-
--- Attribution de l'invitation : un membre actif peut être identifié comme invitant.
-alter table public.members
-  add column if not exists a_ete_invite boolean not null default false,
-  add column if not exists invite_par uuid references public.members(id) on delete set null;
-
-create index if not exists members_invite_par_idx on public.members(invite_par)
-  where invite_par is not null;
-
-alter table public.members
-  drop constraint if exists members_invitation_coherence;
-alter table public.members
-  add constraint members_invitation_coherence
-  check ((a_ete_invite = true and invite_par is not null) or (a_ete_invite = false and invite_par is null));
