@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v44-nav-member-avatar";
+var VERSION = "sion-v45-fast-start-drawer-tagline";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -102,17 +102,32 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
 
+  // Les navigations HTML restent réseau d'abord pour récupérer rapidement
+  // la dernière version. Les ressources statiques déjà précachées sont cache-first :
+  // cela évite d'attendre le réseau à chaque ouverture sur mobile.
+  if (e.request.mode === "navigate") {
+    e.respondWith(
+      fetch(e.request, { cache: "no-cache" })
+        .then(function (reponse) {
+          var copie = reponse.clone();
+          caches.open(VERSION).then(function (cache) { cache.put(e.request, copie); });
+          return reponse;
+        })
+        .catch(function () { return caches.match(e.request, { ignoreSearch: true }); })
+    );
+    return;
+  }
+
   e.respondWith(
-    fetch(e.request, { cache: "no-cache" })
-      .then(function (reponse) {
-        var copie = reponse.clone();
-        caches.open(VERSION).then(function (cache) {
-          cache.put(e.request, copie);
-        });
+    caches.match(e.request, { ignoreSearch: true }).then(function (enCache) {
+      if (enCache) { return enCache; }
+      return fetch(e.request).then(function (reponse) {
+        if (reponse && reponse.ok) {
+          var copie = reponse.clone();
+          caches.open(VERSION).then(function (cache) { cache.put(e.request, copie); });
+        }
         return reponse;
-      })
-      .catch(function () {
-        return caches.match(e.request, { ignoreSearch: true });
-      })
+      });
+    })
   );
 });

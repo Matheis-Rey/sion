@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "32";
+  var VERSION = "33";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -539,6 +539,9 @@
           montrer("mdp");
           return null;
         }
+        // Charger les listes de référence en parallèle du profil pour éviter
+        // deux séries de requêtes Supabase successives à l'ouverture.
+        var referencesPromise = chargerReferences();
         return SionApi.chargerMaFiche(user.id).then(function (donnees) {
           var m = donnees.membre;
           if (m && m.statut === "desactive") {
@@ -557,7 +560,7 @@
             );
             return null;
           }
-          return chargerReferences().then(function () {
+          return referencesPromise.then(function () {
             etat = donnees;
             afficherFiche();
             montrer("accueil");
