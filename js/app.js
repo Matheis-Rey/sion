@@ -426,7 +426,7 @@
     appel.setAttribute("title", "Appeler");
     zone.appendChild(appel);
     if (whatsapp) {
-      var wa = creer("a", "action-whatsapp", "◉");
+      var wa = creer("a", "action-whatsapp", "WhatsApp");
       wa.href = "https://wa.me/" + normalise.replace(/\D/g, "");
       wa.target = "_blank";
       wa.rel = "noopener noreferrer";
