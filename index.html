@@ -30,6 +30,7 @@
   <section class="nav-section">
     <h2>ESPACE PERSONNEL</h2>
     <button type="button" data-sion-nav="onglet-fiche"><span class="nav-symbol">◉</span>Ma fiche</button>
+    <button type="button" data-sion-nav="menu-familles"><span class="nav-symbol">♧</span>Familles</button>
     <button type="button" data-sion-nav="menu-priere"><span class="nav-symbol">♡</span>Mes sujets de prière</button>
   </section>
   <section class="nav-section">
@@ -346,6 +347,39 @@
     </section>
     <p class="liens"><button id="lien-conf-fiche" class="bouton-texte" type="button">Politique de confidentialité</button></p>
     <p class="version">Version 19 · notifications FCM</p>
+  </main>
+</div>
+
+<!-- Espace Familles -->
+<div id="vue-familles" class="vue" hidden>
+  <main class="contenu">
+    <h1 class="titre-page">Familles</h1>
+    <p class="aide">Gérez les informations de votre foyer. Elles restent liées à votre fiche SION et peuvent être complétées à tout moment.</p>
+    <article class="carte">
+      <h2 id="fam-nom-membre">Ma famille</h2><p id="fam-situation" class="aide"></p>
+      <form id="form-famille">
+        <section id="fam-conjoint-bloc" hidden>
+          <label for="fam-conjoint-membre">Le conjoint est-il membre de SION ?</label>
+          <select id="fam-conjoint-membre"><option value="oui">Oui</option><option value="non">Non</option></select>
+          <div id="fam-conjoint-select-bloc"><label for="fam-conjoint">Sélectionner le conjoint</label><select id="fam-conjoint"><option value="">Choisir le conjoint membre…</option></select></div>
+          <div id="fam-conjoint-nom-bloc" hidden><label for="fam-conjoint-nom">Nom du conjoint (facultatif)</label><input id="fam-conjoint-nom" type="text" maxlength="120"></div>
+        </section>
+        <label for="fam-enfants">Avez-vous des enfants ?</label>
+        <select id="fam-enfants"><option value="non">Non</option><option value="oui">Oui</option></select>
+        <p id="msg-familles" class="message" role="status" hidden></p>
+        <button id="btn-famille-enregistrer" class="bouton" type="submit">Enregistrer les informations familiales</button>
+      </form>
+    </article>
+    <section id="fam-enfants-form-bloc" class="carte" hidden>
+      <h2>Mes enfants</h2>
+      <form id="form-ajout-enfant">
+        <label for="fam-enfant-prenom">Prénom</label><input id="fam-enfant-prenom" type="text" maxlength="60">
+        <label for="fam-enfant-nom">Nom</label><input id="fam-enfant-nom" type="text" maxlength="60">
+        <label for="fam-enfant-naissance">Date de naissance</label><input id="fam-enfant-naissance" type="date" max="2026-12-10">
+        <button id="btn-enfant-ajouter" class="bouton" type="submit">Ajouter cet enfant</button>
+      </form>
+      <div id="fam-enfants-liste"></div>
+    </section>
   </main>
 </div>
 
