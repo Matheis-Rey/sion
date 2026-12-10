@@ -69,6 +69,7 @@ as $function$
 $function$;
 
 revoke all on function public.contact_visible(uuid) from public;
+revoke all on function public.contact_visible(uuid) from public, anon;
 grant execute on function public.contact_visible(uuid) to authenticated;
 
 create or replace function public.convertir_visiteur(
