@@ -1822,7 +1822,8 @@
         if(!window.confirm("Retirer "+enfant.first_name+" "+enfant.last_name+" de cette fiche familiale ?"))return;
         supprimer.disabled=true;
         SionApi.supprimerEnfant(enfant.id).then(function(){return SionApi.chargerFamille(etat.membre.id);})
-          .then(function(r){familleCourante.enfants=r.enfants||[];$("fam-enfants").value=familleCourante.enfants.length?"oui":"non";$("fam-enfants-form-bloc").hidden=!familleCourante.enfants.length;afficherEnfantsFamille();afficherArbreFamille();})
+          .then(function(r){familleCourante.enfants=r.enfants||[];$("fam-enfants").value=familleCourante.enfants.length?"oui":"non";$("fam-enfants-form-bloc").hidden=!familleCourante.enfants.length;return SionApi.enregistrerProfilFamille(etat.membre.id,{spouse_member_id:familleCourante.profil.spouse_member_id||null,spouse_name:familleCourante.profil.spouse_name||null,has_children:familleCourante.enfants.length>0});})
+          .then(function(){familleCourante.profil.has_children=familleCourante.enfants.length>0;afficherEnfantsFamille();afficherArbreFamille();})
           .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));supprimer.disabled=false;});
       }); ligne.appendChild(supprimer);zone.appendChild(ligne);
     });
@@ -1898,7 +1899,7 @@
   function initialiserFamilles() {
     $("fam-enfant-naissance").max = new Date().toISOString().slice(0, 10);
     $("fam-conjoint-membre").addEventListener("change",function(){$("fam-conjoint-select-bloc").hidden=this.value!=="oui";$("fam-conjoint-nom-bloc").hidden=this.value!=="non";});
-    $("fam-enfants").addEventListener("change",function(){$("fam-enfants-form-bloc").hidden=this.value!=="oui";});
+    $("fam-enfants").addEventListener("change",function(){if(this.value==="non"&&familleCourante.enfants.length){this.value="oui";afficherMessage($("msg-familles"),"Retirez d'abord les enfants enregistrés si vous souhaitez indiquer que vous n'avez pas d'enfant.");return;}$("fam-enfants-form-bloc").hidden=this.value!=="oui";});
     $("form-famille").addEventListener("submit",function(e){
       e.preventDefault();var marie=etat.membre.situation_matrimoniale==="Marié(e)",membre=marie&&$("fam-conjoint-membre").value==="oui";
       var profil={spouse_member_id:membre?$("fam-conjoint").value:null,spouse_name:marie&&!membre?$("fam-conjoint-nom").value.trim()||null:null,has_children:$("fam-enfants").value==="oui"||familleCourante.enfants.length>0};
