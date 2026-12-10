@@ -21,10 +21,11 @@ function build(){
  root.appendChild(el("p","aide","Photos, vidéos et enregistrements de la vie de l’Église, classés du plus récent au plus ancien."));
  var m=el("p","message");m.id="mediatheque-msg";m.hidden=true;m.setAttribute("role","status");root.appendChild(m);
  var q=el("section","mediatheque-quota");q.appendChild(el("strong","","Stockage utilisé"));var bar=el("div","mediatheque-bar"),fill=el("span");fill.id="media-fill";bar.appendChild(fill);q.appendChild(bar);var ql=el("small");ql.id="media-quota-label";q.appendChild(ql);root.appendChild(q);
- var nav=el("nav","mediatheque-filtres");[["photo","Photos"],["video","Vidéos"],["audio","Audios"],["summary","Résumés"]].forEach(function(x){var b=button(x[1],"mediatheque-filtre",function(){filter=x[0];draw();});b.dataset.filter=x[0];b.setAttribute("aria-pressed",filter===filter?"true":"false");nav.appendChild(b);});root.appendChild(nav);
+ var nav=el("nav","mediatheque-filtres");[["photo","Photos"],["video","Vidéos"],["audio","Audios"],["summary","Résumés"]].forEach(function(x){var b=button(x[1],"mediatheque-filtre",function(){filter=x[0];draw();});b.dataset.filter=x[0];b.setAttribute("aria-pressed",x[0]===filter?"true":"false");nav.appendChild(b);});root.appendChild(nav);
  var search=el("section","mediatheque-search");search.appendChild(el("label","","Filtrer par date d’événement"));var date=el("input");date.type="date";date.id="media-date";search.appendChild(date);search.appendChild(button("Valider","bouton-secondaire",draw));search.appendChild(button("Effacer","bouton-texte",function(){date.value="";draw();}));root.appendChild(search);
  var create=el("section","carte");create.id="media-create";create.appendChild(button("＋ Créer un événement","bouton",function(){eventForm();}));root.appendChild(create);
  var form=el("section","carte");form.id="media-form";form.hidden=true;root.appendChild(form);
+ var admin=el("section","");admin.id="media-admin-events";root.appendChild(admin);
  var list=el("div");list.id="media-events";root.appendChild(list);
 }
 function eventForm(ev){
@@ -63,7 +64,7 @@ function renderPhotos(rows){
 }
 function rootList(){return document.getElementById("media-events");}
 function draw(){
- var list=rootList();if(!list)return;list.textContent="";document.querySelectorAll(".mediatheque-filtre").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.filter===filter?"true":"false");});
+ var list=rootList();if(!list)return;list.textContent="";var admin=document.getElementById("media-admin-events");admin.textContent="";admin.hidden=!manager;if(manager){admin.appendChild(el("h2","sous-titre-page","Ajouter ou gérer les médias"));events.slice().sort(sortEvents).forEach(function(ev){var box=el("article","carte mediatheque-event");box.appendChild(el("strong","",ev.titre+" · "+dateFR(ev.date_evenement)));var tools=el("div","mediatheque-upload");[["photo","＋ Photos"],["audio","＋ Audio"],["video","＋ Vidéo"]].forEach(function(x){var lab=el("label","mediatheque-upload-label",x[1]);lab.appendChild(upload(ev,x[0]));tools.appendChild(lab);});box.appendChild(tools);var actions=el("div","mediatheque-upload");actions.appendChild(button("Modifier","bouton-secondaire",function(){eventForm(ev);}));actions.appendChild(button("Supprimer l’événement","bouton-texte bouton-danger-texte",function(){if(confirm("Supprimer cet événement et tous ses fichiers ?"))api.supprimerEvenementMediatheque(ev.id).then(refresh).catch(function(e){msg(e.message,"erreur");});}));box.appendChild(actions);admin.appendChild(box);});}document.querySelectorAll(".mediatheque-filtre").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.filter===filter?"true":"false");});
  var d=document.getElementById("media-date").value,rows=events.slice().sort(sortEvents).filter(function(e){return !d||e.date_evenement===d;}),count=0;
  if(filter==="photo"){count=renderPhotos(rows);}
  else if(filter==="video"){var grid=el("div","media-gallery-grid");rows.forEach(function(ev){eventFiles(ev,"video").forEach(function(f){grid.appendChild(videoCard(f,ev));count++;});});if(count)list.appendChild(grid);}
