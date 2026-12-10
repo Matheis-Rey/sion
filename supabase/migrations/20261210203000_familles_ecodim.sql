@@ -369,3 +369,10 @@ using(bucket_id='avatars' and (
    and (fc.parent_member_id=public.current_member_id() or fc.second_parent_member_id=public.current_member_id())
  ))
 ));
+
+
+-- Protéger les dossiers enfants contre une suppression accidentelle du parent.
+alter table public.family_children drop constraint if exists family_children_parent_member_id_fkey;
+alter table public.family_children
+  add constraint family_children_parent_member_id_fkey
+  foreign key (parent_member_id) references public.members(id) on delete restrict;
