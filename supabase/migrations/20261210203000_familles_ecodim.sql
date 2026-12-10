@@ -131,3 +131,17 @@ using (
 insert into public.departments (id, code, nom, pointage)
 select coalesce(max(id),0)+1, 'ecodim', 'ÉCODIM', false from public.departments
 on conflict (code) do update set nom = excluded.nom, pointage = excluded.pointage;
+-- Accès de lecture à l'ÉCODIM pour les membres affectés à ce département.
+drop policy if exists family_children_select on public.family_children;
+create policy family_children_select on public.family_children
+for select to authenticated
+using (
+  parent_member_id = public.current_member_id()
+  or second_parent_member_id = public.current_member_id()
+  or public.has_permission('gerer_membres')
+  or exists (
+    select 1 from public.member_departments md
+    where md.member_id = public.current_member_id()
+      and md.department_id = 9
+  )
+);
