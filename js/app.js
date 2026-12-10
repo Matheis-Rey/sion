@@ -31,6 +31,8 @@
   var modeEvenement = { type: "creation" };
   var parametres = { ligne: null, reseaux: [] };
   var vueActuelle = "";
+  var historiqueVues = [];
+  var retourNavigationEnCours = false;
   var STATUTS_TICKET = { nouveau: "Nouveau", en_cours: "En cours", resolu: "Résolu" };
   var NOMS_VUES = {
     fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
@@ -90,7 +92,70 @@
 
   /* ---------- Utilitaires d'affichage ---------- */
 
+  function ouvrirNavigation() {
+    var drawer = $("nav-drawer");
+    if (!drawer) { return; }
+    drawer.classList.add("ouvert");
+    drawer.setAttribute("aria-hidden", "false");
+    $("nav-scrim").hidden = false;
+    $("btn-nav-menu").setAttribute("aria-expanded", "true");
+    document.body.classList.add("sion-nav-open");
+  }
+
+  function fermerNavigation() {
+    var drawer = $("nav-drawer");
+    if (!drawer) { return; }
+    drawer.classList.remove("ouvert");
+    drawer.setAttribute("aria-hidden", "true");
+    $("nav-scrim").hidden = true;
+    $("btn-nav-menu").setAttribute("aria-expanded", "false");
+    document.body.classList.remove("sion-nav-open");
+  }
+
+  function retourNavigation() {
+    if (!historiqueVues.length) { return; }
+    var precedente = historiqueVues.pop();
+    retourNavigationEnCours = true;
+    montrer(precedente);
+    retourNavigationEnCours = false;
+  }
+
+  function synchroniserNavigation() {
+    var retour = $("btn-nav-back");
+    if (retour) { retour.hidden = historiqueVues.length === 0; }
+    if ($("nav-priere-recues")) { $("nav-priere-recues").hidden = $("li-priere-recues").hidden; }
+    if ($("nav-tickets-recus")) { $("nav-tickets-recus").hidden = $("li-tickets-recus").hidden; }
+    if (etat.membre) {
+      $("nav-member-name").textContent = nomComplet(etat.membre) || "Mon espace SION";
+      $("nav-member-departments").textContent = (etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
+    }
+  }
+
+  function initialiserNavigation() {
+    $("btn-nav-menu").addEventListener("click", function () {
+      if ($("nav-drawer").classList.contains("ouvert")) { fermerNavigation(); } else { ouvrirNavigation(); }
+    });
+    $("btn-nav-back").addEventListener("click", retourNavigation);
+    $("nav-scrim").addEventListener("click", fermerNavigation);
+    $("nav-logout").addEventListener("click", function () { fermerNavigation(); deconnexion(); });
+    document.querySelectorAll("[data-sion-nav]").forEach(function (bouton) {
+      bouton.addEventListener("click", function () {
+        var cibleNavigation = this.getAttribute("data-sion-nav");
+        fermerNavigation();
+        var commande = $(cibleNavigation);
+        if (commande && !commande.hidden) { commande.click(); }
+      });
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { fermerNavigation(); } });
+  }
+
   function montrer(nom) {
+    if (vueActuelle && vueActuelle !== nom && !retourNavigationEnCours &&
+        VUES_CONNECTEES.indexOf(vueActuelle) !== -1 && VUES_CONNECTEES.indexOf(nom) !== -1) {
+      historiqueVues.push(vueActuelle);
+      if (historiqueVues.length > 30) { historiqueVues.shift(); }
+    }
+    if (nom === "connexion" || nom === "chargement" || nom === "mdp" || nom === "oubli") { historiqueVues = []; }
     VUES.forEach(function (n) {
       $("vue-" + n).hidden = (n !== nom);
     });
@@ -101,6 +166,7 @@
     $("onglets").hidden = !avecOnglets;
     vueActuelle = nom;
     majSoutien();
+    synchroniserNavigation();
 
     var actif = "onglet-membres";
     if (nom === "fiche") {
@@ -3252,6 +3318,7 @@
   function demarrer() {
     afficherVersion();
     initConnexion();
+    initialiserNavigation();
     initEdition();
     initVisibilite();
     initMembres();
@@ -3299,6 +3366,8 @@
 
     SionApi.surChangementSession(function (evenement) {
       if (evenement === "SIGNED_OUT") {
+        historiqueVues = [];
+        fermerNavigation();
         montrer("connexion");
       }
     });
