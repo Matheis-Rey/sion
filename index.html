@@ -409,6 +409,24 @@
   </main>
 </div>
 
+<!-- Espace Ordre et Accueil -->
+<div id="vue-ordre-accueil" class="vue" hidden>
+  <main class="contenu">
+    <h1 class="titre-page">Ordre et Accueil</h1>
+    <p class="aide">Équipe chargée de l'accueil, de l'enregistrement et du suivi des personnes qui découvrent l'Église SION.</p>
+    <div class="grille-statistiques">
+      <article class="carte"><span class="aide">Membres de l'équipe</span><strong id="oa-total">0</strong></article>
+      <article class="carte"><span class="aide">Responsables</span><strong id="oa-responsables">0</strong></article>
+    </div>
+    <p id="msg-oa-equipe" class="message" role="status" hidden></p>
+    <div class="actions">
+      <button id="btn-oa-actualiser" class="bouton bouton-secondaire" type="button">Actualiser l'équipe</button>
+      <button id="btn-oa-membres" class="bouton" type="button">Gérer les fiches et les visiteurs</button>
+    </div>
+    <div id="oa-equipe-liste"></div>
+  </main>
+</div>
+
 <!-- Liste des membres -->
 <div id="vue-membres" class="vue" hidden>
   <main class="contenu">
