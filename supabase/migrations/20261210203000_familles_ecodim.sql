@@ -206,3 +206,66 @@ create trigger member_family_sync_spouse
 after insert or update of spouse_member_id, spouse_name
 on public.member_family_profiles
 for each row execute function public.synchroniser_conjoint_famille();
+
+
+-- Version sans récursion : synchronise le conjoint et le lien de parenté des enfants existants.
+create or replace function public.synchroniser_conjoint_famille()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'pg_catalog', 'public', 'pg_temp'
+as $$
+declare
+  v_ancien uuid;
+  v_conjoint_existant uuid;
+begin
+  if tg_op = 'UPDATE' then v_ancien := old.spouse_member_id; end if;
+
+  if new.spouse_member_id is not null then
+    if not exists (
+      select 1 from public.members m
+      where m.id = new.spouse_member_id
+        and m.statut = 'membre'
+        and m.compte_actif = true
+        and m.mdp_temporaire = false
+    ) then
+      raise exception 'Le conjoint sélectionné doit être un membre actif de SION.';
+    end if;
+
+    select spouse_member_id into v_conjoint_existant
+    from public.member_family_profiles
+    where member_id = new.spouse_member_id;
+    if v_conjoint_existant is not null and v_conjoint_existant <> new.member_id then
+      raise exception 'Ce membre est déjà rattaché à un autre conjoint.';
+    end if;
+
+    if not exists (
+      select 1 from public.member_family_profiles
+      where member_id = new.spouse_member_id and spouse_member_id = new.member_id
+    ) then
+      insert into public.member_family_profiles(member_id, spouse_member_id, spouse_name, has_children, updated_at)
+      values (new.spouse_member_id, new.member_id, null, false, now())
+      on conflict (member_id) do update
+        set spouse_member_id = excluded.spouse_member_id,
+            spouse_name = null,
+            updated_at = now();
+    end if;
+
+    update public.family_children
+    set second_parent_member_id = new.spouse_member_id, updated_at = now()
+    where parent_member_id = new.member_id and second_parent_member_id is null;
+  end if;
+
+  if v_ancien is not null and v_ancien is distinct from new.spouse_member_id then
+    update public.member_family_profiles
+    set spouse_member_id = null, spouse_name = null, updated_at = now()
+    where member_id = v_ancien and spouse_member_id = new.member_id;
+
+    update public.family_children
+    set second_parent_member_id = null, updated_at = now()
+    where parent_member_id = new.member_id and second_parent_member_id = v_ancien;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.synchroniser_conjoint_famille() from public, anon, authenticated;
