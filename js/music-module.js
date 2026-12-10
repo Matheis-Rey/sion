@@ -746,10 +746,20 @@
       var ongletPlus = document.getElementById("onglet-plus");
       if (vuePlus && vuePlus.hidden && ongletPlus) { ongletPlus.click(); }
       menuListe.hidden = true; panneau.hidden = false; choisirOnglet(ongletActif);
+      var navMusique = document.getElementById("nav-musique");
+      var homeMusique = document.getElementById("accueil-musique");
+      var raccourciPlus = document.querySelector('[data-sion-nav="onglet-plus"]');
+      if (navMusique) navMusique.setAttribute("aria-current", "page");
+      if (homeMusique) homeMusique.setAttribute("aria-current", "page");
+      if (raccourciPlus) raccourciPlus.removeAttribute("aria-current");
     });
     var plus = document.getElementById("onglet-plus");
     if (plus) plus.addEventListener("click", function () {
       menuListe.hidden = false; panneau.hidden = true;
+      var navMusique = document.getElementById("nav-musique");
+      var homeMusique = document.getElementById("accueil-musique");
+      if (navMusique) navMusique.removeAttribute("aria-current");
+      if (homeMusique) homeMusique.removeAttribute("aria-current");
     });
   }
 
