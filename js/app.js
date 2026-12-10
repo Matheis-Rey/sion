@@ -2,8 +2,8 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
-  var VUES_CONNECTEES = ["accueil", "musique", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -36,7 +36,7 @@
   var STATUTS_TICKET = { nouveau: "Nouveau", en_cours: "En cours", resolu: "Résolu" };
   var NOMS_VUES = {
     accueil: "Accueil", musique: "Groupe musical", fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
-    responsables: "Responsables", plus: "Plus", evenements: "Événements", evenement: "Détail d'un événement",
+    responsables: "Responsables", plus: "Plus", notifications: "Notifications", "notification-detail": "Détail d’une notification", evenements: "Événements", evenement: "Détail d'un événement",
     "evenement-form": "Formulaire d'un événement", priere: "Mes sujets de prière", "priere-recues": "Sujets de prière reçus",
     "priere-detail": "Détail d'un sujet de prière", parametres: "Paramètres", contacts: "Contacts et réseaux sociaux",
     "contacts-form": "Modification des contacts", photo: "Cadrage de la photo", aide: "Aide et support", faq: "Questions fréquentes",
@@ -55,6 +55,8 @@
   var cible = null;
   var utilisateurCourant = null;
   var emailDetail = "";
+  var boiteNotifications = { lignes: [], filtre: "nouvelles", charge: false };
+  var notificationCourante = null;
 
   function vide() {
     return { membre: null, prive: null, fonctions: [], departements: [], permissions: [] };
@@ -148,7 +150,7 @@
       "tickets-recus": "menu-tickets-recus", ticket: "menu-aide",
       signaler: "menu-aide", faq: "menu-aide", guide: "menu-aide",
       aide: "menu-aide", parametres: "menu-parametres", contacts: "menu-parametres",
-      "contacts-form": "menu-parametres", plus: "onglet-plus"
+      "contacts-form": "menu-parametres", plus: "onglet-plus", notifications: "onglet-plus", "notification-detail": "onglet-plus"
     };
     var actif = cibleActive[vueActuelle] || "";
     $("nav-home").removeAttribute("aria-current");
@@ -1985,10 +1987,16 @@
     });
 
     // « Signaler » : accessible depuis toutes les pages, la page concernée est enregistrée
-    $("btn-signaler").addEventListener("click", function () {
-      var vue = vueActuelle;
-      contexteSignalement = NOMS_VUES[vue] || "";
-      ouvrirSignalement(vue);
+    var signalerPlus = $("menu-signaler-plus");
+    if (signalerPlus) {
+      signalerPlus.addEventListener("click", function () {
+        contexteSignalement = "";
+        ouvrirSignalement("plus");
+      });
+    }
+    $("menu-signaler").addEventListener("click", function () {
+      contexteSignalement = "";
+      ouvrirSignalement("aide");
     });
     $("btn-signaler-retour").addEventListener("click", function () {
       if (origineSignalement === "aide") {
@@ -2400,6 +2408,168 @@
       });
     });
     actualiserEtatNotifications();
+  }
+
+
+
+  /* ---------- Boîte de réception centralisée ---------- */
+
+  function actualiserBadgeNotifications() {
+    var badge = $("notifications-compteur");
+    if (!badge) return;
+    var nombre = boiteNotifications.lignes.filter(function (n) { return !n.read_at; }).length;
+    badge.textContent = nombre > 99 ? "99+" : String(nombre);
+    badge.hidden = nombre === 0;
+    $("btn-notifications").setAttribute("aria-label",
+      nombre ? "Notifications, " + nombre + " non lue(s)" : "Notifications");
+  }
+
+  function dateNotification(valeur) {
+    var date = new Date(valeur);
+    if (isNaN(date.getTime())) return "Date inconnue";
+    return date.toLocaleString("fr-FR", {
+      day: "2-digit", month: "2-digit", year: "numeric",
+      hour: "2-digit", minute: "2-digit"
+    });
+  }
+
+  function afficherListeNotifications() {
+    var zone = $("liste-notifications");
+    var message = $("msg-notifications");
+    if (!zone || !message) return;
+
+    zone.textContent = "";
+    var lignes = boiteNotifications.lignes.filter(function (n) {
+      return boiteNotifications.filtre === "nouvelles" ? !n.read_at : !!n.read_at;
+    });
+
+    $("btn-notifications-nouvelles").setAttribute("aria-pressed",
+      boiteNotifications.filtre === "nouvelles" ? "true" : "false");
+    $("btn-notifications-historique").setAttribute("aria-pressed",
+      boiteNotifications.filtre === "historique" ? "true" : "false");
+
+    if (!lignes.length) {
+      message.hidden = false;
+      message.textContent = boiteNotifications.filtre === "nouvelles"
+        ? "Aucune nouvelle notification."
+        : "L’historique est encore vide.";
+      return;
+    }
+
+    message.hidden = true;
+    lignes.forEach(function (notification) {
+      var li = creer("li");
+      var bouton = creer("button", "notification-entree");
+      bouton.type = "button";
+      var bloc = creer("span", "notification-entree-texte");
+      bloc.appendChild(creer("strong", null, notification.title || "Notification SION"));
+      bloc.appendChild(creer("span", "notification-entree-corps", notification.body || ""));
+      bloc.appendChild(creer("span", "notification-entree-date", dateNotification(notification.created_at)));
+      bouton.appendChild(bloc);
+      if (!notification.read_at) {
+        bouton.appendChild(creer("span", "notification-nouvelle", "Nouvelle"));
+      }
+      bouton.addEventListener("click", function () {
+        ouvrirNotificationCentral(notification);
+      });
+      li.appendChild(bouton);
+      zone.appendChild(li);
+    });
+  }
+
+  function chargerBoiteNotifications() {
+    var message = $("msg-notifications");
+    if (vueActuelle === "notifications") {
+      message.hidden = false;
+      message.textContent = "Chargement des notifications…";
+    }
+    return SionApi.listerNotifications()
+      .then(function (lignes) {
+        boiteNotifications.lignes = lignes || [];
+        boiteNotifications.charge = true;
+        actualiserBadgeNotifications();
+        if (vueActuelle === "notifications") afficherListeNotifications();
+      })
+      .catch(function (erreur) {
+        if (vueActuelle === "notifications") {
+          afficherMessage(message, SionApi.messageErreur(erreur));
+        }
+      });
+  }
+
+  function afficherDetailNotification(notification) {
+    notificationCourante = notification;
+    $("notification-detail-titre").textContent = notification.title || "Notification SION";
+    $("notification-detail-corps").textContent = notification.body || "";
+    $("notification-detail-date").textContent = dateNotification(notification.created_at);
+    $("btn-notification-ouvrir-programme").hidden = !notification.programme_id;
+    afficherMessage($("msg-notification-detail"), "");
+    montrer("notification-detail");
+  }
+
+  function ouvrirNotificationCentral(notification) {
+    if (notification.read_at) {
+      afficherDetailNotification(notification);
+      return;
+    }
+
+    SionApi.marquerNotificationLue(notification.id)
+      .then(function (resultat) {
+        notification.read_at = resultat.read_at;
+        actualiserBadgeNotifications();
+        afficherListeNotifications();
+        afficherDetailNotification(notification);
+      })
+      .catch(function (erreur) {
+        afficherDetailNotification(notification);
+        afficherMessage($("msg-notification-detail"),
+          "La notification s’ouvre, mais sa lecture n’a pas pu être enregistrée : " +
+          SionApi.messageErreur(erreur));
+      });
+  }
+
+  function ouvrirBoiteNotifications() {
+    boiteNotifications.filtre = "nouvelles";
+    montrer("notifications");
+    chargerBoiteNotifications();
+  }
+
+  function initBoiteNotifications() {
+    $("btn-notifications").addEventListener("click", ouvrirBoiteNotifications);
+    $("btn-notifications-retour").addEventListener("click", retourNavigation);
+    $("btn-notification-detail-retour").addEventListener("click", function () {
+      montrer("notifications");
+      afficherListeNotifications();
+    });
+    $("btn-notifications-nouvelles").addEventListener("click", function () {
+      boiteNotifications.filtre = "nouvelles";
+      afficherListeNotifications();
+    });
+    $("btn-notifications-historique").addEventListener("click", function () {
+      boiteNotifications.filtre = "historique";
+      afficherListeNotifications();
+    });
+    $("btn-notification-ouvrir-programme").addEventListener("click", function () {
+      if (!notificationCourante || !notificationCourante.programme_id) return;
+      window.SionAfficherVueMusique();
+      document.dispatchEvent(new CustomEvent("sion:ouvrir-programme-musique", {
+        detail: { programmeId: notificationCourante.programme_id }
+      }));
+    });
+
+    window.addEventListener("sion:push", function () {
+      chargerBoiteNotifications();
+    });
+
+    SionApi.surChangementSession(function (evenement) {
+      if (evenement === "SIGNED_OUT") {
+        boiteNotifications.lignes = [];
+        boiteNotifications.charge = false;
+        actualiserBadgeNotifications();
+      } else if (evenement === "SIGNED_IN" || evenement === "INITIAL_SESSION") {
+        chargerBoiteNotifications();
+      }
+    });
   }
 
   function initContacts() {
@@ -3477,6 +3647,7 @@
     initPriere();
     initContacts();
     initNotifications();
+    initBoiteNotifications();
     if (window.SionPush) { SionPush.ecouter(); }
     initAide();
     initOubli();
