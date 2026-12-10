@@ -2223,6 +2223,11 @@
         afficherMessage(zone, "Le numéro doit comporter 10 chiffres après +225.");
         return;
       }
+      var emailSaisi = $("a-email").value.trim().toLowerCase();
+      if (modeFiche.type === "creation" && !passage && !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(emailSaisi)) {
+        afficherMessage(zone, "Une adresse e-mail valide est nécessaire pour envoyer l'accès à l'application.");
+        return;
+      }
       if (modeFiche.type === "creation" && !passage && $("a-invite").value === "oui" && !$("a-inviteur").value) {
         afficherMessage(zone, "Sélectionnez le membre qui a invité cette personne.");
         return;
@@ -2257,19 +2262,32 @@
         commune: $("a-commune").value || null,
         quartier: $("a-quartier").value.trim() || null,
         dePassage: passage,
-        email: passage ? null : ($("a-email").value.trim() || null),
+        email: passage ? null : emailSaisi,
         deptPrincipal: (!passage && $("a-dept").value) ? Number($("a-dept").value) : null,
         deptSecondaires: passage ? [] : departementsChoisis(),
         telephoneWhatsapp: $("a-whatsapp").checked,
         aEteInvite: !passage && $("a-invite").value === "oui",
         invitePar: (!passage && $("a-invite").value === "oui") ? $("a-inviteur").value : null
       })
-        .then(function () {
-          annuaire.charge = false;
-          return ouvrirMembres();
+        .then(function (membreId) {
+          if (passage) return { membreId: membreId, invitationEnvoyee: false, erreurInvitation: null };
+          return SionApi.creerCompte(membreId, emailSaisi, "creer").then(
+            function () { return { membreId: membreId, invitationEnvoyee: true, erreurInvitation: null }; },
+            function (err) { return { membreId: membreId, invitationEnvoyee: false, erreurInvitation: err }; }
+          );
         })
-        .then(function () {
-          afficherMessage($("msg-membres"), "La fiche de " + prenom + " " + nom + " a été créée.", "ok");
+        .then(function (resultat) {
+          annuaire.charge = false;
+          return ouvrirMembres().then(function () { return resultat; });
+        })
+        .then(function (resultat) {
+          if (resultat.erreurInvitation) {
+            afficherMessage($("msg-membres"), "La fiche a été créée, mais l'accès n'a pas pu être envoyé. Ouvrez la fiche dans « En attente » pour réessayer. " + SionApi.messageErreur(resultat.erreurInvitation));
+          } else if (resultat.invitationEnvoyee) {
+            afficherMessage($("msg-membres"), "La fiche de " + prenom + " " + nom + " a été créée et l'accès a été envoyé par e-mail.", "ok");
+          } else {
+            afficherMessage($("msg-membres"), "La personne de passage a été enregistrée sans compte.", "ok");
+          }
         })
         .catch(function (err) {
           afficherMessage(zone, SionApi.messageErreur(err));
