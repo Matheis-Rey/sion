@@ -754,11 +754,17 @@
   }
 
   function supprimerEnfant(enfantId) {
-    return client.from("family_children")
-      .delete()
-      .eq("id", enfantId)
-      .select("id")
-      .then(verifier);
+    return client.from("family_children").select("id, photo_path").eq("id", enfantId).maybeSingle()
+      .then(verifier)
+      .then(function (enfant) {
+        if (!enfant) return null;
+        var suppression = enfant.photo_path
+          ? client.storage.from("avatars").remove([enfant.photo_path]).then(function (r) { if (r.error) throw r.error; })
+          : Promise.resolve();
+        return suppression.then(function () {
+          return client.from("family_children").delete().eq("id", enfantId).select("id").then(verifier);
+        });
+      });
   }
 
   function listerEnfantsEcodim() {
