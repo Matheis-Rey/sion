@@ -144,8 +144,16 @@ using (
     and is_active_member()
   )
   or has_permission('gerer_membres')
-  or has_permission('desactiver_membres')
-  or has_permission('supprimer_membres')
+  or (
+    has_permission('desactiver_membres')
+    and statut = 'membre' and compte_actif = true
+    and mdp_temporaire = false and user_id is not null
+  )
+  or (
+    has_permission('supprimer_membres')
+    and statut = 'membre' and compte_actif = true
+    and mdp_temporaire = false and user_id is not null
+  )
 );
 
 drop policy if exists member_departments_lecture on public.member_departments;
@@ -158,6 +166,27 @@ using (
     and exists (
       select 1 from public.members m
       where m.id = member_id
+        and m.statut = 'membre'
+        and m.compte_actif = true
+        and m.mdp_temporaire = false
+        and m.user_id is not null
+    )
+  )
+);
+
+
+-- Private data from pending records is only available to the pastor/member managers.
+drop policy if exists private_lecture on public.member_private;
+create policy private_lecture on public.member_private
+for select
+using (
+  member_id = current_member_id()
+  or has_permission('gerer_membres')
+  or (
+    has_permission('voir_donnees_privees')
+    and exists (
+      select 1 from public.members m
+      where m.id = member_private.member_id
         and m.statut = 'membre'
         and m.compte_actif = true
         and m.mdp_temporaire = false
