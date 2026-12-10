@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "38";
+  var VERSION = "39";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
