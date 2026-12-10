@@ -244,7 +244,14 @@
         p_dept_principal: p.deptPrincipal,
         p_dept_secondaires: p.deptSecondaires
       })
-      .then(verifier);
+      .then(verifier)
+      .then(function (membreId) {
+        return client.from("member_private")
+          .update({ telephone_whatsapp: p.telephoneWhatsapp === true })
+          .eq("member_id", membreId)
+          .then(verifier)
+          .then(function () { return membreId; });
+      });
   }
 
   /* ---------- Responsables, fonctions et autorisations ---------- */
