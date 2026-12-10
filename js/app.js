@@ -190,7 +190,9 @@
         });
       }
       $("nav-section-departements").hidden = departements.length === 0;
-      $("accueil-musique").hidden = $("nav-musique").hidden;
+      var raccourciMusique = $("menu-groupe-musical");
+      var accueilMusique = $("accueil-musique");
+      if (accueilMusique) { accueilMusique.hidden = !raccourciMusique || raccourciMusique.hidden; }
     }
   }
 
