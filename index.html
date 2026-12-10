@@ -18,7 +18,7 @@
   <button id="btn-nav-back" class="nav-control nav-back" type="button" aria-label="Back : revenir à la page précédente" hidden><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
   <button id="btn-nav-menu" class="nav-control nav-menu" type="button" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
   <img class="logo-barre" src="icons/logo.webp" alt="SION" width="420" height="293">
-  <button id="btn-signaler" class="bouton-texte barre-lien" type="button" aria-label="Signaler un problème">Signaler</button>
+  <button id="btn-notifications" class="bouton-texte barre-lien bouton-cloche" type="button" aria-label="Notifications"><span aria-hidden="true">🔔</span><span id="notifications-compteur" class="notifications-compteur" aria-live="polite" hidden>0</span></button>
   <button id="btn-deconnexion" class="logout-switch" type="button" aria-label="Se déconnecter"><span class="logout-switch-track" aria-hidden="true"><span></span></span><span>Déconnexion</span></button>
 </header>
 
@@ -586,7 +586,42 @@
           <span>Contacts et réseaux sociaux de l'Église</span>
         </button>
       </li>
+      <li>
+        <button id="menu-signaler-plus" class="item-menu" type="button">
+          <strong>Signaler un problème</strong>
+          <span>Décrire un dysfonctionnement de l'application</span>
+        </button>
+      </li>
     </ul>
+  </main>
+</div>
+
+<!-- Boîte de réception centralisée -->
+<div id="vue-notifications" class="vue" hidden>
+  <main class="contenu">
+    <button id="btn-notifications-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
+    <h1 class="titre-page">Notifications</h1>
+    <p class="aide">Toutes les notifications de SION sont regroupées ici.</p>
+    <div class="notifications-filtres" role="group" aria-label="Filtrer les notifications">
+      <button id="btn-notifications-nouvelles" class="notifications-filtre" type="button" aria-pressed="true">Nouvelles</button>
+      <button id="btn-notifications-historique" class="notifications-filtre" type="button" aria-pressed="false">Historique</button>
+    </div>
+    <p id="msg-notifications" class="message" role="status" aria-live="polite" hidden></p>
+    <ul id="liste-notifications" class="liste notifications-liste"></ul>
+  </main>
+</div>
+
+<!-- Détail d'une notification -->
+<div id="vue-notification-detail" class="vue" hidden>
+  <main class="contenu">
+    <button id="btn-notification-detail-retour" class="bouton-texte retour-avec-porte" type="button"><span class="retour-porte" aria-hidden="true"><span>back</span></span></button>
+    <article class="carte notification-detail">
+      <p id="notification-detail-date" class="notification-entree-date"></p>
+      <h1 id="notification-detail-titre"></h1>
+      <p id="notification-detail-corps" class="texte-long"></p>
+      <p id="msg-notification-detail" class="message" role="status" hidden></p>
+      <button id="btn-notification-ouvrir-programme" class="bouton" type="button" hidden>Ouvrir le programme musical</button>
+    </article>
   </main>
 </div>
 
@@ -634,7 +669,7 @@
     <section class="carte"><h2>Membres</h2><p>Retrouvez les membres avec la recherche (les majuscules et les accents sont ignorés). Touchez un nom pour voir sa fiche. Les responsables autorisés peuvent ajouter et modifier des fiches.</p></section>
     <section class="carte"><h2>Événements</h2><p>Consultez les événements à venir et passés : date, heure, lieu et informations. Seuls le Pasteur et les personnes autorisées peuvent les créer ou les modifier.</p></section>
     <section class="carte"><h2>Plus</h2><p>Vous y trouvez les responsables des départements, vos sujets de prière, les paramètres (contacts et réseaux sociaux de l'Église), l'aide et la politique de confidentialité.</p></section>
-    <section class="carte"><h2>Besoin d'aide ?</h2><p>Touchez « Signaler » en haut de l'écran pour décrire un problème. Le support vous répondra dans « Aide et support », « Mes signalements ».</p></section>
+    <section class="carte"><h2>Besoin d'aide ?</h2><p>Touchez « Signaler un problème » dans « Plus » pour décrire un problème. Le support vous répondra dans « Aide et support », « Mes signalements ».</p></section>
   </main>
 </div>
 
@@ -1007,10 +1042,9 @@
 <script src="js/config.js?v=19"></script>
 <script src="js/firebase.js?v=22"></script>
 <script src="js/supabase.js?v=19"></script>
-<script src="js/api.js?v=35"></script>
+<script src="js/api.js?v=36"></script>
 <script src="js/photo.js?v=19"></script>
-<script src="js/app.js?v=51"></script>
-<script src="js/music-notifications.js?v=30"></script>
+<script src="js/app.js?v=52"></script>
 <script src="js/music-module.js?v=48"></script>
 </body>
 </html>
