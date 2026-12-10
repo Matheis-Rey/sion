@@ -762,6 +762,8 @@
         var navSection = document.getElementById("nav-section-departements");
         if (navMusique) navMusique.hidden = true;
         if (navSection) navSection.hidden = true;
+        var homeMusic = document.getElementById("accueil-musique");
+        if (homeMusic) homeMusic.hidden = true;
         return;
       }
       membreConnecteId = fiche.membre.id;
@@ -773,6 +775,8 @@
       var navSection = document.getElementById("nav-section-departements");
       if (navMusique) navMusique.hidden = menuItem.hidden;
       if (navSection) navSection.hidden = menuItem.hidden;
+      var homeMusic = document.getElementById("accueil-musique");
+      if (homeMusic) homeMusic.hidden = menuItem.hidden;
       if (formulaireProgramme) formulaireProgramme.hidden = lectureSeule;
       if (formulaireChant) formulaireChant.hidden = lectureSeule;
       if (menuItem.hidden) { panneau.hidden = true; menuListe.hidden = false; }
@@ -791,6 +795,8 @@
       var navSection = document.getElementById("nav-section-departements");
       if (navMusique) navMusique.hidden = true;
       if (navSection) navSection.hidden = true;
+      var homeMusic = document.getElementById("accueil-musique");
+      if (homeMusic) homeMusic.hidden = true;
     });
   }
 
