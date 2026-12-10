@@ -1956,6 +1956,27 @@
   function chargerEquipeOrdreAccueil(){
     $("btn-oa-membres").hidden = !peutGerer();
     afficherMessage($("msg-oa-equipe"),"");
+    $("oa-invitations-bloc").hidden = !peutGerer();
+    if(peutGerer()){
+      SionApi.listerBilanInvitations().then(function(lignes){
+        var groupes={};
+        (lignes||[]).forEach(function(x){
+          if(!groupes[x.invited_by_member_id])groupes[x.invited_by_member_id]={nom:x.invitant,total:0,invites:[]};
+          groupes[x.invited_by_member_id].total++;groupes[x.invited_by_member_id].invites.push(x.invite);
+        });
+        var classement=Object.keys(groupes).map(function(k){return groupes[k];}).sort(function(a,b){return b.total-a.total;});
+        $("oa-invites").textContent=String((lignes||[]).length);
+        $("oa-invitants").textContent=String(classement.length);
+        var liste=$("oa-invitations-liste");liste.textContent="";
+        if(!classement.length){liste.appendChild(creer("p","aide","Aucune invitation attribuée pour le moment."));return;}
+        classement.forEach(function(g){
+          var carte=creer("article","carte carte-enfant");
+          carte.appendChild(creer("strong","",g.nom+" · "+g.total+" personne(s) invitée(s)"));
+          carte.appendChild(creer("p","aide",g.invites.join(", ")));
+          liste.appendChild(carte);
+        });
+      }).catch(function(err){afficherMessage($("msg-oa-equipe"),SionApi.messageErreur(err));});
+    }
     SionApi.listerEquipeOrdreAccueil().then(function(equipe){
       $("oa-total").textContent=String(equipe.length);
       $("oa-responsables").textContent=String(equipe.filter(function(m){return m.responsable_ordre_accueil;}).length);
