@@ -221,7 +221,7 @@
       return p.statut !== "annule" && p.date_programme > aujourdHui && enCours.indexOf(p) === -1;
     });
     var passes = programmes.filter(function (p) {
-      return p.statut !== "annule" && p.date_programme < aujourdHui;
+      return p.statut !== "annule" && p.date_programme < aujourdHui && enCours.indexOf(p) === -1;
     });
     function afficherGroupe(titre, lignes, vide) {
       var section = creer("section", "musique-groupe-programmes");
@@ -685,9 +685,8 @@
             form.appendChild(creer("h4", null, "Réutiliser ce chant dans un programme"));
             var programme = selectChamp("Programme à préparer", [["", "Chargement des programmes…"]], "");
             var membre = selectChamp("Attribuer à", [["", "Choisir un membre"]], "");
-            var moment = selectChamp("Moment musical", MOMENTS, "louange");
             var tonalite = selectChamp("Tonalité", [["", "À définir plus tard"]].concat(TONALITES.map(function (x) { return [x,x]; })), l.tonalite_utilisee || "");
-            [programme, membre, moment, tonalite].forEach(function (x) { form.appendChild(x.bloc); });
+            [programme, membre, tonalite].forEach(function (x) { form.appendChild(x.bloc); });
             var aide = creer("p", "aide", "Choisissez un programme encore en préparation, puis le Lead et le moment correspondant.");
             form.appendChild(aide);
             var confirmer = creer("button", "bouton", "Ajouter au programme");
@@ -709,8 +708,6 @@
               function chargerLeads() {
                 membre.input.textContent = "";
                 membre.input.appendChild(new Option("Choisir un membre", ""));
-                moment.input.textContent = "";
-                MOMENTS.forEach(function (x) { moment.input.appendChild(new Option(x[1], x[0])); });
                 var cible = cibles.filter(function (p) { return p.id === programme.input.value; })[0];
                 if (!cible) return Promise.resolve([]);
                 return SionApi.listerParticipantsMusique(cible.id).then(function (parts) {
@@ -721,6 +718,7 @@
                     membre.input.appendChild(new Option(nom + " — " + libelleMoment(p.type_lead), p.id));
                   });
                   if (!leads.length) aide.textContent = "Aucun Lead n'est affecté à ce programme.";
+                  form._leads = leads;
                   return leads;
                 });
               }
@@ -757,10 +755,6 @@
                   statut(SionApi.messageErreur(err), true);
                   confirmer.disabled = false;
                 });
-              });
-              var originalChange = chargerLeads;
-              programme.input.addEventListener("change", function () {
-                originalChange().then(function (leads) { form._leads = leads; });
               });
             }).catch(function (err) {
               aide.textContent = SionApi.messageErreur(err);
@@ -816,7 +810,7 @@
 
     var nav = creer("nav", "musique-navigation");
     nav.setAttribute("aria-label", "Rubriques du groupe musical");
-    [["programmes","▦","Programme"],["chants","▱","Recueil des chants"],["historique","◷","Historique des chants"]].forEach(function (x) {
+    [["programmes","📅","Programme"],["chants","📖","Recueil des chants"],["historique","🕒","Historique des chants"]].forEach(function (x) {
       var b = bouton("", "musique-navigation-item", function () { choisirOnglet(x[0]); });
       var icone = creer("span", "musique-navigation-icon", x[1]);
       icone.setAttribute("aria-hidden", "true");
