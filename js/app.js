@@ -126,6 +126,9 @@
   }
 
   function retourNavigation() {
+    if (typeof window.SionMusicRetour === "function" && window.SionMusicRetour()) {
+      return;
+    }
     if (historiqueVues.length) {
       var precedente = historiqueVues.pop();
       retourNavigationEnCours = true;
