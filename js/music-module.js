@@ -2,7 +2,7 @@
   "use strict";
 
   var menuItem, menuListe, panneau, message, zoneProgrammes, zoneChants, zoneHistorique, zoneBilan;
-  var listeProgrammes, listeChants, listeHistorique, formulaireProgramme, formulaireChant, zoneDetail;
+  var listeProgrammes, listeChants, listeHistorique, listeBilan, formulaireProgramme, formulaireChant, zoneDetail;
   var membres = [], programmes = [], chants = [], lignesLeads = [], lignesInstrumentistes = [];
   var zoneLeads, zoneInstrumentistes, programmeOuvert = null, membreConnecteId = null;
   var estPasteur = false, estMembreMusique = false, estResponsableMusique = false, lectureSeule = true;
