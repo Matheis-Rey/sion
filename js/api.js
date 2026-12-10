@@ -726,6 +726,40 @@
     });
   }
 
+  function listerNotifications() {
+    return client
+      .from("sion_notifications")
+      .select("id, title, body, module, programme_id, payload, created_at, read_at")
+      .order("created_at", { ascending: false })
+      .limit(1000)
+      .then(verifier);
+  }
+
+  function marquerNotificationLue(notificationId) {
+    return client
+      .from("sion_notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("id", notificationId)
+      .is("read_at", null)
+      .select("id, read_at")
+      .then(verifier)
+      .then(function (lignes) {
+        if (lignes && lignes.length) return lignes[0];
+        return client
+          .from("sion_notifications")
+          .select("id, read_at")
+          .eq("id", notificationId)
+          .maybeSingle()
+          .then(verifier)
+          .then(function (notification) {
+            if (!notification || !notification.read_at) {
+              throw new Error("Impossible de confirmer la lecture de cette notification.");
+            }
+            return notification;
+          });
+      });
+  }
+
     function listerNotificationsMusique() {
     return client
       .from("music_notifications")
@@ -1214,6 +1248,8 @@
     desactiverAppareilPush: desactiverAppareilPush,
     appareilPushAutorise: appareilPushAutorise,
     actualiserAppareilPush: actualiserAppareilPush,
+    listerNotifications: listerNotifications,
+    marquerNotificationLue: marquerNotificationLue,
     listerNotificationsMusique: listerNotificationsMusique,
     marquerNotificationMusiqueLue: marquerNotificationMusiqueLue,
     listerMembresMusique: listerMembresMusique,
