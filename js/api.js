@@ -577,6 +577,26 @@
 
   /* ---------- Statut des membres ---------- */
 
+  function listerSuivisVisiteur(membreId) {
+    return client.from("visitor_followups")
+      .select("id, contact_date, channel, outcome, notes, created_at")
+      .eq("member_id", membreId)
+      .order("contact_date", { ascending: false });
+  }
+
+  function ajouterSuiviVisiteur(membreId, suivi) {
+    return client.from("visitor_followups")
+      .insert({
+        member_id: membreId,
+        channel: suivi.channel,
+        outcome: suivi.outcome,
+        notes: suivi.notes || null
+      })
+      .select("id, contact_date, channel, outcome, notes, created_at")
+      .single()
+      .then(verifier);
+  }
+
   function convertirVisiteur(membreId, email, principal, secondaires) {
     return client
       .rpc("convertir_visiteur", {
@@ -1479,6 +1499,8 @@
     modifierEvenement: modifierEvenement,
     supprimerEvenement: supprimerEvenement,
     convertirVisiteur: convertirVisiteur,
+    listerSuivisVisiteur: listerSuivisVisiteur,
+    ajouterSuiviVisiteur: ajouterSuiviVisiteur,
     desactiverMembre: desactiverMembre,
     reactiverMembre: reactiverMembre,
     supprimerMembre: supprimerMembre,
