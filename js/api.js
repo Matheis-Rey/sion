@@ -810,6 +810,80 @@
     });
   }
 
+  function listerPointagesMusique(programmeId) {
+    return client.from("music_attendance")
+      .select("id, programme_id, member_id, status, marked_at, updated_at, member:members!music_attendance_member_id_fkey(id, nom, prenom), auteur:members!music_attendance_marked_by_fkey(id, nom, prenom)")
+      .eq("programme_id", programmeId)
+      .order("marked_at", { ascending: true })
+      .then(verifier);
+  }
+
+  function enregistrerPointageMusique(programmeId, membreId, status) {
+    return client.from("music_attendance")
+      .upsert({ programme_id: programmeId, member_id: membreId, status: status },
+        { onConflict: "programme_id,member_id" })
+      .select("id, programme_id, member_id, status, marked_at, updated_at")
+      .single().then(verifier);
+  }
+
+  function listerHistoriquePointagesMusique(programmeId) {
+    return client.from("music_attendance_events")
+      .select("id, programme_id, member_id, old_status, new_status, actor_id, event_at, action, membre:members!music_attendance_events_member_id_fkey(prenom, nom), auteur:members!music_attendance_events_actor_id_fkey(prenom, nom)")
+      .eq("programme_id", programmeId)
+      .order("event_at", { ascending: false }).limit(200).then(verifier);
+  }
+
+  function listerAutorisationsPointageMusique() {
+    return client.from("music_attendance_authorizations")
+      .select("id, member_id, granted_at, revoked_at, membre:members!music_attendance_authorizations_member_id_fkey(prenom, nom)")
+      .order("granted_at", { ascending: false }).then(verifier);
+  }
+
+  function accorderAutorisationPointageMusique(membreId) {
+    return client.from("music_attendance_authorizations")
+      .insert({ member_id: membreId })
+      .select("id").single().then(verifier);
+  }
+
+  function retirerAutorisationPointageMusique(id) {
+    return client.from("music_attendance_authorizations")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", id).is("revoked_at", null)
+      .select("id").then(verifier).then(verifierLignesModifiees);
+  }
+
+  function listerDisponibilitesMusique(dateDebut, dateFin) {
+    var requete = client.from("music_availability")
+      .select("id, member_id, availability_date, starts_at, ends_at, status, note, updated_at, membre:members!music_availability_member_id_fkey(prenom, nom)")
+      .order("availability_date", { ascending: true }).order("starts_at", { ascending: true });
+    if (dateDebut) requete = requete.gte("availability_date", dateDebut);
+    if (dateFin) requete = requete.lte("availability_date", dateFin);
+    return requete.limit(500).then(verifier);
+  }
+
+  function enregistrerDisponibiliteMusique(p) {
+    var donnees = {
+      availability_date: p.date, starts_at: p.debut, ends_at: p.fin,
+      status: p.status, note: p.note || null
+    };
+    var requete = p.id
+      ? client.from("music_availability").update(donnees).eq("id", p.id)
+      : client.from("music_availability").insert(Object.assign(donnees, { member_id: p.member_id }));
+    return requete.select("id").single().then(verifier);
+  }
+
+  function supprimerDisponibiliteMusique(id) {
+    return client.from("music_availability").delete().eq("id", id).select("id")
+      .then(verifier).then(verifierLignesModifiees);
+  }
+
+  function listerHistoriqueDisponibilitesMusique(disponibiliteId) {
+    return client.from("music_availability_events")
+      .select("id, availability_id, member_id, old_status, new_status, old_date, new_date, old_starts_at, new_starts_at, old_ends_at, new_ends_at, actor_id, event_at, action")
+      .eq("availability_id", disponibiliteId)
+      .order("event_at", { ascending: false }).limit(100).then(verifier);
+  }
+
   function verifierLignesModifiees(lignes) {
     if (!lignes || lignes.length === 0) {
       throw new Error("permission denied");
@@ -1187,7 +1261,7 @@
   }
 
   window.SionApi = {
-    version: "29",
+    version: "30",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
@@ -1253,6 +1327,16 @@
     listerNotificationsMusique: listerNotificationsMusique,
     marquerNotificationMusiqueLue: marquerNotificationMusiqueLue,
     listerMembresMusique: listerMembresMusique,
+    listerPointagesMusique: listerPointagesMusique,
+    enregistrerPointageMusique: enregistrerPointageMusique,
+    listerHistoriquePointagesMusique: listerHistoriquePointagesMusique,
+    listerAutorisationsPointageMusique: listerAutorisationsPointageMusique,
+    accorderAutorisationPointageMusique: accorderAutorisationPointageMusique,
+    retirerAutorisationPointageMusique: retirerAutorisationPointageMusique,
+    listerDisponibilitesMusique: listerDisponibilitesMusique,
+    enregistrerDisponibiliteMusique: enregistrerDisponibiliteMusique,
+    supprimerDisponibiliteMusique: supprimerDisponibiliteMusique,
+    listerHistoriqueDisponibilitesMusique: listerHistoriqueDisponibilitesMusique,
     listerProgrammesMusique: listerProgrammesMusique,
     creerProgrammeMusique: creerProgrammeMusique,
     creerProgrammeCompletMusique: creerProgrammeCompletMusique,
