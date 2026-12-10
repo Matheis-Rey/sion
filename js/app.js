@@ -229,11 +229,7 @@
         var cibleNavigation = this.getAttribute("data-sion-nav");
         fermerNavigation();
         if (cibleNavigation === "menu-groupe-musical") {
-          if (typeof window.SionOuvrirGroupeMusical === "function") {
-            window.SionOuvrirGroupeMusical();
-          } else {
-            document.dispatchEvent(new CustomEvent("sion:ouvrir-module-musique"));
-          }
+          window.SionOuvrirGroupeMusical();
           return;
         }
         var commande = $(cibleNavigation);
@@ -247,11 +243,7 @@
       fermerNavigation();
       var cle = normaliser(nom);
       if (cle === "groupe musical") {
-        if (typeof window.SionOuvrirGroupeMusical === "function") {
-          window.SionOuvrirGroupeMusical();
-        } else {
-          document.dispatchEvent(new CustomEvent("sion:ouvrir-module-musique"));
-        }
+        window.SionOuvrirGroupeMusical();
         return;
       }
       window.alert("L'espace « " + nom + " » n'a pas encore de module dédié dans cette version de SION.");
@@ -2550,10 +2542,15 @@
     montrer("plus");
   }
 
-  // Point d’entrée public pour afficher la vue hôte des modules intégrés.
+  // Points d’entrée publics des vues hôtes.
   window.SionAfficherVuePlus = montrerPlus;
-  // Vue autonome du Groupe musical : elle ne passe jamais par « Plus ».
   window.SionAfficherVueMusique = function () { montrer("musique"); };
+  // L’application ouvre la vue, puis demande au module d’afficher son panneau.
+  // Cette fonction existe dès le chargement de app.js, sans dépendre de l'initialisation du module.
+  window.SionOuvrirGroupeMusical = function () {
+    montrer("musique");
+    document.dispatchEvent(new CustomEvent("sion:ouvrir-module-musique"));
+  };
 
   function dateHeure(iso) {
     var d = new Date(iso);
