@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "31";
+  var VERSION = "32";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -163,6 +163,13 @@
     if (etat.membre) {
       $("nav-member-name").textContent = nomComplet(etat.membre) || "Mon espace SION";
       $("nav-member-departments").textContent = (etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
+      var avatarNavigation = $("nav-member-avatar");
+      if (avatarNavigation) {
+        remplirAvatar(avatarNavigation, etat.membre);
+        chargerPhotos([etat.membre.photo_path]).then(function (nouveau) {
+          if (nouveau && etat.membre && avatarNavigation.isConnected) { remplirAvatar(avatarNavigation, etat.membre); }
+        });
+      }
       $("accueil-nom").textContent = nomComplet(etat.membre);
       var heure = new Date().getHours();
       $("accueil-salutation").textContent = (heure < 12 ? "Bonjour" : (heure < 18 ? "Bon après-midi" : "Bonsoir")) + " " + (etat.membre.prenom || "");
