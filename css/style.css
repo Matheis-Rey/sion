@@ -705,3 +705,19 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
 .detail-programme[hidden] { display: none; }
 .detail-programme .carte { margin-bottom: 0.85rem; }
 .detail-programme a.lien-contact { display: inline-block; margin: 0.35rem 0; }
+
+
+/* Module Musique — présences et disponibilités */
+.musique-presence-ligne,
+.musique-disponibilite-ligne {
+  border: 1px solid var(--bordure, #e4e8e5);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 10px 0;
+  background: var(--surface, #fff);
+}
+.musique-presence-ligne strong { display: block; margin-bottom: 6px; }
+.musique-presence-ligne .champ-musique { margin-top: 8px; }
+.musique-presence-ligne .bouton,
+.musique-disponibilite-ligne .bouton { margin-top: 8px; }
+.musique-presence-ligne .message.erreur { color: #a12828; }
