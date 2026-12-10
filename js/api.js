@@ -261,6 +261,12 @@
       });
   }
 
+  function attribuerInvitation(membreId, invitantId) {
+    return client.from("member_invitation_attributions")
+      .insert({ member_id: membreId, invited_by_member_id: invitantId })
+      .then(verifier);
+  }
+
   function listerBilanInvitations() {
     return Promise.all([
       client.from("member_invitation_attributions")
