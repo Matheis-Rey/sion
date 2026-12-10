@@ -63,10 +63,28 @@ function renderPhotos(rows){
  var grid=el("div","media-gallery-grid"),count=0;rows.forEach(function(ev){var photos=eventFiles(ev,"photo");if(photos.length){grid.appendChild(photoAlbumCard(ev,photos));count++;}});if(count)rootList().appendChild(grid);return count;
 }
 function rootList(){return document.getElementById("media-events");}
+function renderDateResults(rows,list){
+ var count=0;
+ rows.forEach(function(ev){
+  var group=el("article","carte mediatheque-event");
+  group.appendChild(el("h2","",ev.titre));
+  group.appendChild(el("p","mediatheque-event-meta",dateFR(ev.date_evenement)+" · "+ev.type_activite));
+  var photos=eventFiles(ev,"photo");
+  if(photos.length){group.appendChild(el("h3","","Photos"));group.appendChild(photoAlbumCard(ev,photos));count+=photos.length;}
+  var videos=eventFiles(ev,"video");
+  if(videos.length){group.appendChild(el("h3","","Vidéos"));videos.forEach(function(f){group.appendChild(videoCard(f,ev));count++;});}
+  var audios=eventFiles(ev,"audio");
+  if(audios.length){group.appendChild(el("h3","","Audios"));audios.forEach(function(f){group.appendChild(audioCard(f,ev));count++;});}
+  if((ev.resume_culte||"").trim()){group.appendChild(el("h3","","Résumé"));group.appendChild(el("p","mediatheque-summary",ev.resume_culte));count++;}
+  if(group.children.length>2)list.appendChild(group);
+ });
+ return count;
+}
 function draw(){
  var list=rootList();if(!list)return;list.textContent="";var admin=document.getElementById("media-admin-events");admin.textContent="";admin.hidden=!manager;if(manager){admin.appendChild(el("h2","sous-titre-page","Ajouter ou gérer les médias"));events.slice().sort(sortEvents).forEach(function(ev){var box=el("article","carte mediatheque-event");box.appendChild(el("strong","",ev.titre+" · "+dateFR(ev.date_evenement)));var tools=el("div","mediatheque-upload");[["photo","＋ Photos"],["audio","＋ Audio"],["video","＋ Vidéo"]].forEach(function(x){var lab=el("label","mediatheque-upload-label",x[1]);lab.appendChild(upload(ev,x[0]));tools.appendChild(lab);});box.appendChild(tools);var actions=el("div","mediatheque-upload");actions.appendChild(button("Modifier","bouton-secondaire",function(){eventForm(ev);}));actions.appendChild(button("Supprimer l’événement","bouton-texte bouton-danger-texte",function(){if(confirm("Supprimer cet événement et tous ses fichiers ?"))api.supprimerEvenementMediatheque(ev.id).then(refresh).catch(function(e){msg(e.message,"erreur");});}));box.appendChild(actions);admin.appendChild(box);});}document.querySelectorAll(".mediatheque-filtre").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.filter===filter?"true":"false");});
  var d=document.getElementById("media-date").value,rows=events.slice().sort(sortEvents).filter(function(e){return !d||e.date_evenement===d;}),count=0;
- if(filter==="photo"){count=renderPhotos(rows);}
+ if(d){count=renderDateResults(rows,list);}
+ else if(filter==="photo"){count=renderPhotos(rows);}
  else if(filter==="video"){var grid=el("div","media-gallery-grid");rows.forEach(function(ev){eventFiles(ev,"video").forEach(function(f){grid.appendChild(videoCard(f,ev));count++;});});if(count)list.appendChild(grid);}
  else if(filter==="audio"){rows.forEach(function(ev){eventFiles(ev,"audio").forEach(function(f){list.appendChild(audioCard(f,ev));count++;});});}
  else if(filter==="summary"){rows.forEach(function(ev){if((ev.resume_culte||"").trim()){var c=el("article","carte mediatheque-event");c.appendChild(el("h2","",ev.titre));c.appendChild(el("p","mediatheque-event-meta",dateFR(ev.date_evenement)+" · "+ev.type_activite));c.appendChild(el("p","mediatheque-summary",ev.resume_culte));list.appendChild(c);count++;}});}
