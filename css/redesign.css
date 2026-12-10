@@ -396,3 +396,11 @@ input:focus, select:focus, textarea:focus {
 .musique-groupe-programmes>h3{margin:16px 0 10px;color:var(--sion-green);font-size:1rem;font-weight:800}
 .musique-programme-carte h4{margin:0 0 8px;color:var(--sion-green)}
 @media(max-width:390px){.musique-navigation{gap:4px;padding:5px}.musique-navigation-label{font-size:.68rem}.musique-navigation-item{min-height:76px}}
+
+/* Recueil des chants : ordre liturgique et repères de date */
+.musique-recueil-groupe{margin:18px 0 22px}
+.musique-recueil-groupe>h3{margin:0 0 10px;padding:9px 12px;border-left:4px solid var(--sion-gold);border-radius:0 10px 10px 0;background:var(--sion-cream);color:var(--sion-green);font-weight:800}
+.musique-recueil-carte{margin:8px 0;padding:13px 15px}
+.musique-recueil-carte>strong{color:var(--sion-green)}
+.musique-recueil-carte .fonctions{margin:5px 0 2px;font-weight:700}
+.musique-recueil-carte .aide{margin:2px 0;color:var(--texte-secondaire)}

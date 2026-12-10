@@ -590,41 +590,43 @@
   }
 
   function chargerChants() {
-    statut("Chargement du catalogue…");
-    SionApi.listerChantsMusique().then(function (lignes) {
-      chants = lignes || [];
-      afficherChants();
+    statut("Chargement du recueil…");
+    SionApi.listerRecueilChantsMusique().then(function (lignes) {
+      afficherChants(lignes || []);
       statut("");
     }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
   }
 
-  function afficherChants() {
+  function afficherChants(lignes) {
     listeChants.textContent = "";
-    if (!chants.length) listeChants.appendChild(creer("p", "aide", "Aucune chanson dans le catalogue."));
-    chants.forEach(function (chant) {
-      var carte = creer("article", "carte");
-      carte.appendChild(creer("strong", null, chant.titre));
-      carte.appendChild(creer("p", "fonctions", "Tonalité : " + (chant.tonalite || "À définir")));
-      if (!lectureSeule) {
-        carte.appendChild(bouton("Modifier la fiche du chant", "bouton bouton-secondaire", function () {
-          var titre = window.prompt("Titre du chant :", chant.titre);
-          if (titre === null) return;
-          var tonalite = window.prompt("Tonalité de référence :", chant.tonalite);
-          if (tonalite === null || TONALITES.indexOf(tonalite.trim()) === -1) {
-            statut("Tonalité non reconnue.", true); return;
-          }
-          var mode = window.prompt("Mode : majeur ou mineur", chant.mode);
-          if (mode === null || ["majeur","mineur"].indexOf(mode.trim().toLowerCase()) === -1) {
-            statut("Mode invalide.", true); return;
-          }
-          var infos = window.prompt("Informations complémentaires :", chant.informations || "");
-          if (infos === null) return;
-          SionApi.modifierChantMusique(chant.id, {
-            titre: titre.trim(), tonalite: tonalite.trim(), mode: mode.trim().toLowerCase(), informations: infos.trim()
-          }).then(chargerChants).catch(function (e) { statut(SionApi.messageErreur(e), true); });
-        }));
-      }
-      listeChants.appendChild(carte);
+    var groupes = MOMENTS.map(function (moment) {
+      return { id: moment[0], titre: moment[1], chants: (lignes || []).filter(function (l) {
+        return l.type_prestation === moment[0];
+      }) };
+    });
+    var total = groupes.reduce(function (n, g) { return n + g.chants.length; }, 0);
+    if (!total) {
+      listeChants.appendChild(creer("p", "aide", "Les chants ajoutés aux programmes apparaîtront ici, classés par moment du culte."));
+      return;
+    }
+    groupes.forEach(function (g) {
+      var section = creer("section", "musique-recueil-groupe");
+      section.appendChild(creer("h3", null, g.titre));
+      if (!g.chants.length) section.appendChild(creer("p", "aide", "Aucun chant pour ce moment."));
+      g.chants.sort(function (a, b) {
+        var da = a.programme && a.programme.date_programme || "";
+        var db = b.programme && b.programme.date_programme || "";
+        return db.localeCompare(da) || (a.ordre || 0) - (b.ordre || 0);
+      }).forEach(function (chant) {
+        var carte = creer("article", "carte musique-recueil-carte");
+        carte.appendChild(creer("strong", null, chant.titre_chant));
+        carte.appendChild(creer("p", "fonctions", "Tonalité : " + (chant.tonalite_utilisee || "À définir")));
+        if (chant.programme && chant.programme.date_programme) {
+          carte.appendChild(creer("p", "aide", "Date : " + dateFr(chant.programme.date_programme, null)));
+        }
+        section.appendChild(carte);
+      });
+      listeChants.appendChild(section);
     });
   }
 
