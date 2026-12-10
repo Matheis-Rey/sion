@@ -1,0 +1,24 @@
+name: Nettoyage automatique de la médiathèque
+
+on:
+  schedule:
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Supprimer les audios et vidéos de plus de 30 jours
+        env:
+          CRON_KEY: ${{ secrets.SION_MEDIATHEQUE_CRON_KEY }}
+        run: |
+          if [ -z "$CRON_KEY" ]; then
+            echo "Le secret SION_MEDIATHEQUE_CRON_KEY doit être configuré dans GitHub Actions."
+            exit 1
+          fi
+          curl --fail --silent --show-error \
+            -X POST "https://mpiucntsccpsnykybply.supabase.co/functions/v1/mediatheque" \
+            -H "Content-Type: application/json" \
+            -H "x-sion-cron-key: $CRON_KEY" \
+            -d '{"action":"cleanup"}'
