@@ -128,3 +128,40 @@ begin
   end loop;
 end;
 $function$;
+
+
+-- Pending accounts and visitors remain invisible to ordinary active members.
+drop policy if exists members_lecture on public.members;
+create policy members_lecture on public.members
+for select
+using (
+  ((user_id = auth.uid()) and session_ok())
+  or (
+    statut = 'membre'
+    and compte_actif = true
+    and mdp_temporaire = false
+    and user_id is not null
+    and is_active_member()
+  )
+  or has_permission('gerer_membres')
+  or has_permission('desactiver_membres')
+  or has_permission('supprimer_membres')
+);
+
+drop policy if exists member_departments_lecture on public.member_departments;
+create policy member_departments_lecture on public.member_departments
+for select
+using (
+  has_permission('gerer_membres')
+  or (
+    is_active_member()
+    and exists (
+      select 1 from public.members m
+      where m.id = member_id
+        and m.statut = 'membre'
+        and m.compte_actif = true
+        and m.mdp_temporaire = false
+        and m.user_id is not null
+    )
+  )
+);
