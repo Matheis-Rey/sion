@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "29";
+  var VERSION = "30";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -185,13 +185,15 @@
     $("nav-drawer").hidden = !connecte;
     $("nav-drawer").setAttribute("aria-hidden", connecte ? "false" : "true");
     if (!connecte) { fermerNavigation(); }
-    $("onglets").hidden = !avecOnglets;
+    $("onglets").hidden = true;
     vueActuelle = nom;
     majSoutien();
     synchroniserNavigation();
 
     var actif = "onglet-membres";
-    if (nom === "fiche") {
+    if (nom === "accueil") {
+      actif = "";
+    } else if (nom === "fiche") {
       actif = "onglet-fiche";
     } else if (nom === "evenements" || nom === "evenement") {
       actif = "onglet-evenements";
@@ -2000,8 +2002,8 @@
 
   function majSoutien() {
     var lien = parametres.ligne ? urlSure(parametres.ligne.lien_wave) : "";
-    var avecOnglets = VUES_AVEC_ONGLETS.indexOf(vueActuelle) !== -1;
-    var visible = lien !== "" && avecOnglets;
+    var connecte = VUES_CONNECTEES.indexOf(vueActuelle) !== -1;
+    var visible = lien !== "" && connecte;
     var bouton = $("btn-soutien");
 
     if (lien) {
@@ -2011,10 +2013,7 @@
     }
     bouton.hidden = !visible;
 
-    var classes = [];
-    if (avecOnglets) { classes.push("avec-onglets"); }
-    if (visible) { classes.push("avec-soutien"); }
-    document.body.classList.toggle("avec-onglets", avecOnglets);
+    document.body.classList.remove("avec-onglets");
     document.body.classList.toggle("avec-soutien", visible);
   }
 
