@@ -1005,8 +1005,10 @@
 
     panneau = creer("section", "carte");
     panneau.hidden = true;
-    panneau.appendChild(bouton("← Retour au menu Plus", "bouton-texte", function () {
+    panneau.appendChild(bouton("← Retour à l’accueil", "bouton-texte", function () {
       panneau.hidden = true; menuListe.hidden = false; statut("");
+      var accueil = document.getElementById("nav-home");
+      if (accueil) accueil.click();
     }));
     panneau.appendChild(creer("h2", null, "Espace du Groupe musical"));
     panneau.appendChild(creer("p", "aide", "Tout membre du groupe musical peut créer un programme. La préparation et la validation du répertoire sont réservées aux Leads du programme et au responsable musical."));
@@ -1078,19 +1080,17 @@
     contenu.appendChild(panneau);
 
     function ouvrirModuleMusique() {
-      // Le bouton de la barre latérale est déjà filtré selon les droits.
-      // Ne pas bloquer son ouverture à cause de l'état du menu interne « Plus ».
+      // Ouvrir directement la vue dédiée, sans afficher la page « Plus ».
       if (!menuItem || !menuListe || !panneau) return;
-      var vuePlus = document.getElementById("vue-plus");
-      // Afficher la vue hôte avant le panneau, depuis l’accueil comme la barre latérale.
-      if (vuePlus && vuePlus.hidden && typeof window.SionAfficherVuePlus === "function") {
-        window.SionAfficherVuePlus();
+      if (typeof window.SionAfficherVueMusique === "function") {
+        window.SionAfficherVueMusique();
       }
-      if (vuePlus && vuePlus.hidden) {
-        statut("L’espace musical ne peut pas être affiché : la page principale est indisponible.", true);
+      var vueMusique = document.getElementById("vue-musique");
+      if (!vueMusique || vueMusique.hidden) {
+        statut("La vue du Groupe musical est indisponible.", true);
         return;
       }
-      menuListe.hidden = true; panneau.hidden = false; choisirOnglet(ongletActif);
+      menuListe.hidden = true; panneau.hidden = false; choisirOnglet("programmes");
       var homeMusique = document.getElementById("accueil-musique");
       var raccourciPlus = document.querySelector('[data-sion-nav="onglet-plus"]');
       if (homeMusique) homeMusique.setAttribute("aria-current", "page");
@@ -1152,7 +1152,8 @@
   function initialiser() {
     if (!window.SionApi) return;
     var vuePlus = document.getElementById("vue-plus");
-    var contenu = vuePlus && vuePlus.querySelector(".contenu");
+    var vueMusique = document.getElementById("vue-musique");
+    var contenu = vueMusique && vueMusique.querySelector(".contenu");
     menuListe = vuePlus && vuePlus.querySelector(".menu-liste");
     if (!contenu || !menuListe) return;
     initialiserInterface(contenu);
