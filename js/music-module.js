@@ -1249,10 +1249,11 @@
       SionApi.listerBaremesCotisationsMusique(),
       SionApi.listerEcrituresCotisationsMusique(),
       SionApi.listerHistoriqueCotisationsMusique(),
+      SionApi.listerHistoriqueBaremesCotisationsMusique(),
       (estOperateurCotisation || estPasteur) ? SionApi.listerMembresMusique() : Promise.resolve([])
     ]).then(function (r) {
-      var baremes = r[0] || [], ecritures = r[1] || [], historique = r[2] || [];
-      var listeMembres = r[3] || [];
+      var baremes = r[0] || [], ecritures = r[1] || [], historique = r[2] || [], historiqueBaremes = r[3] || [];
+      var listeMembres = r[4] || [];
       if (listeMembres.length) membres = listeMembres;
       contenu.textContent = "";
 
@@ -1442,6 +1443,13 @@
         hist.appendChild(creer("p","aide",new Date(ev.event_at).toLocaleString("fr-FR",{timeZone:"Africa/Abidjan"})+
           " — "+[aa.prenom,aa.nom].filter(Boolean).join(" ")+" : "+[mm.prenom,mm.nom].filter(Boolean).join(" ")+
           " — "+(ev.amount<0?"Annulation ":"Paiement ")+montant(ev.amount)));
+      });
+      var baremesVisibles = historiqueBaremes.filter(function(x){return estOperateurCotisation||estPasteur||x.member_id===membreConnecteId;});
+      baremesVisibles.slice(0,100).forEach(function(ev){
+        var mm=ev.membre||{},aa=ev.auteur||{};
+        hist.appendChild(creer("p","aide",new Date(ev.event_at).toLocaleString("fr-FR",{timeZone:"Africa/Abidjan"})+
+          " — "+[aa.prenom,aa.nom].filter(Boolean).join(" ")+" : "+[mm.prenom,mm.nom].filter(Boolean).join(" ")+
+          " — Barème mensuel fixé à "+montant(ev.monthly_amount)+" à partir de "+ev.effective_month));
       });
       contenu.appendChild(hist);
       statut("");
