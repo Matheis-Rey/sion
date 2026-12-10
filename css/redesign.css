@@ -262,12 +262,13 @@ input:focus, select:focus, textarea:focus {
 @media (min-width:900px) {
   .nav-scrim { display:none !important; }
   .nav-drawer { transform:translateX(0); width:258px; box-shadow:none; }
-  .barre, .vue { margin-left:258px; }
+  body.sion-authenticated .barre, body.sion-authenticated .vue { margin-left:258px; }
   .barre { position:sticky; }
   .vue .contenu { max-width:900px; }
   .nav-control.nav-menu { display:inline-flex; }
   body.sion-nav-collapsed .nav-drawer { width:76px; padding-left:10px; padding-right:10px; }
-  body.sion-nav-collapsed .barre, body.sion-nav-collapsed .vue { margin-left:76px; }
+  body.sion-authenticated.sion-nav-collapsed .barre,
+  body.sion-authenticated.sion-nav-collapsed .vue { margin-left:76px; }
   body.sion-nav-collapsed .nav-brand { justify-content:center; padding-left:0; padding-right:0; }
   body.sion-nav-collapsed .nav-brand span,
   body.sion-nav-collapsed .nav-section h2,
