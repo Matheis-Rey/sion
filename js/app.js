@@ -177,6 +177,15 @@
     var menuDesktop = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
     $("btn-nav-menu").setAttribute("aria-expanded", menuDesktop ? "true" : "false");
     $("btn-nav-menu").setAttribute("aria-label", menuDesktop ? "Réduire le menu" : "Ouvrir le menu");
+    window.addEventListener("resize", function () {
+      var desktop = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
+      var reduit = document.body.classList.contains("sion-nav-collapsed");
+      var ouvert = $("nav-drawer").classList.contains("ouvert");
+      $("btn-nav-menu").setAttribute("aria-expanded", desktop ? (reduit ? "false" : "true") : (ouvert ? "true" : "false"));
+      $("btn-nav-menu").setAttribute("aria-label", desktop
+        ? (reduit ? "Développer le menu" : "Réduire le menu")
+        : (ouvert ? "Fermer le menu" : "Ouvrir le menu"));
+    });
     $("btn-nav-menu").addEventListener("click", function () {
       if (window.matchMedia && window.matchMedia("(min-width: 900px)").matches) {
         var reduit = document.body.classList.toggle("sion-nav-collapsed");
