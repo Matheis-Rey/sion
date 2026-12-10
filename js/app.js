@@ -2,7 +2,7 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
   var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -35,7 +35,7 @@
   var retourNavigationEnCours = false;
   var STATUTS_TICKET = { nouveau: "Nouveau", en_cours: "En cours", resolu: "Résolu" };
   var NOMS_VUES = {
-    accueil: "Accueil", musique: "Groupe musical", mediatheque: "Médiathèque", fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
+    accueil: "Accueil", musique: "Groupe musical", mediatheque: "Médiathèque", fiche: "Ma fiche", familles: "Familles", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
     responsables: "Responsables", plus: "Plus", notifications: "Notifications", "notification-detail": "Détail d’une notification", evenements: "Événements", evenement: "Détail d'un événement",
     "evenement-form": "Formulaire d'un événement", priere: "Mes sujets de prière", "priere-recues": "Sujets de prière reçus",
     "priere-detail": "Détail d'un sujet de prière", parametres: "Paramètres", contacts: "Contacts et réseaux sociaux",
@@ -57,6 +57,7 @@
   var emailDetail = "";
   var boiteNotifications = { lignes: [], filtre: "nouvelles", charge: false };
   var notificationCourante = null;
+  var familleCourante = { profil: null, enfants: [], membres: [] };
 
   function vide() {
     return { membre: null, prive: null, fonctions: [], departements: [], permissions: [] };
@@ -154,7 +155,7 @@
     if ($("accueil-priere-recues")) { $("accueil-priere-recues").hidden = !peutRecevoirPriere(); }
     if ($("accueil-tickets-recus")) { $("accueil-tickets-recus").hidden = !peutSupport(); }
     var cibleActive = {
-      accueil: "nav-home", mediatheque: "menu-mediatheque", fiche: "onglet-fiche", membres: "onglet-membres",
+      accueil: "nav-home", mediatheque: "menu-mediatheque", fiche: "onglet-fiche", familles: "menu-familles", membres: "onglet-membres",
       detail: detailOrigine === "responsables" ? "menu-responsables" : "onglet-membres",
       ajout: "onglet-membres", evenements: "onglet-evenements", evenement: "onglet-evenements",
       "evenement-form": "onglet-evenements", responsables: "menu-responsables",
@@ -251,6 +252,10 @@
         fermerNavigation();
         if (cibleNavigation === "menu-groupe-musical") {
           window.SionOuvrirGroupeMusical();
+          return;
+        }
+        if (cibleNavigation === "menu-familles") {
+          ouvrirFamilles();
           return;
         }
         var commande = $(cibleNavigation);
@@ -1731,6 +1736,81 @@
           bouton.disabled = false;
           bouton.textContent = "Enregistrer la photo";
         });
+    });
+  }
+
+  /* ---------- Espace Familles ---------- */
+  function dateNaissanceTexte(date) {
+    return date ? new Date(date + "T12:00:00").toLocaleDateString("fr-FR", {day:"numeric",month:"long",year:"numeric"}) : "Date inconnue";
+  }
+  function ageEnAnnees(date) {
+    var d=new Date(date+"T12:00:00"), n=new Date(), a=n.getFullYear()-d.getFullYear();
+    if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))a--;
+    return Math.max(0,a);
+  }
+  function remplirSelectConjoints(membres,valeur) {
+    var select=$("fam-conjoint"); select.textContent="";
+    var videOption=creer("option","","Choisir le conjoint membre…"); videOption.value=""; select.appendChild(videOption);
+    membres.filter(function(m){return m.id!==etat.membre.id&&m.statut==="membre"&&m.compte_actif===true&&m.mdp_temporaire===false;})
+      .sort(function(a,b){return comparer(nomComplet(a),nomComplet(b));}).forEach(function(m){var o=creer("option","",nomComplet(m));o.value=m.id;select.appendChild(o);});
+    select.value=valeur||"";
+  }
+  function afficherEnfantsFamille() {
+    var zone=$("fam-enfants-liste"); zone.textContent="";
+    if(!familleCourante.enfants.length){zone.appendChild(creer("p","aide","Aucun enfant enregistré pour le moment."));return;}
+    familleCourante.enfants.forEach(function(enfant){
+      var ligne=creer("article","carte carte-enfant");
+      ligne.appendChild(creer("strong","",enfant.first_name+" "+enfant.last_name));
+      ligne.appendChild(creer("p","aide",dateNaissanceTexte(enfant.date_of_birth)+" · "+ageEnAnnees(enfant.date_of_birth)+" an(s)"));
+      var supprimer=creer("button","bouton bouton-secondaire","Retirer");supprimer.type="button";
+      supprimer.addEventListener("click",function(){
+        if(!window.confirm("Retirer "+enfant.first_name+" "+enfant.last_name+" de cette fiche familiale ?"))return;
+        supprimer.disabled=true;
+        SionApi.supprimerEnfant(enfant.id).then(function(){return SionApi.chargerFamille(etat.membre.id);})
+          .then(function(r){familleCourante.enfants=r.enfants||[];$("fam-enfants").value=familleCourante.enfants.length?"oui":"non";$("fam-enfants-form-bloc").hidden=!familleCourante.enfants.length;afficherEnfantsFamille();})
+          .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));supprimer.disabled=false;});
+      }); ligne.appendChild(supprimer);zone.appendChild(ligne);
+    });
+  }
+  function chargerEspaceFamilles() {
+    if(!etat.membre)return;
+    $("fam-nom-membre").textContent=nomComplet(etat.membre);
+    $("fam-situation").textContent=etat.membre.situation_matrimoniale||"Situation matrimoniale non renseignée";
+    afficherMessage($("msg-familles"),"");
+    Promise.all([SionApi.chargerFamille(etat.membre.id),SionApi.listerMembres()]).then(function(r){
+      familleCourante.profil=r[0].profil||{};familleCourante.enfants=r[0].enfants||[];familleCourante.membres=r[1]||[];
+      var marie=etat.membre.situation_matrimoniale==="Marié(e)";
+      $("fam-conjoint-bloc").hidden=!marie;
+      $("fam-conjoint-membre").value=familleCourante.profil.spouse_member_id?"oui":"non";
+      remplirSelectConjoints(familleCourante.membres,familleCourante.profil.spouse_member_id);
+      $("fam-conjoint-select-bloc").hidden=!marie||$("fam-conjoint-membre").value!=="oui";
+      $("fam-conjoint-nom-bloc").hidden=!marie||$("fam-conjoint-membre").value!=="non";
+      $("fam-conjoint-nom").value=familleCourante.profil.spouse_name||"";
+      $("fam-enfants").value=familleCourante.enfants.length||familleCourante.profil.has_children?"oui":"non";
+      $("fam-enfants-form-bloc").hidden=$("fam-enfants").value!=="oui";afficherEnfantsFamille();
+    }).catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));});
+  }
+  function ouvrirFamilles(){montrer("familles");chargerEspaceFamilles();}
+  function initialiserFamilles() {
+    $("fam-conjoint-membre").addEventListener("change",function(){$("fam-conjoint-select-bloc").hidden=this.value!=="oui";$("fam-conjoint-nom-bloc").hidden=this.value!=="non";});
+    $("fam-enfants").addEventListener("change",function(){$("fam-enfants-form-bloc").hidden=this.value!=="oui";});
+    $("form-famille").addEventListener("submit",function(e){
+      e.preventDefault();var marie=etat.membre.situation_matrimoniale==="Marié(e)",membre=marie&&$("fam-conjoint-membre").value==="oui";
+      var profil={spouse_member_id:membre?$("fam-conjoint").value:null,spouse_name:marie&&!membre?$("fam-conjoint-nom").value.trim()||null:null,has_children:$("fam-enfants").value==="oui"||familleCourante.enfants.length>0};
+      if(membre&&!profil.spouse_member_id){afficherMessage($("msg-familles"),"Sélectionnez le conjoint dans la liste.");return;}
+      var bouton=$("btn-famille-enregistrer");bouton.disabled=true;
+      SionApi.enregistrerProfilFamille(etat.membre.id,profil).then(function(){familleCourante.profil=profil;afficherMessage($("msg-familles"),"Les informations familiales ont été enregistrées.","ok");})
+        .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));}).then(function(){bouton.disabled=false;});
+    });
+    $("form-ajout-enfant").addEventListener("submit",function(e){
+      e.preventDefault();var prenom=$("fam-enfant-prenom").value.trim(),nom=$("fam-enfant-nom").value.trim(),naissance=$("fam-enfant-naissance").value;
+      if(!prenom||!nom||!naissance){afficherMessage($("msg-familles"),"Renseignez le prénom, le nom et la date de naissance.");return;}
+      if(naissance>new Date().toISOString().slice(0,10)){afficherMessage($("msg-familles"),"La date de naissance ne peut pas être dans le futur.");return;}
+      var bouton=$("btn-enfant-ajouter");bouton.disabled=true;
+      SionApi.ajouterEnfant(etat.membre.id,{first_name:prenom,last_name:nom,date_of_birth:naissance,second_parent_member_id:familleCourante.profil&&familleCourante.profil.spouse_member_id})
+        .then(function(){$("form-ajout-enfant").reset();return SionApi.chargerFamille(etat.membre.id);})
+        .then(function(r){familleCourante.enfants=r.enfants||[];$("fam-enfants").value="oui";$("fam-enfants-form-bloc").hidden=false;afficherEnfantsFamille();afficherMessage($("msg-familles"),"L'enfant a été ajouté à la fiche familiale.","ok");})
+        .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));}).then(function(){bouton.disabled=false;});
     });
   }
 
@@ -3783,6 +3863,7 @@
     initMembres();
     initPhoto();
     initAjout();
+    initialiserFamilles();
   initSuiviVisiteurs();
     initMdp();
     initAcces();
