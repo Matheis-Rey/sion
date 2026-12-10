@@ -2,8 +2,8 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
-  var VUES_CONNECTEES = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES_CONNECTEES = ["accueil", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -35,7 +35,7 @@
   var retourNavigationEnCours = false;
   var STATUTS_TICKET = { nouveau: "Nouveau", en_cours: "En cours", resolu: "Résolu" };
   var NOMS_VUES = {
-    fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
+    accueil: "Accueil", fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
     responsables: "Responsables", plus: "Plus", evenements: "Événements", evenement: "Détail d'un événement",
     "evenement-form": "Formulaire d'un événement", priere: "Mes sujets de prière", "priere-recues": "Sujets de prière reçus",
     "priere-detail": "Détail d'un sujet de prière", parametres: "Paramètres", contacts: "Contacts et réseaux sociaux",
@@ -128,6 +128,13 @@
     if (etat.membre) {
       $("nav-member-name").textContent = nomComplet(etat.membre) || "Mon espace SION";
       $("nav-member-departments").textContent = (etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
+      $("accueil-nom").textContent = nomComplet(etat.membre);
+      var heure = new Date().getHours();
+      $("accueil-salutation").textContent = (heure < 12 ? "Bonjour" : (heure < 18 ? "Bon après-midi" : "Bonsoir")) + " " + (etat.membre.prenom || "");
+      var departements = etat.departements || [];
+      $("accueil-section-departements").hidden = departements.length === 0;
+      $("accueil-departements").textContent = departements.map(function (d) { return d.nom; }).join(" · ");
+      $("accueil-musique").hidden = $("nav-musique").hidden;
     }
   }
 
@@ -144,6 +151,7 @@
     });
     $("btn-nav-back").addEventListener("click", retourNavigation);
     $("nav-scrim").addEventListener("click", fermerNavigation);
+    $("nav-home").addEventListener("click", function () { fermerNavigation(); montrer("accueil"); });
     $("nav-logout").addEventListener("click", function () { fermerNavigation(); deconnexion(); });
     document.querySelectorAll("[data-sion-nav]").forEach(function (bouton) {
       bouton.addEventListener("click", function () {
@@ -493,7 +501,7 @@
           return chargerReferences().then(function () {
             etat = donnees;
             afficherFiche();
-            montrer("fiche");
+            montrer("accueil");
             chargerParametres();
           });
         });
@@ -2006,7 +2014,8 @@
     var classes = [];
     if (avecOnglets) { classes.push("avec-onglets"); }
     if (visible) { classes.push("avec-soutien"); }
-    document.body.className = classes.join(" ");
+    document.body.classList.toggle("avec-onglets", avecOnglets);
+    document.body.classList.toggle("avec-soutien", visible);
   }
 
   function rafraichirParametres() {
