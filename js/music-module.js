@@ -1080,20 +1080,19 @@
     contenu.appendChild(panneau);
 
     function ouvrirModuleMusique() {
-      // Une seule fonction publique dessert la barre latérale et la tuile d'accueil.
       if (!menuItem || !menuListe || !panneau) {
         console.error("[SION Musique] Module non initialisé.");
         return;
       }
-      if (typeof window.SionAfficherVueMusique !== "function") {
-        console.error("[SION Musique] Route de la vue dédiée indisponible.");
+      var vueMusique = document.getElementById("vue-musique");
+      if (!vueMusique) {
+        console.error("[SION Musique] Vue dédiée introuvable.");
         return;
       }
-      window.SionAfficherVueMusique();
-      var vueMusique = document.getElementById("vue-musique");
-      if (!vueMusique || vueMusique.hidden) {
-        console.error("[SION Musique] La vue dédiée n'a pas été affichée.");
-        return;
+      // La navigation vers la vue est pilotée exclusivement par app.js.
+      // Le module ne fait ici qu'afficher son contenu.
+      if (vueMusique.hidden && typeof window.SionAfficherVueMusique === "function") {
+        window.SionAfficherVueMusique();
       }
       menuListe.hidden = true;
       panneau.hidden = false;
@@ -1101,8 +1100,9 @@
       var homeMusique = document.getElementById("accueil-musique");
       if (homeMusique) homeMusique.setAttribute("aria-current", "page");
     }
-    window.SionOuvrirGroupeMusical = ouvrirModuleMusique;
-    menu.addEventListener("click", ouvrirModuleMusique);
+    menu.addEventListener("click", function () {
+      window.SionOuvrirGroupeMusical();
+    });
     document.addEventListener("sion:ouvrir-module-musique", ouvrirModuleMusique);
     var plus = document.getElementById("onglet-plus");
     if (plus) plus.addEventListener("click", function () {
