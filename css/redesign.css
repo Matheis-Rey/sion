@@ -318,6 +318,8 @@ input:focus, select:focus, textarea:focus {
 .accueil-aide strong { font-size:.9rem; }
 .accueil-aide small { color:var(--sion-muted); font-size:.78rem; }
 .nav-home { width:100%; border:0; background:transparent; cursor:pointer; text-align:left; }
+.accueil-contenu > .accueil-bienvenue { margin:0; }
+@media (max-width:600px) { .barre #btn-deconnexion { display:none; } }
 @media (min-width:620px) { .accueil-grille { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width:380px) { .accueil-grille { grid-template-columns:1fr; } .accueil-tuile { min-height:112px; } }
 
