@@ -30,7 +30,7 @@ function build(){
  var q=el("section","mediatheque-quota");q.appendChild(el("strong","","Stockage utilisé"));var bar=el("div","mediatheque-bar"),fill=el("span");fill.id="media-fill";bar.appendChild(fill);q.appendChild(bar);var ql=el("small");ql.id="media-quota-label";q.appendChild(ql);root.appendChild(q);
  var nav=el("nav","mediatheque-filtres");[["photo","Photos"],["video","Vidéos"],["audio","Audios"],["summary","Résumés"]].forEach(function(x){var b=button(x[1],"mediatheque-filtre",function(){filter=x[0];draw();});b.dataset.filter=x[0];b.setAttribute("aria-pressed",x[0]===filter?"true":"false");nav.appendChild(b);});root.appendChild(nav);
  var search=el("section","mediatheque-search");search.appendChild(el("label","","Filtrer par date d’événement ou d’ajout"));var date=el("input");date.type="date";date.id="media-date";search.appendChild(date);search.appendChild(button("Valider","bouton-secondaire",draw));search.appendChild(button("Effacer","bouton-texte",function(){date.value="";draw();}));root.appendChild(search);
- var create=el("section","carte");create.id="media-create";create.appendChild(button("＋ Ajouter un événement","bouton",function(){eventForm();}));root.appendChild(create);
+ var create=el("section","carte");create.id="media-create";create.appendChild(button("＋ Ajouter un événement","bouton",function(){if(!manager){msg("Tu peux consulter la médiathèque, mais tu n’as pas l’autorisation de créer un événement. Contacte le Pasteur ou un responsable autorisé.","erreur");return;}eventForm();}));root.appendChild(create);
  var form=el("section","carte");form.id="media-form";form.hidden=true;root.appendChild(form);
  var admin=el("section","");admin.id="media-admin-events";root.appendChild(admin);
  var list=el("div");list.id="media-events";root.appendChild(list);
@@ -198,10 +198,10 @@ function draw(){
  }
  document.querySelectorAll(".mediatheque-filtre").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.filter===filter?"true":"false");});
  var d=document.getElementById("media-date").value,rows=events.slice().sort(sortEvents).filter(function(e){return !d||e.date_evenement===d;}),count=0;
- if(manager&&["photo","video","audio"].indexOf(filter)!==-1){
+ if(["photo","video","audio"].indexOf(filter)!==-1){
   var direct=el("section","media-direct-upload");
   direct.appendChild(el("strong","",filter==="photo"?"Ajouter directement des photos":filter==="video"?"Ajouter directement des vidéos":"Ajouter directement des audios"));
-  direct.appendChild(button(filter==="photo"?"＋ Upload photo":filter==="video"?"＋ Upload vidéo":"＋ Upload audio","bouton",function(){directUpload(filter);}));
+  direct.appendChild(button(filter==="photo"?"＋ Upload photo":filter==="video"?"＋ Upload vidéo":"＋ Upload audio",manager?"bouton":"bouton-secondaire",function(){if(!manager){msg("Tu n’as pas l’autorisation d’ajouter des fichiers. Contacte le Pasteur ou un responsable autorisé.","erreur");return;}directUpload(filter);}));
   list.appendChild(direct);
  }
  if(d){
@@ -228,7 +228,7 @@ function draw(){
  if(!count)list.appendChild(el("p","aide",d?"Aucun contenu pour cette date.":"Aucun contenu dans cette rubrique pour le moment."));
  var pct=Math.min(100,Math.round(used/quota*100));document.getElementById("media-fill").style.width=pct+"%";document.getElementById("media-quota-label").textContent=bytes(used)+" utilisés sur "+bytes(quota)+" ("+pct+"%).";
 }
-function refresh(){return api.listerMediatheque().then(function(d){events=(d.events||[]).slice().sort(sortEvents);files=(d.files||[]).slice().sort(sortFiles);used=Number(d.used_bytes||0);quota=Number(d.quota_bytes||quota);manager=!!d.can_manage;document.getElementById("media-create").hidden=!manager;draw();}).catch(function(e){msg(e.message||"Chargement impossible.","erreur");});}
+function refresh(){return api.listerMediatheque().then(function(d){events=(d.events||[]).slice().sort(sortEvents);files=(d.files||[]).slice().sort(sortFiles);used=Number(d.used_bytes||0);quota=Number(d.quota_bytes||quota);manager=!!d.can_manage;document.getElementById("media-create").hidden=false;draw();}).catch(function(e){msg(e.message||"Chargement impossible.","erreur");});}
 function open(){if(window.SionAfficherVueMediatheque)window.SionAfficherVueMediatheque();refresh();}
 function access(){return api.utilisateur().then(function(u){if(!u){activeMember=false;manager=false;return;}return api.chargerMaFiche(u.id).then(function(f){activeMember=!!(f&&f.membre&&f.membre.compte_actif&&f.membre.statut==="membre");manager=activeMember&&((f.fonctions||[]).indexOf("Pasteur")!==-1||(f.permissions||[]).indexOf("gerer_mediatheque")!==-1);});}).catch(function(){activeMember=false;manager=false;});}
 function init(){if(!api)return;initMenu();build();document.addEventListener("sion:ouvrir-module-mediatheque",open);api.surChangementSession(function(e){if(["SIGNED_IN","SIGNED_OUT","INITIAL_SESSION"].indexOf(e)!==-1)access().then(function(){if(activeMember)refresh();});});access().then(function(){if(activeMember)api.initialiserMediatheque().then(function(){if(!document.getElementById("vue-mediatheque").hidden)refresh();}).catch(function(e){msg(e.message,"erreur");});});}
