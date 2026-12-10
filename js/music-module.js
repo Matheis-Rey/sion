@@ -1,12 +1,13 @@
 (function () {
   "use strict";
 
-  var menuItem, menuListe, panneau, message, zoneProgrammes, zoneChants, zoneHistorique;
+  var menuItem, menuListe, panneau, message, zoneProgrammes, zoneChants, zoneHistorique, zoneBilan;
   var listeProgrammes, listeChants, listeHistorique, formulaireProgramme, formulaireChant, zoneDetail;
   var membres = [], programmes = [], chants = [], lignesLeads = [], lignesInstrumentistes = [];
   var zoneLeads, zoneInstrumentistes, programmeOuvert = null, membreConnecteId = null;
   var estPasteur = false, estMembreMusique = false, estResponsableMusique = false, lectureSeule = true;
   var ongletActif = "programmes";
+  var bilanLignes = [], bilanMembres = [], bilanDebut = "", bilanFin = "", bilanLeadId = "", bilanVue = "frequence";
   var programmeDeepLinkEnCours = false;
 
   var TONALITES = ["Do", "Do dièse", "Ré", "Ré dièse", "Mi", "Fa", "Fa dièse", "Sol", "Sol dièse", "La", "La dièse", "Si"];
@@ -780,6 +781,190 @@
     }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
   }
 
+  function dateLocaleISO(date) {
+    var annee = date.getFullYear();
+    var mois = String(date.getMonth() + 1).padStart(2, "0");
+    var jour = String(date.getDate()).padStart(2, "0");
+    return annee + "-" + mois + "-" + jour;
+  }
+
+  function dateDebutPeriode(mois) {
+    var maintenant = new Date();
+    if (mois === 1) return new Date(maintenant.getFullYear(), maintenant.getMonth(), 1);
+    var debut = new Date(maintenant);
+    debut.setMonth(debut.getMonth() - mois);
+    return debut;
+  }
+
+  function appliquerPeriodeBilan(mois) {
+    bilanDebut = dateLocaleISO(dateDebutPeriode(mois));
+    bilanFin = dateLocaleISO(new Date());
+    afficherBilan();
+  }
+
+  function afficherBilan() {
+    if (!listeBilan) return;
+    listeBilan.textContent = "";
+    var debut = bilanDebut || dateLocaleISO(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+    var fin = bilanFin || dateLocaleISO(new Date());
+    var lignes = bilanLignes.filter(function (ligne) {
+      return ligne.date_programme && ligne.date_programme >= debut && ligne.date_programme <= fin;
+    });
+    var selection = bilanLeadId;
+    var parLead = {};
+    lignes.forEach(function (ligne) {
+      (ligne.leads || []).forEach(function (lead) {
+        if (selection && lead.member_id !== selection) return;
+        if (!parLead[lead.member_id]) parLead[lead.member_id] = { id: lead.member_id, nom: lead.nom, moments: {}, programmes: {}, tonalites: {} };
+        var stats = parLead[lead.member_id];
+        var moment = lead.type_lead || ligne.type_prestation;
+        var cleProgramme = ligne.programme_id + "|" + moment;
+        stats.programmes[cleProgramme] = { moment: moment };
+        var tonalite = (ligne.tonalite_utilisee || "Non renseignée").trim();
+        var mode = ligne.mode_utilise || "majeur";
+        var cleTonalite = tonalite + "|" + mode;
+        stats.tonalites[cleTonalite] = (stats.tonalites[cleTonalite] || 0) + 1;
+      });
+    });
+    var momentOrdre = [["pre_culte","Prélude / Pré-culte"],["louange","Louange"],["adoration","Adoration"],["offrande","Offrande"]];
+    Object.keys(parLead).forEach(function (id) {
+      var stats = parLead[id];
+      Object.keys(stats.programmes).forEach(function (cle) {
+        var moment = stats.programmes[cle].moment;
+        stats.moments[moment] = (stats.moments[moment] || 0) + 1;
+      });
+    });
+    var totalApparitions = 0;
+    var totalChants = 0;
+    Object.keys(parLead).forEach(function (id) {
+      totalApparitions += Object.keys(parLead[id].programmes).length;
+      Object.keys(parLead[id].tonalites).forEach(function (cle) { totalChants += parLead[id].tonalites[cle]; });
+    });
+    var resume = creer("div", "musique-bilan-resume");
+    resume.appendChild(creer("strong", null, bilanLeadId ? "Bilan du Lead sélectionné" : "Bilan de tous les Leads"));
+    resume.appendChild(creer("p", "aide", totalApparitions + " prestation(s) leadée(s) · " + totalChants + " chant(s) attribué(s)"));
+    listeBilan.appendChild(resume);
+    if (!Object.keys(parLead).length) {
+      listeBilan.appendChild(creer("p", "aide", "Aucune donnée validée pour ce Lead et cette période."));
+      return;
+    }
+    if (bilanVue === "frequence") {
+      Object.keys(parLead).sort(function (a,b) { return parLead[a].nom.localeCompare(parLead[b].nom,"fr"); }).forEach(function (id) {
+        var stats = parLead[id];
+        var carte = creer("article", "carte musique-bilan-carte");
+        carte.appendChild(creer("h4", null, stats.nom));
+        momentOrdre.forEach(function (moment) {
+          var nombre = stats.moments[moment[0]] || 0;
+          var ligne = creer("div", "musique-bilan-ligne");
+          ligne.appendChild(creer("span", null, moment[1]));
+          ligne.appendChild(creer("strong", null, String(nombre) + (nombre > 1 ? " fois" : " fois")));
+          carte.appendChild(ligne);
+        });
+        var total = Object.keys(stats.programmes).length;
+        carte.appendChild(creer("p", "fonctions", "Total : " + total + " prestation(s) leadée(s)"));
+        listeBilan.appendChild(carte);
+      });
+    } else {
+      Object.keys(parLead).sort(function (a,b) { return parLead[a].nom.localeCompare(parLead[b].nom,"fr"); }).forEach(function (id) {
+        var stats = parLead[id];
+        var carte = creer("article", "carte musique-bilan-carte");
+        carte.appendChild(creer("h4", null, stats.nom));
+        var cles = Object.keys(stats.tonalites).sort(function (a,b) { return stats.tonalites[b] - stats.tonalites[a]; });
+        if (!cles.length) carte.appendChild(creer("p", "aide", "Aucune tonalité enregistrée."));
+        cles.forEach(function (cle) {
+          var morceaux = cle.split("|");
+          var ligne = creer("div", "musique-bilan-ligne");
+          ligne.appendChild(creer("span", null, morceaux[0] + (morceaux[0] === "Non renseignée" ? "" : " · " + (morceaux[1] === "mineur" ? "Mineur" : "Majeur"))));
+          ligne.appendChild(creer("strong", null, stats.tonalites[cle] + " chant(s)"));
+          carte.appendChild(ligne);
+        });
+      listeBilan.appendChild(carte);
+      });
+    }
+  }
+
+  function chargerBilan() {
+    statut("Chargement du bilan musical…");
+    Promise.all([SionApi.listerMembresMusique(), SionApi.listerBilanLeadsMusique()])
+      .then(function (resultats) {
+        bilanMembres = resultats[0] || [];
+        bilanLignes = resultats[1] || [];
+        var selectLead = zoneBilan.querySelector("[data-bilan-lead]");
+        if (selectLead) {
+          var valeur = selectLead.value || bilanLeadId;
+          selectLead.textContent = "";
+          var tous = document.createElement("option");
+          tous.value = "";
+          tous.textContent = "Tous les Leads";
+          selectLead.appendChild(tous);
+          bilanMembres.forEach(function (m) {
+            var option = document.createElement("option");
+            option.value = m.id;
+            option.textContent = [m.prenom, m.nom].filter(Boolean).join(" ");
+            selectLead.appendChild(option);
+          });
+          selectLead.value = valeur;
+        }
+        afficherBilan();
+        statut("");
+      }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
+  }
+
+  function construireBilan() {
+    zoneBilan = creer("div");
+    zoneBilan.hidden = true;
+    zoneBilan.appendChild(creer("h3", null, "Bilan musical"));
+    zoneBilan.appendChild(creer("p", "aide", "Analyse basée sur les répertoires validés et les tonalités enregistrées."));
+    var filtres = creer("section", "carte musique-bilan-filtres");
+    var selectLead = selectChamp("Lead", [["","Tous les Leads"]], "");
+    selectLead.input.setAttribute("data-bilan-lead", "true");
+    selectLead.input.addEventListener("change", function () { bilanLeadId = selectLead.input.value; afficherBilan(); });
+    filtres.appendChild(selectLead.bloc);
+    var raccourcis = creer("div", "musique-bilan-periodes");
+    [["1","Mois en cours"],["2","2 mois"],["3","3 mois"],["6","6 mois"],["12","12 mois"]].forEach(function (x) {
+      raccourcis.appendChild(bouton(x[1], "musique-sous-navigation-item", function () {
+        appliquerPeriodeBilan(Number(x[0]));
+        raccourcis.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b === this ? "true" : "false"); }, this);
+      }));
+    });
+    filtres.appendChild(raccourcis);
+    var dates = creer("div", "musique-bilan-dates");
+    var debut = champ("Du", "date", "", 10);
+    var fin = champ("Au", "date", "", 10);
+    debut.input.value = bilanDebut;
+    fin.input.value = bilanFin;
+    debut.input.addEventListener("change", function () {
+      bilanDebut = debut.input.value;
+      if (bilanFin && bilanDebut > bilanFin) { bilanFin = bilanDebut; fin.input.value = bilanFin; }
+      afficherBilan();
+    });
+    fin.input.addEventListener("change", function () {
+      bilanFin = fin.input.value;
+      if (bilanDebut && bilanFin < bilanDebut) { bilanDebut = bilanFin; debut.input.value = bilanDebut; }
+      afficherBilan();
+    });
+    dates.appendChild(debut.bloc); dates.appendChild(fin.bloc);
+    filtres.appendChild(dates);
+    zoneBilan.appendChild(filtres);
+    var sousNav = creer("div", "musique-sous-navigation");
+    [["frequence","Fréquence des Leads"],["tonalites","Tonalités"]].forEach(function (x) {
+      var b = bouton(x[1], "musique-sous-navigation-item", function () {
+        bilanVue = x[0];
+        sousNav.querySelectorAll("button").forEach(function (btn) { btn.setAttribute("aria-pressed", btn === b ? "true" : "false"); });
+        afficherBilan();
+      });
+      b.setAttribute("aria-pressed", x[0] === bilanVue ? "true" : "false");
+      sousNav.appendChild(b);
+    });
+    zoneBilan.appendChild(sousNav);
+    listeBilan = creer("div");
+    zoneBilan.appendChild(listeBilan);
+    bilanDebut = dateLocaleISO(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+    bilanFin = dateLocaleISO(new Date());
+    debut.input.value = bilanDebut; fin.input.value = bilanFin;
+    return zoneBilan;
+  }
+
   function choisirOnglet(nom) {
     ongletActif = nom;
     var boutons = panneau.querySelectorAll("[data-musique-onglet]");
@@ -789,10 +974,12 @@
     zoneProgrammes.hidden = nom !== "programmes";
     zoneChants.hidden = nom !== "chants";
     zoneHistorique.hidden = nom !== "historique";
+    zoneBilan.hidden = nom !== "bilan";
     zoneDetail.hidden = true;
     if (nom === "programmes") chargerProgrammes();
     if (nom === "chants") chargerChants();
     if (nom === "historique") chargerHistorique();
+    if (nom === "bilan") chargerBilan();
   }
 
   function initialiserInterface(contenu) {
@@ -821,7 +1008,7 @@
 
     var nav = creer("nav", "musique-navigation");
     nav.setAttribute("aria-label", "Rubriques du groupe musical");
-    [["programmes","📅","Programme"],["chants","📖","Recueil des chants"],["historique","🕒","Historique des chants"]].forEach(function (x) {
+    [["programmes","📅","Programme"],["chants","📖","Recueil des chants"],["historique","🕒","Historique des chants"],["bilan","📊","Bilan"]].forEach(function (x) {
       var b = bouton("", "musique-navigation-item", function () { choisirOnglet(x[0]); });
       var icone = creer("span", "musique-navigation-icon", x[1]);
       icone.setAttribute("aria-hidden", "true");
@@ -866,6 +1053,7 @@
     panneau.appendChild(zoneDetail);
     panneau.appendChild(zoneChants);
     panneau.appendChild(zoneHistorique);
+    panneau.appendChild(construireBilan());
     zoneHistorique.appendChild(creer("h3", null, "Historique des chants"));
     var rechercheHistorique = champ("Rechercher un chant", "search", "", 200);
     rechercheHistorique.input.placeholder = "Saisir le titre d’un chant…";
