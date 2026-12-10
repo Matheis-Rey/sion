@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "39";
+  var VERSION = "40";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -2224,7 +2224,7 @@
         return;
       }
       var emailSaisi = $("a-email").value.trim().toLowerCase();
-      if (modeFiche.type === "creation" && !passage && !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(emailSaisi)) {
+      if (modeFiche.type === "creation" && !passage && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailSaisi)) {
         afficherMessage(zone, "Une adresse e-mail valide est nécessaire pour envoyer l'accès à l'application.");
         return;
       }
