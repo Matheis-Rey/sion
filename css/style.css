@@ -772,13 +772,13 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
   border: 1px solid var(--dore-fonce);
 }
 .action-telephone { color: #fff; background: var(--vert); }
-.action-whatsapp { color: #fff; background: #25D366; border-color: #25D366; }
+.action-whatsapp { color: #fff; background: #25D366; border-color: #25D366; width: auto; padding: 0 10px; font-size: .82rem; }
 .telephone-valeur { display: inline-block; }
 
 
 /* Onglets Membres / En attente / Visiteurs / Désactivés */
 .onglets-annuaire { display: flex; gap: 6px; overflow-x: auto; margin: 12px 0; padding-bottom: 4px; }
-.onglet-annuaire { flex: 0 0 auto; border: 1px solid var(--dore-fonce); border-radius: 20px; padding: 9px 13px; background: #fff; color: var(--texte); font: inherit; font-weight: 600; }
+.onglet-annuaire { flex: 0 0 auto; border: 1px solid var(--dore-fonce); border-radius: 20px; padding: 9px 13px; background: #fff; color: var(--encre); font: inherit; font-weight: 600; }
 .onglet-annuaire.actif { background: var(--vert); color: #fff; border-color: var(--vert); }
 .bilan-visiteurs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
 .bilan-visiteurs > div { display: flex; flex-direction: column; gap: 4px; padding: 12px 8px; background: var(--creme); border-radius: 10px; text-align: center; }
