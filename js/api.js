@@ -191,7 +191,7 @@
 
   function listerMembres() {
     return Promise.all([
-      client.from("members").select("id, nom, prenom, situation_matrimoniale, commune, quartier, photo_path, statut, compte_actif, mdp_temporaire, visiteur_converti_le, a_ete_invite, invite_par"),
+      client.from("members").select("id, nom, prenom, situation_matrimoniale, commune, quartier, photo_path, statut, compte_actif, mdp_temporaire, visiteur_converti_le"),
       client.from("member_departments").select("member_id, principal, departments(nom)")
     ]).then(function (r) {
       var membres = verifier(r[0]);
@@ -246,17 +246,46 @@
       })
       .then(verifier)
       .then(function (membreId) {
-        return Promise.all([
+        var actions = [
           client.from("member_private")
             .update({ telephone_whatsapp: p.telephoneWhatsapp === true })
             .eq("member_id", membreId)
-            .then(verifier),
-          client.from("members")
-            .update({ a_ete_invite: p.aEteInvite === true, invite_par: p.aEteInvite === true ? p.invitePar : null })
-            .eq("id", membreId)
             .then(verifier)
-        ]).then(function () { return membreId; });
+        ];
+        if (p.aEteInvite === true && p.invitePar) {
+          actions.push(client.from("member_invitation_attributions")
+            .insert({ member_id: membreId, invited_by_member_id: p.invitePar })
+            .then(verifier));
+        }
+        return Promise.all(actions).then(function () { return membreId; });
       });
+  }
+
+  function listerBilanInvitations() {
+    return Promise.all([
+      client.from("member_invitation_attributions")
+        .select("member_id, invited_by_member_id, created_at")
+        .order("created_at", { ascending: false })
+        .then(verifier),
+      listerMembres()
+    ]).then(function (r) {
+      var membres = {};
+      (r[1] || []).forEach(function (m) { membres[m.id] = m; });
+      return (r[0] || []).map(function (x) {
+        var invite = membres[x.member_id], invitant = membres[x.invited_by_member_id];
+        return {
+          member_id: x.member_id,
+          invited_by_member_id: x.invited_by_member_id,
+          created_at: x.created_at,
+          invite: invite ? nomCompletApi(invite) : "Membre non disponible",
+          invitant: invitant ? nomCompletApi(invitant) : "Membre non disponible"
+        };
+      });
+    });
+  }
+
+  function nomCompletApi(m) {
+    return ((m.prenom || "") + " " + (m.nom || "")).trim();
   }
 
   function listerEquipeOrdreAccueil() {
