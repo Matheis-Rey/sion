@@ -742,6 +742,9 @@
     contenu.appendChild(panneau);
 
     menu.addEventListener("click", function () {
+      var vuePlus = document.getElementById("vue-plus");
+      var ongletPlus = document.getElementById("onglet-plus");
+      if (vuePlus && vuePlus.hidden && ongletPlus) { ongletPlus.click(); }
       menuListe.hidden = true; panneau.hidden = false; choisirOnglet(ongletActif);
     });
     var plus = document.getElementById("onglet-plus");
