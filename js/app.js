@@ -1964,6 +1964,13 @@
         if(second)parents+=" · "+second.prenom+" "+second.nom;
         var ligne=creer("article","carte carte-enfant");
         ligne.appendChild(creer("strong","",e.first_name+" "+e.last_name));
+        if(e.photo_path){
+          chargerPhotos([e.photo_path]).then(function(){
+            if(photos.urls[e.photo_path]&&ligne.isConnected){
+              var photo=creer("img","photo-enfant");photo.src=photos.urls[e.photo_path];photo.alt="Photo de "+e.first_name+" "+e.last_name;ligne.insertBefore(photo,ligne.firstChild);
+            }
+          });
+        }
         ligne.appendChild(creer("p","aide",dateNaissanceTexte(e.date_of_birth)+" · "+ageEnAnnees(e.date_of_birth)+" an(s)"));
         ligne.appendChild(creer("p","aide","Parent(s) : "+parents));
         zone.appendChild(ligne);
