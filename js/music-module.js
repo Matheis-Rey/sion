@@ -1020,7 +1020,7 @@
 
     var nav = creer("nav", "musique-navigation");
     nav.setAttribute("aria-label", "Rubriques du groupe musical");
-    [["programmes","📅","Programme"],["chants","📖","Recueil des chants"],["historique","🕒","Historique des chants"],["bilan","📊","Bilan"]].forEach(function (x) {
+    [["programmes","📅","Programme"],["chants","📖","Répertoire des chants"],["historique","🕒","Historique"],["bilan","📊","Bilan"]].forEach(function (x) {
       var b = bouton("", "musique-navigation-item", function () { choisirOnglet(x[0]); });
       var icone = creer("span", "musique-navigation-icon", x[1]);
       icone.setAttribute("aria-hidden", "true");
@@ -1080,22 +1080,28 @@
     contenu.appendChild(panneau);
 
     function ouvrirModuleMusique() {
-      // Ouvrir directement la vue dédiée, sans afficher la page « Plus ».
-      if (!menuItem || !menuListe || !panneau) return;
-      if (typeof window.SionAfficherVueMusique === "function") {
-        window.SionAfficherVueMusique();
-      }
-      var vueMusique = document.getElementById("vue-musique");
-      if (!vueMusique || vueMusique.hidden) {
-        statut("La vue du Groupe musical est indisponible.", true);
+      // Une seule fonction publique dessert la barre latérale et la tuile d'accueil.
+      if (!menuItem || !menuListe || !panneau) {
+        console.error("[SION Musique] Module non initialisé.");
         return;
       }
-      menuListe.hidden = true; panneau.hidden = false; choisirOnglet("programmes");
+      if (typeof window.SionAfficherVueMusique !== "function") {
+        console.error("[SION Musique] Route de la vue dédiée indisponible.");
+        return;
+      }
+      window.SionAfficherVueMusique();
+      var vueMusique = document.getElementById("vue-musique");
+      if (!vueMusique || vueMusique.hidden) {
+        console.error("[SION Musique] La vue dédiée n'a pas été affichée.");
+        return;
+      }
+      menuListe.hidden = true;
+      panneau.hidden = false;
+      choisirOnglet("programmes");
       var homeMusique = document.getElementById("accueil-musique");
-      var raccourciPlus = document.querySelector('[data-sion-nav="onglet-plus"]');
       if (homeMusique) homeMusique.setAttribute("aria-current", "page");
-      if (raccourciPlus) raccourciPlus.removeAttribute("aria-current");
     }
+    window.SionOuvrirGroupeMusical = ouvrirModuleMusique;
     menu.addEventListener("click", ouvrirModuleMusique);
     document.addEventListener("sion:ouvrir-module-musique", ouvrirModuleMusique);
     var plus = document.getElementById("onglet-plus");
