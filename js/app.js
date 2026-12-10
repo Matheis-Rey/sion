@@ -2077,8 +2077,9 @@
     if (modeFiche.type !== "creation") { return; }
     var passage = $("a-passage").checked;
     $("a-membre-seulement").hidden = passage;
-    $("a-invitation-bloc").hidden = passage;
-    $("a-inviteur-bloc").hidden = passage || $("a-invite").value !== "oui";
+    $("a-invitation-bloc").hidden = false;
+    $("a-invitation-question").hidden = passage;
+    $("a-inviteur-bloc").hidden = passage ? false : $("a-invite").value !== "oui";
     $("a-aide-passage").hidden = !passage;
   }
 
@@ -2126,6 +2127,8 @@
       selectInviteur.appendChild(option);
     });
     $("a-invite").value = "non";
+    $("a-invitation-bloc").hidden = false;
+    $("a-invitation-question").hidden = false;
     $("a-inviteur-bloc").hidden = true;
     afficherMessage($("msg-ajout"), "");
   }
@@ -2138,6 +2141,7 @@
     $("a-ligne-passage").hidden = false;
     $("a-email-bloc").hidden = false;
     $("a-invitation-bloc").hidden = false;
+    $("a-invitation-question").hidden = false;
     $("a-inviteur-bloc").hidden = $("a-invite").value !== "oui";
     basculerPassage();
     montrer("ajout");
@@ -2158,6 +2162,8 @@
         $("btn-creer").textContent = "Enregistrer les modifications";
         $("a-ligne-passage").hidden = true;
         $("a-aide-passage").hidden = true;
+        $("a-invitation-bloc").hidden = true;
+        $("a-inviteur-bloc").hidden = true;
         $("a-email-bloc").hidden = true;
         $("a-invitation-bloc").hidden = true;
         $("a-membre-seulement").hidden = (m.statut !== "membre");
@@ -2250,7 +2256,7 @@
   function initAjout() {
     $("a-passage").addEventListener("change", basculerPassage);
     $("a-invite").addEventListener("change", function () {
-      $("a-inviteur-bloc").hidden = this.value !== "oui" || $("a-passage").checked;
+      $("a-inviteur-bloc").hidden = this.value !== "oui" && !$("a-passage").checked;
     });
     $("a-dept").addEventListener("change", mettreAJourSecondaires);
     $("a-tel").addEventListener("input", function () {
@@ -2289,7 +2295,7 @@
         afficherMessage(zone, "Une adresse e-mail valide est nécessaire pour envoyer l'accès à l'application.");
         return;
       }
-      if (modeFiche.type === "creation" && !passage && $("a-invite").value === "oui" && !$("a-inviteur").value) {
+      if (modeFiche.type === "creation" && (passage || $("a-invite").value === "oui") && !$("a-inviteur").value) {
         afficherMessage(zone, "Sélectionnez le membre qui a invité cette personne.");
         return;
       }
@@ -2327,8 +2333,9 @@
         deptPrincipal: (!passage && $("a-dept").value) ? Number($("a-dept").value) : null,
         deptSecondaires: passage ? [] : departementsChoisis(),
         telephoneWhatsapp: $("a-whatsapp").checked,
-        aEteInvite: !passage && $("a-invite").value === "oui",
-        invitePar: (!passage && $("a-invite").value === "oui") ? $("a-inviteur").value : null
+        aEteInvite: passage || $("a-invite").value === "oui",
+        invitePar: passage ? $("a-inviteur").value :
+          ($("a-invite").value === "oui" ? $("a-inviteur").value : null)
       })
         .then(function (membreId) {
           if (passage) return { membreId: membreId, invitationEnvoyee: false, erreurInvitation: null };
