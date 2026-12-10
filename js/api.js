@@ -259,6 +259,33 @@
       });
   }
 
+  function listerEquipeOrdreAccueil() {
+    return Promise.all([
+      listerMembres(),
+      client.from("member_functions").select("member_id, fonction").then(verifier),
+      listerResponsables()
+    ]).then(function (r) {
+      var fonctions = {}, responsables = {};
+      (r[1] || []).forEach(function (x) {
+        if (!fonctions[x.member_id]) fonctions[x.member_id] = [];
+        fonctions[x.member_id].push(x.fonction);
+      });
+      (r[2] || []).forEach(function (x) {
+        if (x.deptId === 5 && x.statut === "actif") responsables[x.membreId] = true;
+      });
+      return (r[0] || []).filter(function (m) {
+        return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire === false &&
+          (m.departements || []).some(function (d) { return d.nom === "Ordre et Accueil"; });
+      }).map(function (m) {
+        m.fonctions = fonctions[m.id] || [];
+        m.responsable_ordre_accueil = responsables[m.id] === true;
+        var dep = (m.departements || []).filter(function (d) { return d.nom === "Ordre et Accueil"; })[0];
+        m.departement_principal = !!(dep && dep.principal);
+        return m;
+      });
+    });
+  }
+
   /* ---------- Responsables, fonctions et autorisations ---------- */
 
   function listerResponsables() {
