@@ -1861,7 +1861,10 @@
       var membres={};data.membres.forEach(function(m){membres[m.id]=m;});
       var enfantsDeja={};
       if(!data.profils.length){zone.appendChild(creer("p","aide","Aucune fiche familiale enregistrée."));return;}
+      var famillesTraitees={};
       data.profils.forEach(function(p){
+        var cleFamille=[p.member_id,p.spouse_member_id||""].sort().join(":");
+        if(famillesTraitees[cleFamille])return;famillesTraitees[cleFamille]=true;
         var m=membres[p.member_id];if(!m)return;
         var conjoint=p.spouse_member_id?membres[p.spouse_member_id]:null;
         var nom=nomComplet(m)+(conjoint?" et "+nomComplet(conjoint):(p.spouse_name?" et "+p.spouse_name:""));
@@ -1892,7 +1895,7 @@
       var profil={spouse_member_id:membre?$("fam-conjoint").value:null,spouse_name:marie&&!membre?$("fam-conjoint-nom").value.trim()||null:null,has_children:$("fam-enfants").value==="oui"||familleCourante.enfants.length>0};
       if(membre&&!profil.spouse_member_id){afficherMessage($("msg-familles"),"Sélectionnez le conjoint dans la liste.");return;}
       var bouton=$("btn-famille-enregistrer");bouton.disabled=true;
-      SionApi.enregistrerProfilFamille(etat.membre.id,profil).then(function(){familleCourante.profil=profil;afficherMessage($("msg-familles"),"Les informations familiales ont été enregistrées.","ok");})
+      SionApi.enregistrerProfilFamille(etat.membre.id,profil).then(function(){familleCourante.profil=profil;afficherArbreFamille();afficherMessage($("msg-familles"),"Les informations familiales ont été enregistrées.","ok");})
         .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));}).then(function(){bouton.disabled=false;});
     });
     $("form-ajout-enfant").addEventListener("submit",function(e){
@@ -1919,6 +1922,9 @@
       $("ecodim-total").textContent=String(enfants.length);
       var annee=new Date().getFullYear();
       $("ecodim-naissances").textContent=String(enfants.filter(function(e){return Number((e.date_of_birth||"").slice(0,4))===annee;}).length);
+      var groupes=[0,0,0,0];
+      enfants.forEach(function(e){var age=ageEnAnnees(e.date_of_birth);if(age<=5)groupes[0]++;else if(age<=11)groupes[1]++;else if(age<=17)groupes[2]++;else groupes[3]++;});
+      $("ecodim-0-5").textContent=String(groupes[0]);$("ecodim-6-11").textContent=String(groupes[1]);$("ecodim-12-17").textContent=String(groupes[2]);$("ecodim-18plus").textContent=String(groupes[3]);
       var zone=$("ecodim-liste");zone.textContent="";
       if(!enfants.length){zone.appendChild(creer("p","aide","Aucun enfant enregistré dans les familles SION."));return;}
       enfants.forEach(function(e){
