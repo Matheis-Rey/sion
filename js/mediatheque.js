@@ -16,6 +16,7 @@ function stopAlbum(){if(albumTimer){clearInterval(albumTimer);albumTimer=null;}}
 function closeViewer(){stopAlbum();var v=document.getElementById("media-viewer");if(v)v.remove();}
 function viewerBase(title){closeViewer();var v=el("div","media-viewer");v.id="media-viewer";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");var panel=el("div","media-viewer-panel");var top=el("div","media-viewer-top");top.appendChild(el("h2","",title));top.appendChild(button("Fermer","media-viewer-close",closeViewer));panel.appendChild(top);v.appendChild(panel);v.addEventListener("click",function(e){if(e.target===v)closeViewer();});document.addEventListener("keydown",escapeViewer,{once:true});document.body.appendChild(v);return panel;}
 function escapeViewer(e){if(e.key==="Escape")closeViewer();}
+function rootList(){return document.getElementById("media-events");}
 function initMenu(){}
 function build(){
  root=document.getElementById("mediatheque-contenu");if(!root)return;root.textContent="";
