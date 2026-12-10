@@ -855,7 +855,7 @@
   function listerDisponibilitesMusique(dateDebut, dateFin) {
     var requete = client.from("music_availability")
       .select("id, member_id, availability_date, starts_at, ends_at, status, note, updated_at, membre:members!music_availability_member_id_fkey(prenom, nom)")
-      .order("availability_date", { ascending: true }).order("starts_at", { ascending: true });
+      .is("archived_at", null).order("availability_date", { ascending: true }).order("starts_at", { ascending: true });
     if (dateDebut) requete = requete.gte("availability_date", dateDebut);
     if (dateFin) requete = requete.lte("availability_date", dateFin);
     return requete.limit(500).then(verifier);
@@ -873,7 +873,8 @@
   }
 
   function supprimerDisponibiliteMusique(id) {
-    return client.from("music_availability").delete().eq("id", id).select("id")
+    return client.from("music_availability").update({ archived_at: new Date().toISOString() })
+      .eq("id", id).is("archived_at", null).select("id")
       .then(verifier).then(verifierLignesModifiees);
   }
 
