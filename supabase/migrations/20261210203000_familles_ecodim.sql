@@ -419,3 +419,23 @@ alter table public.members drop constraint if exists members_invitation_coherenc
 drop index if exists public.members_invite_par_idx;
 alter table public.members drop column if exists a_ete_invite;
 alter table public.members drop column if exists invite_par;
+
+
+-- Vérifier que la personne invitée est bien une fiche de membre et l'invitant un membre actif.
+drop policy if exists invitation_attributions_insert on public.member_invitation_attributions;
+create policy invitation_attributions_insert on public.member_invitation_attributions
+for insert to authenticated with check (
+  (public.has_permission('gerer_membres') or public.is_pastor())
+  and created_by = auth.uid()
+  and exists (
+    select 1 from public.members invitee
+    where invitee.id = member_id and invitee.statut = 'membre'
+  )
+  and exists (
+    select 1 from public.members inviter
+    where inviter.id = invited_by_member_id
+      and inviter.statut = 'membre'
+      and inviter.compte_actif = true
+      and inviter.mdp_temporaire = false
+  )
+);
