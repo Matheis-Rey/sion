@@ -784,3 +784,9 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
 .bilan-visiteurs > div { display: flex; flex-direction: column; gap: 4px; padding: 12px 8px; background: var(--creme); border-radius: 10px; text-align: center; }
 .bilan-visiteurs strong { font-size: 1.35rem; color: var(--vert); }
 .bilan-visiteurs span { font-size: .78rem; line-height: 1.25; }
+
+
+/* Familles / photos des enfants */
+.photo-enfant{display:block;width:88px;height:88px;object-fit:cover;border-radius:14px;margin:10px 0;border:2px solid var(--or,#BB9129)}
+.champ-photo-enfant{display:block;max-width:100%;margin:8px 0 12px;font-size:14px}
+.carte-enfant{margin:12px 0;padding:14px}
