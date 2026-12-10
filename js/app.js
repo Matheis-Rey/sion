@@ -60,7 +60,7 @@
   var familleCourante = { profil: null, enfants: [], membres: [] };
 
   function vide() {
-    return { membre: null, prive: null, fonctions: [], departements: [], permissions: [] };
+    return { membre: null, prive: null, fonctions: [], departements: [], departements_accessibles: [], permissions: [] };
   }
 
   function $(id) {
@@ -178,7 +178,7 @@
     });
     if (etat.membre) {
       $("nav-member-name").textContent = nomComplet(etat.membre) || "Mon espace SION";
-      $("nav-member-departments").textContent = (etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
+      $("nav-member-departments").textContent = (etat.departements_accessibles || etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
       var avatarNavigation = $("nav-member-avatar");
       if (avatarNavigation) {
         remplirAvatar(avatarNavigation, etat.membre);
@@ -189,7 +189,7 @@
       $("accueil-nom").textContent = nomComplet(etat.membre);
       var heure = new Date().getHours();
       $("accueil-salutation").textContent = (heure < 12 ? "Bonjour" : (heure < 18 ? "Bon après-midi" : "Bonsoir")) + " " + (etat.membre.prenom || "");
-      var departements = etat.departements || [];
+      var departements = etat.departements_accessibles || etat.departements || [];
       $("accueil-section-departements").hidden = departements.length === 0;
       $("accueil-departements").textContent = departements.map(function (d) { return d.nom; }).join(" · ");
 
