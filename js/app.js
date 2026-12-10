@@ -125,8 +125,10 @@
   function synchroniserNavigation() {
     var retour = $("btn-nav-back");
     if (retour) { retour.hidden = historiqueVues.length === 0; }
-    if ($("nav-priere-recues")) { $("nav-priere-recues").hidden = $("li-priere-recues").hidden; }
-    if ($("nav-tickets-recus")) { $("nav-tickets-recus").hidden = $("li-tickets-recus").hidden; }
+    if ($("nav-priere-recues")) { $("nav-priere-recues").hidden = !peutRecevoirPriere(); }
+    if ($("nav-tickets-recus")) { $("nav-tickets-recus").hidden = !peutSupport(); }
+    if ($("accueil-priere-recues")) { $("accueil-priere-recues").hidden = !peutRecevoirPriere(); }
+    if ($("accueil-tickets-recus")) { $("accueil-tickets-recus").hidden = !peutSupport(); }
     var cibleActive = {
       accueil: "nav-home", fiche: "onglet-fiche", membres: "onglet-membres",
       detail: detailOrigine === "responsables" ? "menu-responsables" : "onglet-membres",
