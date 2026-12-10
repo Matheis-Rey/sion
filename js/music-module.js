@@ -1078,10 +1078,16 @@
     contenu.appendChild(panneau);
 
     function ouvrirModuleMusique() {
-      if (!menuItem || menuItem.hidden || !panneau) return;
+      // Le bouton de la barre latérale est déjà filtré selon les droits.
+      // Ne pas bloquer son ouverture à cause de l'état du menu interne « Plus ».
+      if (!menuItem || !menuListe || !panneau) return;
       var vuePlus = document.getElementById("vue-plus");
       var ongletPlus = document.getElementById("onglet-plus");
       if (vuePlus && vuePlus.hidden && ongletPlus) { ongletPlus.click(); }
+      if (vuePlus && vuePlus.hidden) {
+        statut("Impossible d’ouvrir l’espace musical : la page « Plus » n’est pas disponible.", true);
+        return;
+      }
       menuListe.hidden = true; panneau.hidden = false; choisirOnglet(ongletActif);
       var navMusique = document.getElementById("nav-musique");
       var homeMusique = document.getElementById("accueil-musique");
