@@ -891,6 +891,76 @@
       .order("event_at", { ascending: false }).limit(100).then(verifier);
   }
 
+  /* ---------- Cotisations du Groupe musical ---------- */
+
+  function listerBaremesCotisationsMusique() {
+    return client.from("music_member_dues")
+      .select("id, member_id, effective_month, monthly_amount, created_by, created_at, membre:members!music_member_dues_member_id_fkey(prenom, nom), auteur:members!music_member_dues_created_by_fkey(prenom, nom)")
+      .order("effective_month", { ascending: false }).limit(1000).then(verifier);
+  }
+
+  function listerEcrituresCotisationsMusique() {
+    return client.from("music_contribution_entries")
+      .select("id, member_id, entry_type, period_month, amount, payment_method, transaction_reference, note, reverses_entry_id, recorded_by, recorded_at, membre:members!music_contribution_entries_member_id_fkey(prenom, nom), auteur:members!music_contribution_entries_recorded_by_fkey(prenom, nom)")
+      .order("recorded_at", { ascending: false }).limit(1000).then(verifier);
+  }
+
+  function enregistrerBaremeCotisationMusique(p) {
+    return client.from("music_member_dues")
+      .insert({ member_id: p.member_id, effective_month: p.effective_month, monthly_amount: p.monthly_amount })
+      .select("id").single().then(verifier);
+  }
+
+  function enregistrerPaiementCotisationMusique(p) {
+    return client.from("music_contribution_entries")
+      .insert({
+        member_id: p.member_id, entry_type: p.entry_type,
+        period_month: p.entry_type === "mensuelle" ? p.period_month : null,
+        amount: p.amount, payment_method: p.payment_method,
+        transaction_reference: p.transaction_reference || null, note: p.note || null
+      }).select("id").single().then(verifier);
+  }
+
+  function annulerPaiementCotisationMusique(id, raison) {
+    return client.from("music_contribution_entries").select("*").eq("id", id).single()
+      .then(verifier).then(function (original) {
+        if (original.amount <= 0) throw new Error("Seul un paiement initial peut être annulé.");
+        return client.from("music_contribution_entries").insert({
+          member_id: original.member_id, entry_type: original.entry_type,
+          period_month: original.period_month, amount: -original.amount,
+          reverses_entry_id: original.id, note: raison || "Annulation/correction"
+        }).select("id").single().then(verifier);
+      });
+  }
+
+  function listerAutorisationsCotisationsMusique() {
+    return client.from("music_finance_authorizations")
+      .select("id, member_id, granted_at, revoked_at, membre:members!music_finance_authorizations_member_id_fkey(prenom, nom)")
+      .order("granted_at", { ascending: false }).then(verifier);
+  }
+
+  function accorderAutorisationCotisationsMusique(memberId) {
+    return client.from("music_finance_authorizations").insert({ member_id: memberId })
+      .select("id").single().then(verifier);
+  }
+
+  function retirerAutorisationCotisationsMusique(id) {
+    return client.from("music_finance_authorizations").update({ revoked_at: new Date().toISOString() })
+      .eq("id", id).is("revoked_at", null).select("id").then(verifier).then(verifierLignesModifiees);
+  }
+
+  function listerHistoriqueAutorisationsCotisationsMusique() {
+    return client.from("music_finance_authorization_events")
+      .select("id, member_id, action, actor_id, event_at, membre:members!music_finance_authorization_events_member_id_fkey(prenom, nom), auteur:members!music_finance_authorization_events_actor_id_fkey(prenom, nom)")
+      .order("event_at", { ascending: false }).limit(100).then(verifier);
+  }
+
+  function listerHistoriqueCotisationsMusique() {
+    return client.from("music_contribution_entry_events")
+      .select("id, entry_id, member_id, entry_type, period_month, amount, payment_method, transaction_reference, reverses_entry_id, actor_id, event_at, membre:members!music_contribution_entry_events_member_id_fkey(prenom, nom), auteur:members!music_contribution_entry_events_actor_id_fkey(prenom, nom)")
+      .order("event_at", { ascending: false }).limit(200).then(verifier);
+  }
+
   function verifierLignesModifiees(lignes) {
     if (!lignes || lignes.length === 0) {
       throw new Error("permission denied");
@@ -1345,6 +1415,16 @@
     enregistrerDisponibiliteMusique: enregistrerDisponibiliteMusique,
     supprimerDisponibiliteMusique: supprimerDisponibiliteMusique,
     listerHistoriqueDisponibilitesMusique: listerHistoriqueDisponibilitesMusique,
+    listerBaremesCotisationsMusique: listerBaremesCotisationsMusique,
+    listerEcrituresCotisationsMusique: listerEcrituresCotisationsMusique,
+    enregistrerBaremeCotisationMusique: enregistrerBaremeCotisationMusique,
+    enregistrerPaiementCotisationMusique: enregistrerPaiementCotisationMusique,
+    annulerPaiementCotisationMusique: annulerPaiementCotisationMusique,
+    listerAutorisationsCotisationsMusique: listerAutorisationsCotisationsMusique,
+    accorderAutorisationCotisationsMusique: accorderAutorisationCotisationsMusique,
+    retirerAutorisationCotisationsMusique: retirerAutorisationCotisationsMusique,
+    listerHistoriqueAutorisationsCotisationsMusique: listerHistoriqueAutorisationsCotisationsMusique,
+    listerHistoriqueCotisationsMusique: listerHistoriqueCotisationsMusique,
     listerProgrammesMusique: listerProgrammesMusique,
     creerProgrammeMusique: creerProgrammeMusique,
     creerProgrammeCompletMusique: creerProgrammeCompletMusique,
