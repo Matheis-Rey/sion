@@ -219,7 +219,7 @@
     listeProgrammes.textContent = "";
     var aujourdHui = new Date().toISOString().slice(0, 10);
     var enCours = programmes.filter(function (p) {
-      return p.statut !== "annule" && (p.date_programme === aujourdHui || p.repertoire_statut === "en_preparation");
+      return p.statut !== "annule" && p.date_programme === aujourdHui;
     });
     var aVenir = programmes.filter(function (p) {
       return p.statut !== "annule" && p.date_programme > aujourdHui && enCours.indexOf(p) === -1;
