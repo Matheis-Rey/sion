@@ -1559,7 +1559,9 @@
         ], "materiel");
         var description = champ("Description de la dépense", "text", "", 300);
         var beneficiaire = champ("Bénéficiaire / fournisseur (facultatif)", "text", "", 160);
-        var dateDepense = champ("Date de la dépense", "date", new Date().toISOString().slice(0, 10));
+        var dateDefautDepense = mois === new Date().toISOString().slice(0, 7)
+          ? new Date().toISOString().slice(0, 10) : mois + "-01";
+        var dateDepense = champ("Date de la dépense", "date", dateDefautDepense);
         var montantDepense = champ("Montant payé (FCFA)", "number", "", 14);
         montantDepense.input.min = "1";
         montantDepense.input.step = "1";
