@@ -129,9 +129,21 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
   if (!SUPABASE_URL || !SERVICE_KEY) return json({ error: "Configuration serveur incomplète." }, 500);
   try {
-    const ctx = await contexte(request);
     const input = await request.json();
     const action = String(input.action || "");
+
+    // Tâche planifiée : seule la clé dédiée autorise le nettoyage automatique.
+    if (action === "cleanup") {
+      const cronKey = Deno.env.get("SION_MEDIATHEQUE_CRON_KEY") ?? "";
+      if (!cronKey || request.headers.get("x-sion-cron-key") !== cronKey) {
+        return json({ error: "Accès de planification refusé." }, 401);
+      }
+      await assurerBucket();
+      const deletedBytes = await nettoyerExpires();
+      return json({ ok: true, deleted_bytes: deletedBytes });
+    }
+
+    const ctx = await contexte(request);
 
     if (action !== "list" && action !== "init" && !ctx.gerer) {
       return json({ error: "Seul le Pasteur ou une personne autorisée peut gérer la médiathèque." }, 403);
