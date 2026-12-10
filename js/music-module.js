@@ -1094,6 +1094,17 @@
           panneauAutorisations.appendChild(ligne);
         });
       }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
+      SionApi.listerHistoriqueAutorisationsPointageMusique().then(function (events) {
+        panneauAutorisations.appendChild(creer("h4", null, "Historique des autorisations"));
+        (events || []).forEach(function (ev) {
+          var m = ev.membre || {}, a = ev.auteur || {};
+          panneauAutorisations.appendChild(creer("p", "aide",
+            new Date(ev.event_at).toLocaleString("fr-FR", { timeZone: "Africa/Abidjan" }) +
+            " — " + [a.prenom, a.nom].filter(Boolean).join(" ") + " : " +
+            [m.prenom, m.nom].filter(Boolean).join(" ") + " — " +
+            (ev.action === "autorisation_accordee" ? "droit accordé" : "droit retiré")));
+        });
+      }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
     }
   }
 
@@ -1149,7 +1160,9 @@
         item.appendChild(bouton("Voir l’historique", "bouton bouton-secondaire", function () {
           SionApi.listerHistoriqueDisponibilitesMusique(x.id).then(function (events) {
             var details = (events || []).map(function (ev) {
+              var auteur = ev.auteur || {};
               return new Date(ev.event_at).toLocaleString("fr-FR", { timeZone: "Africa/Abidjan" }) +
+                " — " + [auteur.prenom, auteur.nom].filter(Boolean).join(" ") +
                 " — " + (ev.action === "creation" ? "Déclaration créée" :
                   ev.action === "suppression" ? "Déclaration archivée" : "Déclaration modifiée") +
                 " — " + (ev.old_status ? ev.old_status + " → " : "") + ev.new_status;
