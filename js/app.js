@@ -2550,6 +2550,21 @@
   window.SionOuvrirGroupeMusical = function () {
     montrer("musique");
     document.dispatchEvent(new CustomEvent("sion:ouvrir-module-musique"));
+
+    // Ne jamais laisser une vue vide si le module n'a pas terminé son initialisation.
+    var zoneMusique = document.querySelector("#vue-musique .contenu");
+    var panneauMusique = zoneMusique && zoneMusique.firstElementChild;
+    if (zoneMusique && (!panneauMusique || panneauMusique.hidden)) {
+      var detail = window.SionMusicInitError ||
+        "Le module n'a pas répondu à la demande d'ouverture (écouteur d'ouverture absent ou initialisation inachevée).";
+      zoneMusique.textContent = "";
+      var diagnostic = creer("section", "carte");
+      diagnostic.appendChild(creer("h2", null, "Groupe musical indisponible"));
+      diagnostic.appendChild(creer("p", "message erreur", "Le module musical n'a pas pu s'ouvrir."));
+      diagnostic.appendChild(creer("p", "aide", "Diagnostic : " + detail));
+      zoneMusique.appendChild(diagnostic);
+      console.error("[SION Musique] Vue vide détectée :", detail);
+    }
   };
 
   function dateHeure(iso) {
