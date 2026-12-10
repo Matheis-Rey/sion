@@ -287,3 +287,85 @@ using (
       and target.department_id = 5
   )
 );
+
+-- Le Pasteur conserve les droits de gestion prévus dans l'interface SION.
+drop policy if exists member_family_profiles_select on public.member_family_profiles;
+create policy member_family_profiles_select on public.member_family_profiles for select to authenticated
+using (member_id=public.current_member_id() or spouse_member_id=public.current_member_id() or public.has_permission('gerer_membres') or public.is_pastor());
+drop policy if exists member_family_profiles_insert on public.member_family_profiles;
+create policy member_family_profiles_insert on public.member_family_profiles for insert to authenticated
+with check (member_id=public.current_member_id() or public.has_permission('gerer_membres') or public.is_pastor());
+drop policy if exists member_family_profiles_update on public.member_family_profiles;
+create policy member_family_profiles_update on public.member_family_profiles for update to authenticated
+using (member_id=public.current_member_id() or public.has_permission('gerer_membres') or public.is_pastor())
+with check (member_id=public.current_member_id() or public.has_permission('gerer_membres') or public.is_pastor());
+
+drop policy if exists family_children_select on public.family_children;
+create policy family_children_select on public.family_children for select to authenticated
+using (
+ parent_member_id=public.current_member_id() or second_parent_member_id=public.current_member_id()
+ or public.has_permission('gerer_membres') or public.is_pastor()
+ or exists(select 1 from public.member_departments md where md.member_id=public.current_member_id() and md.department_id=9)
+);
+drop policy if exists family_children_insert on public.family_children;
+create policy family_children_insert on public.family_children for insert to authenticated
+with check (
+ (parent_member_id=public.current_member_id() and (second_parent_member_id is null or exists(
+   select 1 from public.member_family_profiles fp where fp.member_id=parent_member_id and fp.spouse_member_id=second_parent_member_id
+ )))
+ or public.has_permission('gerer_membres') or public.is_pastor()
+);
+drop policy if exists family_children_update on public.family_children;
+create policy family_children_update on public.family_children for update to authenticated
+using(parent_member_id=public.current_member_id() or second_parent_member_id=public.current_member_id() or public.has_permission('gerer_membres') or public.is_pastor())
+with check(parent_member_id=public.current_member_id() or second_parent_member_id=public.current_member_id() or public.has_permission('gerer_membres') or public.is_pastor());
+drop policy if exists family_children_delete on public.family_children;
+create policy family_children_delete on public.family_children for delete to authenticated
+using(parent_member_id=public.current_member_id() or second_parent_member_id=public.current_member_id() or public.has_permission('gerer_membres') or public.is_pastor());
+
+drop policy if exists functions_lecture_ordre_accueil on public.member_functions;
+create policy functions_lecture_ordre_accueil on public.member_functions for select to authenticated
+using (
+ public.has_permission('gerer_membres') or public.is_pastor()
+ or (exists(select 1 from public.member_departments mine where mine.member_id=public.current_member_id() and mine.department_id=5)
+     and exists(select 1 from public.member_departments target where target.member_id=member_functions.member_id and target.department_id=5))
+);
+
+drop policy if exists avatars_ajout on storage.objects;
+create policy avatars_ajout on storage.objects for insert to authenticated
+with check(bucket_id='avatars' and (
+ (storage.foldername(name))[1]=(public.current_member_id())::text
+ or public.has_permission('gerer_membres') or public.is_pastor()
+ or ((storage.foldername(name))[1]='children' and exists(
+   select 1 from public.family_children fc where fc.id::text=(storage.foldername(name))[2]
+   and (fc.parent_member_id=public.current_member_id() or fc.second_parent_member_id=public.current_member_id())
+ ))
+));
+drop policy if exists avatars_modification on storage.objects;
+create policy avatars_modification on storage.objects for update to authenticated
+using(bucket_id='avatars' and (
+ (storage.foldername(name))[1]=(public.current_member_id())::text
+ or public.has_permission('gerer_membres') or public.is_pastor()
+ or ((storage.foldername(name))[1]='children' and exists(
+   select 1 from public.family_children fc where fc.id::text=(storage.foldername(name))[2]
+   and (fc.parent_member_id=public.current_member_id() or fc.second_parent_member_id=public.current_member_id())
+ ))
+))
+with check(bucket_id='avatars' and (
+ (storage.foldername(name))[1]=(public.current_member_id())::text
+ or public.has_permission('gerer_membres') or public.is_pastor()
+ or ((storage.foldername(name))[1]='children' and exists(
+   select 1 from public.family_children fc where fc.id::text=(storage.foldername(name))[2]
+   and (fc.parent_member_id=public.current_member_id() or fc.second_parent_member_id=public.current_member_id())
+ ))
+));
+drop policy if exists avatars_suppression on storage.objects;
+create policy avatars_suppression on storage.objects for delete to authenticated
+using(bucket_id='avatars' and (
+ (storage.foldername(name))[1]=(public.current_member_id())::text
+ or public.has_permission('gerer_membres') or public.is_pastor()
+ or ((storage.foldername(name))[1]='children' and exists(
+   select 1 from public.family_children fc where fc.id::text=(storage.foldername(name))[2]
+   and (fc.parent_member_id=public.current_member_id() or fc.second_parent_member_id=public.current_member_id())
+ ))
+));
