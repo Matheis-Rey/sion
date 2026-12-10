@@ -203,15 +203,14 @@
     panneau = creer("section", "carte");
     panneau.hidden = true;
 
-    var retour = creer("button", "bouton-texte", "← Retour au menu Plus");
-    retour.type = "button";
-
-    retour.addEventListener("click", function () {
+    window.SionMusicNotificationsRetour = function () {
+      var vue = document.getElementById("vue-plus");
+      if (!vue || vue.hidden || !panneau || panneau.hidden) return false;
       panneau.hidden = true;
       menuListe.hidden = false;
-    });
+      return true;
+    };
 
-    panneau.appendChild(retour);
     panneau.appendChild(creer(
       "h2", null, "Historique des notifications musicales"
     ));
