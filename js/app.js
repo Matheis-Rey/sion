@@ -1868,7 +1868,8 @@
         return SionApi.modifierPrive(m.id, {
           telephone: "+225" + valeurs.chiffres,
           bapteme_eau: versBooleen($("a-bapteme-eau").value),
-          bapteme_esprit: versBooleen($("a-bapteme-esprit").value)
+          bapteme_esprit: versBooleen($("a-bapteme-esprit").value),
+          telephone_whatsapp: $("a-whatsapp").checked
         });
       })
       .then(function () {
