@@ -1113,6 +1113,7 @@
     zoneDisponibilites.appendChild(creer("h3", null, "Disponibilités et compatibilité"));
     zoneDisponibilites.appendChild(creer("p", "aide", "Chaque membre déclare ses disponibilités par date et plage horaire. La compatibilité est vérifiée à l’heure exacte de début du programme."));
     var form = creer("form", "carte");
+    var editId = null;
     var date = champ("Date", "date");
     var debut = champ("Début du créneau", "time");
     var fin = champ("Fin du créneau", "time");
@@ -1128,10 +1129,12 @@
       }
       enregistrer.disabled = true;
       SionApi.enregistrerDisponibiliteMusique({
+        id: editId,
         date: date.input.value, debut: debut.input.value, fin: fin.input.value,
         status: etat.input.value, note: note.input.value.trim(), member_id: membreConnecteId
       }).then(function () {
-        statut("Disponibilité enregistrée. La modification est historisée.");
+        statut(editId ? "Disponibilité modifiée et historisée." : "Disponibilité enregistrée et historisée.");
+        editId = null;
         chargerDisponibilites();
       }).catch(function (err) { statut(SionApi.messageErreur(err), true); enregistrer.disabled = false; });
     });
@@ -1171,7 +1174,17 @@
           }).catch(function (err) { statut(SionApi.messageErreur(err), true); });
         }));
         if (x.member_id === membreConnecteId) {
-          item.appendChild(bouton("Supprimer ma déclaration", "bouton bouton-danger", function () {
+          item.appendChild(bouton("Modifier", "bouton bouton-secondaire", function () {
+            editId = x.id;
+            date.input.value = x.availability_date;
+            debut.input.value = x.starts_at.slice(0,5);
+            fin.input.value = x.ends_at.slice(0,5);
+            etat.input.value = x.status;
+            note.input.value = x.note || "";
+            enregistrer.textContent = "Enregistrer les modifications";
+            form.scrollIntoView({ behavior: "smooth", block: "start" });
+          }));
+          item.appendChild(bouton("Archiver ma déclaration", "bouton bouton-danger", function () {
             SionApi.supprimerDisponibiliteMusique(x.id).then(function () {
               statut("Déclaration supprimée et historisée."); chargerDisponibilites();
             }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
