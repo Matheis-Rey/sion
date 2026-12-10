@@ -1853,7 +1853,36 @@
       $("fam-enfants-form-bloc").hidden=$("fam-enfants").value!=="oui";afficherEnfantsFamille();afficherArbreFamille();
     }).catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));});
   }
-  function ouvrirFamilles(){montrer("familles");chargerEspaceFamilles();}
+  function chargerAnnuaireFamilles() {
+    var zone=$("fam-annuaire-liste");zone.textContent="";
+    if(!peutGerer()){$("fam-annuaire-bloc").hidden=true;return;}
+    $("fam-annuaire-bloc").hidden=false;
+    SionApi.listerFamilles().then(function(data){
+      var membres={};data.membres.forEach(function(m){membres[m.id]=m;});
+      var enfantsDeja={};
+      if(!data.profils.length){zone.appendChild(creer("p","aide","Aucune fiche familiale enregistrée."));return;}
+      data.profils.forEach(function(p){
+        var m=membres[p.member_id];if(!m)return;
+        var conjoint=p.spouse_member_id?membres[p.spouse_member_id]:null;
+        var nom=nomComplet(m)+(conjoint?" et "+nomComplet(conjoint):(p.spouse_name?" et "+p.spouse_name:""));
+        var enfants=data.enfants.filter(function(e){return e.parent_member_id===p.member_id||e.second_parent_member_id===p.member_id;});
+        var carte=creer("article","carte carte-enfant");
+        carte.appendChild(creer("strong","",nom));
+        if(enfants.length){
+          var liste=creer("ul","");
+          enfants.forEach(function(e){
+            if(enfantsDeja[e.id])return;enfantsDeja[e.id]=true;
+            var li=creer("li","",e.first_name+" "+e.last_name+" · "+dateNaissanceTexte(e.date_of_birth)+" · "+ageEnAnnees(e.date_of_birth)+" an(s)");
+            liste.appendChild(li);
+          });
+          carte.appendChild(liste);
+        }else carte.appendChild(creer("p","aide","Aucun enfant renseigné."));
+        zone.appendChild(carte);
+      });
+    }).catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));});
+  }
+
+  function ouvrirFamilles(){montrer("familles");chargerEspaceFamilles();chargerAnnuaireFamilles();}
   function initialiserFamilles() {
     $("fam-enfant-naissance").max = new Date().toISOString().slice(0, 10);
     $("fam-conjoint-membre").addEventListener("change",function(){$("fam-conjoint-select-bloc").hidden=this.value!=="oui";$("fam-conjoint-nom-bloc").hidden=this.value!=="non";});
