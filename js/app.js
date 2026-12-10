@@ -126,16 +126,29 @@
   }
 
   function retourNavigation() {
-    if (!historiqueVues.length) { return; }
-    var precedente = historiqueVues.pop();
-    retourNavigationEnCours = true;
-    montrer(precedente);
-    retourNavigationEnCours = false;
+    if (typeof window.SionMusicNotificationsRetour === "function" && window.SionMusicNotificationsRetour()) {
+      return;
+    }
+    if (typeof window.SionMusicRetour === "function" && window.SionMusicRetour()) {
+      return;
+    }
+    if (historiqueVues.length) {
+      var precedente = historiqueVues.pop();
+      retourNavigationEnCours = true;
+      montrer(precedente);
+      retourNavigationEnCours = false;
+      return;
+    }
+    if (vueActuelle === "accueil" || !vueActuelle) { return; }
+    montrer(VUES_CONNECTEES.indexOf(vueActuelle) !== -1 ? "accueil" : "connexion");
   }
 
   function synchroniserNavigation() {
     var retour = $("btn-nav-back");
-    if (retour) { retour.hidden = historiqueVues.length === 0; }
+    if (retour) {
+      var sansSession = ["oubli", "mdp", "confidentialite"].indexOf(vueActuelle) !== -1;
+      retour.hidden = sansSession ? false : (vueActuelle === "accueil" || VUES_CONNECTEES.indexOf(vueActuelle) === -1);
+    }
     if ($("nav-priere-recues")) { $("nav-priere-recues").hidden = !peutRecevoirPriere(); }
     if ($("nav-tickets-recus")) { $("nav-tickets-recus").hidden = !peutSupport(); }
     if ($("accueil-priere-recues")) { $("accueil-priere-recues").hidden = !peutRecevoirPriere(); }
@@ -254,8 +267,18 @@
   }
 
   function montrer(nom) {
+    var vueCouranteConnectee = VUES_CONNECTEES.indexOf(vueActuelle) !== -1;
+    var vueCibleConnectee = VUES_CONNECTEES.indexOf(nom) !== -1;
+    var routesAuth = ["connexion", "oubli", "mdp", "confidentialite"];
+    var vueCouranteAuth = routesAuth.indexOf(vueActuelle) !== -1;
+    var vueCibleAuth = routesAuth.indexOf(nom) !== -1;
+    var navigationDansEspaceConnecte = vueCouranteConnectee && vueCibleConnectee;
+    var navigationDansEspaceAuth = vueCouranteAuth && vueCibleAuth;
+    var navigationVersConfidentialite = vueCouranteConnectee && nom === "confidentialite";
+    var retourDepuisConfidentialite = vueActuelle === "confidentialite" && vueCibleConnectee;
     if (vueActuelle && vueActuelle !== nom && !retourNavigationEnCours &&
-        VUES_CONNECTEES.indexOf(vueActuelle) !== -1 && VUES_CONNECTEES.indexOf(nom) !== -1) {
+        (navigationDansEspaceConnecte || navigationDansEspaceAuth ||
+         navigationVersConfidentialite || retourDepuisConfidentialite)) {
       if (historiqueVues.length && historiqueVues[historiqueVues.length - 1] === nom) {
         historiqueVues.pop();
       } else {
@@ -263,7 +286,7 @@
         if (historiqueVues.length > 30) { historiqueVues.shift(); }
       }
     }
-    if (nom === "connexion" || nom === "chargement" || nom === "mdp" || nom === "oubli") { historiqueVues = []; }
+    if (nom === "connexion" || nom === "chargement") { historiqueVues = []; }
     VUES.forEach(function (n) {
       $("vue-" + n).hidden = (n !== nom);
     });
@@ -271,7 +294,11 @@
     var connecte = VUES_CONNECTEES.indexOf(nom) !== -1;
     var avecOnglets = VUES_AVEC_ONGLETS.indexOf(nom) !== -1;
     document.body.classList.toggle("sion-authenticated", connecte);
-    $("barre").hidden = !connecte;
+    var barreRetourAuth = ["oubli", "mdp", "confidentialite"].indexOf(nom) !== -1;
+    $("barre").hidden = !connecte && !barreRetourAuth;
+    $("btn-nav-menu").hidden = !connecte;
+    $("btn-notifications").hidden = !connecte;
+    $("btn-deconnexion").hidden = !connecte;
     $("nav-drawer").hidden = !connecte;
     $("nav-drawer").setAttribute("aria-hidden", connecte ? "false" : "true");
     if (!connecte) { fermerNavigation(); }
@@ -1970,8 +1997,6 @@
     $("menu-aide").addEventListener("click", ouvrirAide);
     $("menu-faq").addEventListener("click", function () { montrer("faq"); });
     $("menu-guide").addEventListener("click", function () { montrer("guide"); });
-    $("btn-faq-retour").addEventListener("click", ouvrirAide);
-    $("btn-guide-retour").addEventListener("click", ouvrirAide);
     $("menu-aide-contacts").addEventListener("click", ouvrirContacts);
     $("menu-signaler").addEventListener("click", function () {
       contexteSignalement = "";
@@ -1979,12 +2004,7 @@
     });
     $("menu-mes-tickets").addEventListener("click", ouvrirMesTickets);
     $("menu-tickets-recus").addEventListener("click", ouvrirTicketsRecus);
-    $("btn-tickets-retour").addEventListener("click", ouvrirAide);
-    $("btn-tickets-recus-retour").addEventListener("click", ouvrirAide);
     $("filtre-ticket").addEventListener("change", dessinerTicketsRecus);
-    $("btn-ticket-retour").addEventListener("click", function () {
-      return origineTicket === "recus" ? ouvrirTicketsRecus() : ouvrirMesTickets();
-    });
 
     // « Signaler » : accessible depuis toutes les pages, la page concernée est enregistrée
     var signalerPlus = $("menu-signaler-plus");
@@ -1994,13 +2014,6 @@
         ouvrirSignalement("plus");
       });
     }
-    $("btn-signaler-retour").addEventListener("click", function () {
-      if (origineSignalement === "aide") {
-        ouvrirAide();
-      } else {
-        montrer(origineSignalement);
-      }
-    });
 
     $("signaler-description").addEventListener("input", function () {
       majCompteur(this, $("signaler-compteur"), 2000);
@@ -2532,11 +2545,6 @@
 
   function initBoiteNotifications() {
     $("btn-notifications").addEventListener("click", ouvrirBoiteNotifications);
-    $("btn-notifications-retour").addEventListener("click", retourNavigation);
-    $("btn-notification-detail-retour").addEventListener("click", function () {
-      montrer("notifications");
-      afficherListeNotifications();
-    });
     $("btn-notifications-nouvelles").addEventListener("click", function () {
       boiteNotifications.filtre = "nouvelles";
       afficherListeNotifications();
@@ -2575,10 +2583,8 @@
     });
     $("menu-contacts").addEventListener("click", ouvrirContacts);
     $("menu-parametres-conf").addEventListener("click", function () { ouvrirConfidentialite("parametres"); });
-    $("btn-contacts-retour").addEventListener("click", function () { montrer("parametres"); });
     $("btn-contacts-modifier").addEventListener("click", ouvrirFormulaireContacts);
     $("btn-ct-annuler").addEventListener("click", function () { ouvrirContacts(); });
-    $("btn-ct-retour").addEventListener("click", function () { ouvrirContacts(); });
 
     ["ct-secretariat", "ct-whatsapp"].forEach(function (id) {
       $(id).addEventListener("input", function () {
@@ -2883,16 +2889,11 @@
     });
   }
 
-  function retourListePriere() {
-    return origineSujet === "recues" ? ouvrirPrieresRecues() : ouvrirPriere();
-  }
-
   function initPriere() {
     $("menu-priere").addEventListener("click", ouvrirPriere);
     $("menu-priere-recues").addEventListener("click", ouvrirPrieresRecues);
     $("btn-fiche-priere").addEventListener("click", ouvrirPriere);
     $("filtre-priere").addEventListener("change", dessinerPrieresRecues);
-    $("btn-priere-retour").addEventListener("click", retourListePriere);
 
     $("priere-texte").addEventListener("input", function () {
       majCompteur(this, $("priere-compteur"), 500);
@@ -3188,7 +3189,6 @@
 
   function initEvenements() {
     $("btn-evt-ajouter").addEventListener("click", function () { ouvrirFormulaireEvenement(null); });
-    $("btn-evt-retour").addEventListener("click", function () { ouvrirEvenements(); });
     $("btn-evt-modifier").addEventListener("click", function () {
       if (evenementCourant) { ouvrirFormulaireEvenement(evenementCourant); }
     });
@@ -3333,8 +3333,6 @@
 
   function initOubli() {
     $("btn-oubli").addEventListener("click", ouvrirOubli);
-    $("btn-oubli-retour").addEventListener("click", retourConnexion);
-    $("btn-oubli-retour2").addEventListener("click", retourConnexion);
 
     $("btn-voir-mdp3").addEventListener("click", function () {
       var cache = $("oubli-mdp").type === "password";
@@ -3458,7 +3456,6 @@
     $("lien-conf-connexion").addEventListener("click", function () { ouvrirConfidentialite("connexion"); });
     $("lien-conf-mdp").addEventListener("click", function () { ouvrirConfidentialite("mdp"); });
     $("lien-conf-fiche").addEventListener("click", function () { ouvrirConfidentialite("fiche"); });
-    $("btn-conf-retour").addEventListener("click", function () { montrer(origineConfidentialite); });
   }
 
   /* ---------- Premier mot de passe personnel ---------- */
@@ -3652,9 +3649,6 @@
     $("btn-deconnexion").addEventListener("click", deconnexion);
     $("btn-quitter").addEventListener("click", deconnexion);
     $("btn-reessayer").addEventListener("click", chargerFiche);
-    $("btn-retour-liste").addEventListener("click", function () {
-      montrer(detailOrigine === "responsables" ? "responsables" : "membres");
-    });
     $("onglet-fiche").addEventListener("click", function () {
       afficherMessage($("msg-fiche"), "");
       montrer("fiche");
