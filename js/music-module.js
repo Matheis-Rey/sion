@@ -9,7 +9,8 @@
   var ongletActif = "programmes";
   var bilanLignes = [], bilanMembres = [], bilanDebut = "", bilanFin = "", bilanLeadId = "", bilanVue = "frequence";
   var programmeDeepLinkEnCours = false;
-  var zonePresences, zoneDisponibilites, zoneCotisations, estOperateurPointage = false, estOperateurCotisation = false;
+  var zonePresences, zoneDisponibilites, zoneCotisations, zoneComptabilite, boutonComptabilite;
+  var estOperateurPointage = false, estOperateurCotisation = false;
 
   var TONALITES = ["Do", "Do dièse", "Ré", "Ré dièse", "Mi", "Fa", "Fa dièse", "Sol", "Sol dièse", "La", "La dièse", "Si"];
   var MOMENTS = [
@@ -1462,6 +1463,214 @@
     filtreMois.input.addEventListener("change",chargerCotisations);
   }
 
+  function chargerComptabilite() {
+    zoneComptabilite.textContent = "";
+    zoneComptabilite.appendChild(creer("h3", null, "Comptabilité du Groupe musical"));
+    zoneComptabilite.appendChild(creer("p", "aide",
+      "Les recettes proviennent automatiquement des cotisations et contributions déjà enregistrées. Les dépenses sont suivies séparément. Le solde présenté ici concerne uniquement le Groupe musical."));
+    if (!estOperateurCotisation && !estPasteur) {
+      statut("Accès réservé au responsable musical, aux personnes autorisées et au Pasteur en lecture seule.", true);
+      return;
+    }
+
+    var filtreMois = champ("Mois du rapport", "month", new Date().toISOString().slice(0, 7));
+    zoneComptabilite.appendChild(filtreMois.bloc);
+    var contenu = creer("div");
+    zoneComptabilite.appendChild(contenu);
+    statut("Chargement de la comptabilité…");
+
+    Promise.all([
+      SionApi.listerEcrituresCotisationsMusique(),
+      SionApi.listerDepensesMusique(),
+      SionApi.listerHistoriqueDepensesMusique()
+    ]).then(function (resultats) {
+      var ecritures = resultats[0] || [];
+      var depenses = resultats[1] || [];
+      var historique = resultats[2] || [];
+      contenu.textContent = "";
+
+      function montant(n) {
+        return Math.round(Number(n || 0)).toLocaleString("fr-FR") + " FCFA";
+      }
+      function nomMembre(m) {
+        return m ? [m.prenom, m.nom].filter(Boolean).join(" ") : "Membre";
+      }
+      function moisSelectionne() {
+        return filtreMois.input.value || new Date().toISOString().slice(0, 7);
+      }
+      function ecritureDansMois(x, mois) {
+        return x.entry_type === "mensuelle"
+          ? (x.period_month || "").slice(0, 7) === mois
+          : (x.recorded_at || "").slice(0, 7) === mois;
+      }
+      function rafraichir() { chargerComptabilite(); }
+
+      var mois = moisSelectionne();
+      var recettesMois = ecritures.filter(function (x) { return ecritureDansMois(x, mois); });
+      var depensesMois = depenses.filter(function (x) { return (x.expense_date || "").slice(0, 7) === mois; });
+      var totalRecettes = recettesMois.reduce(function (s, x) { return s + Number(x.amount || 0); }, 0);
+      var sortiesBrutes = depensesMois.filter(function (x) { return Number(x.amount) > 0; })
+        .reduce(function (s, x) { return s + Number(x.amount); }, 0);
+      var annulationsDepenses = depensesMois.filter(function (x) { return Number(x.amount) < 0; })
+        .reduce(function (s, x) { return s + Math.abs(Number(x.amount)); }, 0);
+      var totalDepenses = depensesMois.reduce(function (s, x) { return s + Number(x.amount || 0); }, 0);
+      var solde = totalRecettes - totalDepenses;
+
+      var resume = creer("section", "carte");
+      resume.appendChild(creer("h4", null, "Rapport mensuel — " + mois));
+      resume.appendChild(creer("p", null, "Entrées nettes : " + montant(totalRecettes)));
+      resume.appendChild(creer("p", null, "Dépenses nettes : " + montant(totalDepenses)));
+      resume.appendChild(creer("p", null, "Solde du mois : " + montant(solde)));
+      resume.appendChild(creer("p", "aide", "Dépenses brutes : " + montant(sortiesBrutes) +
+        " · Annulations de dépenses : " + montant(annulationsDepenses)));
+      contenu.appendChild(resume);
+
+      var recettes = creer("section", "carte");
+      recettes.appendChild(creer("h4", null, "Entrées — cotisations et contributions"));
+      if (!recettesMois.length) {
+        recettes.appendChild(creer("p", "aide", "Aucune entrée enregistrée pour ce mois."));
+      }
+      recettesMois.forEach(function (x) {
+        var ligne = creer("article", "carte musique-cotisation-ligne");
+        var type = x.entry_type === "mensuelle" ? "Cotisation mensuelle" : "Contribution spontanée";
+        ligne.appendChild(creer("strong", null, nomMembre(x.membre) + " — " + type));
+        ligne.appendChild(creer("p", "aide", montant(x.amount) + " · " +
+          (x.amount < 0 ? "Annulation" : (x.payment_method === "especes" ? "Espèces" : "Mobile Money"))));
+        ligne.appendChild(creer("p", "aide", new Date(x.recorded_at).toLocaleString("fr-FR", { timeZone: "Africa/Abidjan" })));
+        if (x.note) ligne.appendChild(creer("p", "aide", x.note));
+        recettes.appendChild(ligne);
+      });
+      contenu.appendChild(recettes);
+
+      if (estOperateurCotisation) {
+        var formulaire = creer("form", "carte");
+        formulaire.appendChild(creer("h4", null, "Enregistrer une dépense"));
+        formulaire.appendChild(creer("p", "aide",
+          "Une dépense enregistrée ne peut pas être effacée ni modifiée. En cas d’erreur, une annulation motivée sera ajoutée au journal."));
+        var categorie = selectChamp("Catégorie", [
+          ["materiel", "Matériel et équipement"],
+          ["entretien", "Réparation et entretien"],
+          ["transport", "Transport"],
+          ["fonctionnement", "Fonctionnement"],
+          ["autre", "Autre dépense"]
+        ], "materiel");
+        var description = champ("Description de la dépense", "text", "", 300);
+        var beneficiaire = champ("Bénéficiaire / fournisseur (facultatif)", "text", "", 160);
+        var dateDepense = champ("Date de la dépense", "date", new Date().toISOString().slice(0, 10));
+        var montantDepense = champ("Montant payé (FCFA)", "number", "", 14);
+        montantDepense.input.min = "1";
+        montantDepense.input.step = "1";
+        var mode = selectChamp("Mode de paiement", [["especes", "Espèces"], ["mobile_money", "Mobile Money"]], "especes");
+        var reference = champ("Référence Mobile Money", "text", "", 120);
+        var justificatif = champ("Référence du justificatif (facultatif)", "text", "", 160);
+        var note = champ("Note complémentaire (facultatif)", "text", "", 300);
+        [categorie, description, beneficiaire, dateDepense, montantDepense, mode, reference, justificatif, note]
+          .forEach(function (x) { formulaire.appendChild(x.bloc); });
+        reference.input.required = false;
+        reference.bloc.hidden = mode.input.value !== "mobile_money";
+        mode.input.addEventListener("change", function () {
+          reference.bloc.hidden = mode.input.value !== "mobile_money";
+          reference.input.required = mode.input.value === "mobile_money";
+        });
+        var enregistrer = creer("button", "bouton", "Enregistrer la dépense");
+        enregistrer.type = "submit";
+        formulaire.appendChild(enregistrer);
+        formulaire.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var valeur = Number(montantDepense.input.value);
+          if (!description.input.value.trim() || !dateDepense.input.value ||
+              !Number.isInteger(valeur) || valeur <= 0) {
+            statut("Renseignez une description, une date et un montant entier supérieur à zéro.", true);
+            return;
+          }
+          if (mode.input.value === "mobile_money" && !reference.input.value.trim()) {
+            statut("La référence de transaction est obligatoire pour Mobile Money.", true);
+            return;
+          }
+          enregistrer.disabled = true;
+          SionApi.enregistrerDepenseMusique({
+            category: categorie.input.value,
+            description: description.input.value.trim(),
+            beneficiary: beneficiaire.input.value.trim(),
+            expense_date: dateDepense.input.value,
+            amount: valeur,
+            payment_method: mode.input.value,
+            transaction_reference: reference.input.value.trim(),
+            receipt_reference: justificatif.input.value.trim(),
+            note: note.input.value.trim()
+          }).then(function () {
+            statut("Dépense enregistrée. L’écriture et son historique sont conservés.");
+            rafraichir();
+          }).catch(function (e) {
+            statut(SionApi.messageErreur(e), true);
+            enregistrer.disabled = false;
+          });
+        });
+        contenu.appendChild(formulaire);
+      } else {
+        contenu.appendChild(creer("p", "aide", "Consultation en lecture seule : le Pasteur ne peut ni enregistrer ni annuler une dépense."));
+      }
+
+      var registre = creer("section", "carte");
+      registre.appendChild(creer("h4", null, "Registre des dépenses"));
+      var libelles = {
+        materiel: "Matériel et équipement", entretien: "Réparation et entretien",
+        transport: "Transport", fonctionnement: "Fonctionnement", autre: "Autre dépense"
+      };
+      if (!depensesMois.length) {
+        registre.appendChild(creer("p", "aide", "Aucune dépense enregistrée pour ce mois."));
+      }
+      depensesMois.forEach(function (x) {
+        var ligne = creer("article", "carte musique-cotisation-ligne");
+        ligne.appendChild(creer("strong", null, (libelles[x.category] || "Dépense") + " — " + x.description));
+        ligne.appendChild(creer("p", "aide", montant(x.amount) + " · " +
+          (x.amount < 0 ? "Annulation" : (x.payment_method === "especes" ? "Espèces" : "Mobile Money"))));
+        ligne.appendChild(creer("p", "aide", x.expense_date +
+          (x.beneficiary ? " · Bénéficiaire : " + x.beneficiary : "")));
+        if (x.transaction_reference) ligne.appendChild(creer("p", "aide", "Référence : " + x.transaction_reference));
+        if (x.receipt_reference) ligne.appendChild(creer("p", "aide", "Justificatif : " + x.receipt_reference));
+        if (x.note) ligne.appendChild(creer("p", "aide", x.note));
+        if (x.auteur) ligne.appendChild(creer("p", "aide", "Saisi par : " + nomMembre(x.auteur)));
+        var dejaAnnulee = depenses.some(function (y) { return y.reverses_expense_id === x.id; });
+        if (estOperateurCotisation && Number(x.amount) > 0 && !dejaAnnulee) {
+          ligne.appendChild(bouton("Annuler cette dépense", "bouton bouton-danger", function () {
+            var raison = window.prompt("Motif obligatoire de l’annulation :");
+            if (!raison || !raison.trim()) return;
+            SionApi.annulerDepenseMusique(x.id, raison.trim()).then(function () {
+              statut("Dépense annulée par une contre-écriture. L’historique est conservé.");
+              rafraichir();
+            }).catch(function (e) { statut(SionApi.messageErreur(e), true); });
+          }));
+        }
+        registre.appendChild(ligne);
+      });
+      contenu.appendChild(registre);
+
+      var journal = creer("section", "carte");
+      journal.appendChild(creer("h4", null, "Journal d’audit des dépenses"));
+      var evenementsMois = historique.filter(function (x) {
+        return (x.event_at || "").slice(0, 7) === mois;
+      });
+      if (!evenementsMois.length) {
+        journal.appendChild(creer("p", "aide", "Aucune opération dans le journal pour ce mois."));
+      }
+      evenementsMois.slice(0, 150).forEach(function (x) {
+        var auteur = nomMembre(x.auteur);
+        journal.appendChild(creer("p", "aide",
+          new Date(x.event_at).toLocaleString("fr-FR", { timeZone: "Africa/Abidjan" }) +
+          " — " + auteur + " — " + (x.amount < 0 ? "Annulation : " : "Dépense : ") +
+          (libelles[x.category] || "Autre dépense") + " — " + montant(x.amount)));
+      });
+      contenu.appendChild(journal);
+      statut("");
+    }).catch(function (e) {
+      statut(SionApi.messageErreur(e), true);
+      contenu.appendChild(creer("p", "aide", "Impossible de charger le rapport comptable."));
+    });
+
+    filtreMois.input.addEventListener("change", chargerComptabilite);
+  }
+
   function choisirOnglet(nom) {
     ongletActif = nom;
     var boutons = panneau.querySelectorAll("[data-musique-onglet]");
@@ -1475,6 +1684,7 @@
     zonePresences.hidden = nom !== "presences";
     zoneDisponibilites.hidden = nom !== "disponibilites";
     zoneCotisations.hidden = nom !== "cotisations";
+    zoneComptabilite.hidden = nom !== "comptabilite";
     zoneDetail.hidden = true;
     if (nom === "programmes") chargerProgrammes();
     if (nom === "chants") chargerChants();
@@ -1483,6 +1693,7 @@
     if (nom === "presences") chargerPresences();
     if (nom === "disponibilites") chargerDisponibilites();
     if (nom === "cotisations") chargerCotisations();
+    if (nom === "comptabilite") chargerComptabilite();
   }
 
   function initialiserInterface(contenu) {
@@ -1492,7 +1703,7 @@
     menu.id = "menu-groupe-musical";
     menu.type = "button";
     menu.appendChild(creer("strong", null, "Groupe musical"));
-    menu.appendChild(creer("span", null, "Programmes, répertoire, présences et cotisations"));
+    menu.appendChild(creer("span", null, "Programmes, répertoire, présences, cotisations et comptabilité"));
     menuItem.appendChild(menu);
     menuListe.appendChild(menuItem);
 
@@ -1508,7 +1719,7 @@
 
     var nav = creer("nav", "musique-navigation");
     nav.setAttribute("aria-label", "Rubriques du groupe musical");
-    [["programmes","📅","Programme"],["presences","✓","Présences"],["disponibilites","🗓","Disponibilités"],["cotisations","💰","Cotisations"],["chants","📖","Répertoire des chants"],["historique","🕒","Historique"],["bilan","📊","Bilan"]].forEach(function (x) {
+    [["programmes","📅","Programme"],["presences","✓","Présences"],["disponibilites","🗓","Disponibilités"],["cotisations","💰","Cotisations"],["comptabilite","💼","Comptabilité"],["chants","📖","Répertoire des chants"],["historique","🕒","Historique"],["bilan","📊","Bilan"]].forEach(function (x) {
       var b = bouton("", "musique-navigation-item", function () { choisirOnglet(x[0]); });
       var icone = creer("span", "musique-navigation-icon", x[1]);
       icone.setAttribute("aria-hidden", "true");
@@ -1516,6 +1727,7 @@
       b.appendChild(creer("span", "musique-navigation-label", x[2]));
       b.setAttribute("data-musique-onglet", x[0]);
       b.setAttribute("aria-pressed", x[0] === ongletActif ? "true" : "false");
+      if (x[0] === "comptabilite") { boutonComptabilite = b; b.hidden = true; }
       nav.appendChild(b);
     });
     panneau.appendChild(nav);
@@ -1528,6 +1740,7 @@
     zonePresences = creer("div"); zonePresences.hidden = true;
     zoneDisponibilites = creer("div"); zoneDisponibilites.hidden = true;
     zoneCotisations = creer("div"); zoneCotisations.hidden = true;
+    zoneComptabilite = creer("div"); zoneComptabilite.hidden = true;
     listeProgrammes = creer("div");
     listeChants = creer("div");
     listeHistorique = creer("div");
@@ -1559,6 +1772,7 @@
     panneau.appendChild(zonePresences);
     panneau.appendChild(zoneDisponibilites);
     panneau.appendChild(zoneCotisations);
+    panneau.appendChild(zoneComptabilite);
     panneau.appendChild(construireBilan());
     zoneHistorique.appendChild(creer("h3", null, "Historique des chants"));
     var rechercheHistorique = champ("Rechercher un chant", "search", "", 200);
@@ -1613,6 +1827,7 @@
     }).then(function (fiche) {
       if (!fiche || !fiche.membre || !fiche.membre.compte_actif || fiche.membre.statut !== "membre") {
         estPasteur = false; estMembreMusique = false; estResponsableMusique = false; estOperateurPointage = false; estOperateurCotisation = false; lectureSeule = true; membreConnecteId = null;
+        if (boutonComptabilite) boutonComptabilite.hidden = true;
         if (menuItem) menuItem.hidden = true;
           var navSection = document.getElementById("nav-section-departements");
         var homeMusic = document.getElementById("accueil-musique");
@@ -1635,6 +1850,7 @@
       estResponsableMusique = false;
       estOperateurPointage = false;
       estOperateurCotisation = false;
+      if (boutonComptabilite) boutonComptabilite.hidden = !estPasteur;
       if (estMembreMusique && !estPasteur) {
         return Promise.all([
           SionApi.listerResponsables(),
@@ -1650,14 +1866,17 @@
           estOperateurCotisation = estResponsableMusique || (r[2] || []).some(function (x) {
             return x.member_id === membreConnecteId && !x.revoked_at;
           });
+          if (boutonComptabilite) boutonComptabilite.hidden = !(estPasteur || estOperateurCotisation);
         }).catch(function () {
           estResponsableMusique = false;
           estOperateurPointage = false;
           estOperateurCotisation = false;
+          if (boutonComptabilite) boutonComptabilite.hidden = true;
         });
       }
     }).catch(function () {
       estResponsableMusique = false;
+      if (boutonComptabilite) boutonComptabilite.hidden = true;
       menuItem.hidden = true; panneau.hidden = true;
       var navSection = document.getElementById("nav-section-departements");
       var homeMusic = document.getElementById("accueil-musique");
