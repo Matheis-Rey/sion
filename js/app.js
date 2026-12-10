@@ -3,7 +3,7 @@
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
   var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
-  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
+  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -1953,6 +1953,7 @@
   /* ---------- Module Ordre et Accueil : équipe ---------- */
   function ouvrirOrdreAccueil(){montrer("ordre-accueil");chargerEquipeOrdreAccueil();}
   function chargerEquipeOrdreAccueil(){
+    $("btn-oa-membres").hidden = !peutGerer();
     afficherMessage($("msg-oa-equipe"),"");
     SionApi.listerEquipeOrdreAccueil().then(function(equipe){
       $("oa-total").textContent=String(equipe.length);
@@ -1962,7 +1963,7 @@
       equipe.sort(function(a,b){return comparer(nomComplet(a),nomComplet(b));}).forEach(function(m){
         var carte=creer("article","carte carte-equipe-oa");
         var avatar=creer("span","avatar-equipe-oa");remplirAvatar(avatar,m);carte.appendChild(avatar);
-        if(m.photo_path)chargerPhotos([m.photo_path]).then(function(){if(photos.urls[m.photo_path]&&avatar.isConnected){avatar.style.backgroundImage="url('"+photos.urls[m.photo_path]+"')";avatar.textContent="";}});
+        if(m.photo_path)chargerPhotos([m.photo_path]).then(function(){if(photos.urls[m.photo_path]&&avatar.isConnected){remplirAvatar(avatar,m);}});
         carte.appendChild(creer("strong","",nomComplet(m)));
         var roles=m.fonctions&&m.fonctions.length?m.fonctions.join(" · "):"Membre de l'équipe";
         carte.appendChild(creer("p","aide",roles));
