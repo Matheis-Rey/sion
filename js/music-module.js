@@ -233,7 +233,7 @@
       var section = creer("section", "musique-groupe-programmes");
       section.setAttribute("data-programme-groupe", cle);
       section.appendChild(creer("h3", null, titre));
-      if (!lignes.length) section.appendChild(creer("p", "aide", vide));
+      if (!lignes.length) section.appendChild(creer("p", "aide musique-etat-vide", vide));
       lignes.forEach(function (p) {
         var carte = creer("article", "carte musique-programme-carte");
         carte.appendChild(creer("h4", null, p.titre || (p.type_programme === "repetition" ? "Répétition" : "Culte")));
@@ -268,6 +268,9 @@
       groupe.hidden = filtreProgrammesActif !== "tous" &&
         groupe.getAttribute("data-programme-groupe") !== filtreProgrammesActif;
     });
+    // Le formulaire de création reste uniquement dans la vue globale « Tout ».
+    // Les filtres À venir et Historique présentent exclusivement leurs résultats ou leur état vide.
+    if (formulaireProgramme) formulaireProgramme.hidden = filtreProgrammesActif !== "tous" || lectureSeule;
   }
 
   function afficherDetailProgramme(p, messageApres) {
@@ -1789,7 +1792,7 @@
     listeChants = creer("div");
     listeHistorique = creer("div");
     var sousNavProgrammes = creer("div", "musique-sous-navigation");
-    [["tous","Tous"],["en-cours","En cours"],["a-venir","À venir"],["passes","Historique"]].forEach(function (x) {
+    [["tous","Tout"],["en-cours","En cours"],["a-venir","À venir"],["passes","Historique"]].forEach(function (x) {
       var b = bouton(x[1], "musique-sous-navigation-item", function () {
         filtreProgrammesActif = x[0] === "tous" ? "tous" : x[0];
         appliquerFiltreProgrammes();
