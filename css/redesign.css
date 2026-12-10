@@ -74,7 +74,7 @@ button:disabled { cursor: not-allowed; }
   top: 0;
   z-index: 20;
   min-height: 66px;
-  padding: 10px max(16px, env(safe-area-inset-left)) 10px max(16px, env(safe-area-inset-right));
+  padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
   border: 0;
   border-bottom: 1px solid var(--sion-border);
   background: rgba(255,255,255,.94);
@@ -204,8 +204,8 @@ input:focus, select:focus, textarea:focus {
 /* Soutien : conserver le bouton et son comportement existants */
 .bouton-soutien { z-index: 9; }
 
-/* Navigation actuelle conservée pendant la phase de transition.
-   Elle sera remplacée dans la phase dédiée après raccordement des routes. */
+/* Ancienne barre conservée dans le DOM pour réutiliser les gestionnaires existants.
+   La nouvelle navigation globale la masque et la remplace visuellement. */
 .onglets {
   border: 0;
   border-top: 1px solid var(--sion-border);
@@ -245,7 +245,7 @@ input:focus, select:focus, textarea:focus {
 .nav-back { font-size:1.45rem; }
 .nav-menu { font-size:1.05rem; }
 .nav-scrim { position:fixed; inset:0; z-index:80; background:rgba(10,25,16,.42); backdrop-filter:blur(2px); }
-.nav-drawer { position:fixed; z-index:90; inset:0 auto 0 0; display:flex; flex-direction:column; gap:18px; width:min(86vw,320px); height:100dvh; overflow-y:auto; padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom)); background:#fff; border-right:1px solid var(--sion-border); box-shadow:var(--sion-shadow-float); transform:translateX(-105%); transition:transform .22s ease; }
+.nav-drawer { position:fixed; z-index:90; inset:0 auto 0 0; display:flex; flex-direction:column; gap:18px; width:min(86vw,320px); height:100vh; height:100dvh; overflow-y:auto; padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom)); background:#fff; border-right:1px solid var(--sion-border); box-shadow:var(--sion-shadow-float); transform:translateX(-105%); transition:transform .22s ease; }
 .nav-drawer.ouvert { transform:translateX(0); }
 .nav-brand { display:flex; align-items:center; gap:12px; padding:8px 6px 16px; border-bottom:1px solid var(--sion-border); color:var(--sion-green); font-size:1.2rem; font-weight:850; letter-spacing:.08em; }
 .nav-brand img { width:62px; height:44px; object-fit:contain; }
@@ -317,7 +317,7 @@ input:focus, select:focus, textarea:focus {
 .accueil-aide > span:nth-child(2) { display:grid; flex:1; gap:2px; }
 .accueil-aide strong { font-size:.9rem; }
 .accueil-aide small { color:var(--sion-muted); font-size:.78rem; }
-.nav-home { width:100%; border:0; background:transparent; cursor:pointer; text-align:left; }
+ .nav-home { width:100%; border:0; border-bottom:1px solid var(--sion-border); background:transparent; cursor:pointer; text-align:left; }
 .accueil-contenu > .accueil-bienvenue { margin:0; }
 @media (max-width:600px) { .barre #btn-deconnexion { display:none; } }
 @media (min-width:620px) { .accueil-grille { grid-template-columns:repeat(3,minmax(0,1fr)); } }
