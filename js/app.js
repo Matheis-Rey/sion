@@ -2546,6 +2546,9 @@
     montrer("plus");
   }
 
+  // Point d’entrée public pour afficher la vue hôte des modules intégrés.
+  window.SionAfficherVuePlus = montrerPlus;
+
   function dateHeure(iso) {
     var d = new Date(iso);
     return isNaN(d.getTime()) ? "" : d.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
