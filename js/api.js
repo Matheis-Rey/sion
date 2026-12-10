@@ -1613,7 +1613,7 @@
   }
 
   window.SionApi = {
-    version: "36",
+    version: "37",
     listerMediatheque:listerMediatheque, initialiserMediatheque:initialiserMediatheque,
     creerEvenementMediatheque:creerEvenementMediatheque, modifierEvenementMediatheque:modifierEvenementMediatheque,
     envoyerFichierMediatheque:envoyerFichierMediatheque, supprimerFichierMediatheque:supprimerFichierMediatheque,
