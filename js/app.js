@@ -106,12 +106,21 @@
   function fermerNavigation() {
     var drawer = $("nav-drawer");
     if (!drawer) { return; }
+    $("nav-scrim").hidden = true;
+    document.body.classList.remove("sion-nav-open");
+    if (window.matchMedia && window.matchMedia("(min-width: 900px)").matches) {
+      drawer.classList.remove("ouvert");
+      var visible = !drawer.hidden;
+      var reduit = document.body.classList.contains("sion-nav-collapsed");
+      drawer.setAttribute("aria-hidden", visible ? "false" : "true");
+      $("btn-nav-menu").setAttribute("aria-expanded", visible && !reduit ? "true" : "false");
+      $("btn-nav-menu").setAttribute("aria-label", reduit ? "Développer le menu" : "Réduire le menu");
+      return;
+    }
     drawer.classList.remove("ouvert");
     drawer.setAttribute("aria-hidden", "true");
-    $("nav-scrim").hidden = true;
     $("btn-nav-menu").setAttribute("aria-expanded", "false");
     $("btn-nav-menu").setAttribute("aria-label", "Ouvrir le menu");
-    document.body.classList.remove("sion-nav-open");
   }
 
   function retourNavigation() {
