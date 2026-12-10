@@ -1,0 +1,2 @@
+drop trigger if exists music_availability_log on public.music_availability;
+create trigger music_availability_log after insert or update on public.music_availability for each row execute function private.log_music_availability();
