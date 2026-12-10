@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v63-global-back-music-history";
+var VERSION = "sion-v64-single-back-everywhere";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
