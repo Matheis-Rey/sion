@@ -269,3 +269,21 @@ begin
 end;
 $$;
 revoke all on function public.synchroniser_conjoint_famille() from public, anon, authenticated;
+
+
+-- Les membres de l'équipe Ordre et Accueil peuvent consulter les fonctions de leurs collègues.
+drop policy if exists functions_lecture_ordre_accueil on public.member_functions;
+create policy functions_lecture_ordre_accueil on public.member_functions
+for select to authenticated
+using (
+  public.has_permission('gerer_membres')
+  or exists (
+    select 1 from public.member_departments mine
+    where mine.member_id = public.current_member_id()
+      and mine.department_id = 5
+  ) and exists (
+    select 1 from public.member_departments target
+    where target.member_id = member_functions.member_id
+      and target.department_id = 5
+  )
+);
