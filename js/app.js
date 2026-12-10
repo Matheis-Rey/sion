@@ -601,7 +601,12 @@
         });
       })
       .catch(function (err) {
-        vueMessage("Chargement impossible", SionApi.messageErreur(err), true);
+        console.error("[SION] Échec du chargement initial :", err);
+        var diagnostic = err && (err.message || err.details || err.hint);
+        var nature = err && err.name ? err.name : "Erreur inconnue";
+        var code = err && err.code ? " / code " + err.code : "";
+        var detail = diagnostic ? " Diagnostic : " + String(diagnostic).slice(0, 220) : " Diagnostic : aucun détail technique fourni.";
+        vueMessage("Chargement impossible", SionApi.messageErreur(err) + " [" + nature + code + "." + detail + "]", true);
       });
   }
 
