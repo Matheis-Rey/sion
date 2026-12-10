@@ -99,6 +99,7 @@
     drawer.setAttribute("aria-hidden", "false");
     $("nav-scrim").hidden = false;
     $("btn-nav-menu").setAttribute("aria-expanded", "true");
+    $("btn-nav-menu").setAttribute("aria-label", "Fermer le menu");
     document.body.classList.add("sion-nav-open");
   }
 
@@ -109,6 +110,7 @@
     drawer.setAttribute("aria-hidden", "true");
     $("nav-scrim").hidden = true;
     $("btn-nav-menu").setAttribute("aria-expanded", "false");
+    $("btn-nav-menu").setAttribute("aria-label", "Ouvrir le menu");
     document.body.classList.remove("sion-nav-open");
   }
 
@@ -161,10 +163,14 @@
   }
 
   function initialiserNavigation() {
+    var menuDesktop = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
+    $("btn-nav-menu").setAttribute("aria-expanded", menuDesktop ? "true" : "false");
+    $("btn-nav-menu").setAttribute("aria-label", menuDesktop ? "Réduire le menu" : "Ouvrir le menu");
     $("btn-nav-menu").addEventListener("click", function () {
       if (window.matchMedia && window.matchMedia("(min-width: 900px)").matches) {
         var reduit = document.body.classList.toggle("sion-nav-collapsed");
         this.setAttribute("aria-expanded", reduit ? "false" : "true");
+        this.setAttribute("aria-label", reduit ? "Développer le menu" : "Réduire le menu");
       } else if ($("nav-drawer").classList.contains("ouvert")) {
         fermerNavigation();
       } else {
