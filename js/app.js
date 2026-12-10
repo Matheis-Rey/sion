@@ -2,8 +2,8 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
-  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
+  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -35,7 +35,7 @@
   var retourNavigationEnCours = false;
   var STATUTS_TICKET = { nouveau: "Nouveau", en_cours: "En cours", resolu: "Résolu" };
   var NOMS_VUES = {
-    accueil: "Accueil", musique: "Groupe musical", mediatheque: "Médiathèque", fiche: "Ma fiche", familles: "Familles", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
+    accueil: "Accueil", musique: "Groupe musical", mediatheque: "Médiathèque", fiche: "Ma fiche", familles: "Familles", ecodim: "ÉCODIM", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
     responsables: "Responsables", plus: "Plus", notifications: "Notifications", "notification-detail": "Détail d’une notification", evenements: "Événements", evenement: "Détail d'un événement",
     "evenement-form": "Formulaire d'un événement", priere: "Mes sujets de prière", "priere-recues": "Sujets de prière reçus",
     "priere-detail": "Détail d'un sujet de prière", parametres: "Paramètres", contacts: "Contacts et réseaux sociaux",
@@ -180,6 +180,11 @@
       $("nav-member-name").textContent = nomComplet(etat.membre) || "Mon espace SION";
       $("nav-member-departments").textContent = (etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
       var avatarNavigation = $("nav-member-avatar");
+      if (peutGerer() && !departements.some(function (d) { return normaliser(d.nom) === "ecodim"; })) {
+        var boutonEcodim = creer("button", "nav-departement-etiquette", "ÉCODIM");
+        boutonEcodim.type = "button"; boutonEcodim.setAttribute("data-sion-departement", "ÉCODIM");
+        listeDepartementsNav.appendChild(boutonEcodim);
+      }
       if (avatarNavigation) {
         remplirAvatar(avatarNavigation, etat.membre);
         chargerPhotos([etat.membre.photo_path]).then(function (nouveau) {
@@ -270,6 +275,10 @@
       var cle = normaliser(nom);
       if (cle === "groupe musical") {
         window.SionOuvrirGroupeMusical();
+        return;
+      }
+      if (cle === "écodim" || cle === "ecodim") {
+        ouvrirEcodim();
         return;
       }
       if (cle === "médiathèque" || cle === "mediatheque") {
@@ -1792,6 +1801,7 @@
   }
   function ouvrirFamilles(){montrer("familles");chargerEspaceFamilles();}
   function initialiserFamilles() {
+    $("fam-enfant-naissance").max = new Date().toISOString().slice(0, 10);
     $("fam-conjoint-membre").addEventListener("change",function(){$("fam-conjoint-select-bloc").hidden=this.value!=="oui";$("fam-conjoint-nom-bloc").hidden=this.value!=="non";});
     $("fam-enfants").addEventListener("change",function(){$("fam-enfants-form-bloc").hidden=this.value!=="oui";});
     $("form-famille").addEventListener("submit",function(e){
@@ -1807,11 +1817,39 @@
       if(!prenom||!nom||!naissance){afficherMessage($("msg-familles"),"Renseignez le prénom, le nom et la date de naissance.");return;}
       if(naissance>new Date().toISOString().slice(0,10)){afficherMessage($("msg-familles"),"La date de naissance ne peut pas être dans le futur.");return;}
       var bouton=$("btn-enfant-ajouter");bouton.disabled=true;
-      SionApi.ajouterEnfant(etat.membre.id,{first_name:prenom,last_name:nom,date_of_birth:naissance,second_parent_member_id:familleCourante.profil&&familleCourante.profil.spouse_member_id})
+      var marie=etat.membre.situation_matrimoniale==="Marié(e)",conjointMembre=marie&&$("fam-conjoint-membre").value==="oui";
+      var profil={spouse_member_id:conjointMembre?$("fam-conjoint").value:null,spouse_name:marie&&!conjointMembre?$("fam-conjoint-nom").value.trim()||null:null,has_children:true};
+      if(conjointMembre&&!profil.spouse_member_id){afficherMessage($("msg-familles"),"Sélectionnez le conjoint ou enregistrez d'abord les informations familiales.");bouton.disabled=false;return;}
+      SionApi.enregistrerProfilFamille(etat.membre.id,profil).then(function(){familleCourante.profil=profil;return SionApi.ajouterEnfant(etat.membre.id,{first_name:prenom,last_name:nom,date_of_birth:naissance,second_parent_member_id:profil.spouse_member_id});})
         .then(function(){$("form-ajout-enfant").reset();return SionApi.chargerFamille(etat.membre.id);})
         .then(function(r){familleCourante.enfants=r.enfants||[];$("fam-enfants").value="oui";$("fam-enfants-form-bloc").hidden=false;afficherEnfantsFamille();afficherMessage($("msg-familles"),"L'enfant a été ajouté à la fiche familiale.","ok");})
         .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));}).then(function(){bouton.disabled=false;});
     });
+  }
+
+  /* ---------- Module ÉCODIM ---------- */
+  function ouvrirEcodim(){montrer("ecodim");chargerEspaceEcodim();}
+  function chargerEspaceEcodim(){
+    afficherMessage($("msg-ecodim"),"");
+    SionApi.listerEnfantsEcodim().then(function(enfants){
+      enfants=enfants||[];
+      $("ecodim-total").textContent=String(enfants.length);
+      var annee=new Date().getFullYear();
+      $("ecodim-naissances").textContent=String(enfants.filter(function(e){return Number((e.date_of_birth||"").slice(0,4))===annee;}).length);
+      var zone=$("ecodim-liste");zone.textContent="";
+      if(!enfants.length){zone.appendChild(creer("p","aide","Aucun enfant enregistré dans les familles SION."));return;}
+      enfants.forEach(function(e){
+        var parent=Array.isArray(e.parent)?e.parent[0]:e.parent;
+        var second=Array.isArray(e.second_parent)?e.second_parent[0]:e.second_parent;
+        var parents=parent?(parent.prenom+" "+parent.nom):"Parent non renseigné";
+        if(second)parents+=" · "+second.prenom+" "+second.nom;
+        var ligne=creer("article","carte carte-enfant");
+        ligne.appendChild(creer("strong","",e.first_name+" "+e.last_name));
+        ligne.appendChild(creer("p","aide",dateNaissanceTexte(e.date_of_birth)+" · "+ageEnAnnees(e.date_of_birth)+" an(s)"));
+        ligne.appendChild(creer("p","aide","Parent(s) : "+parents));
+        zone.appendChild(ligne);
+      });
+    }).catch(function(err){afficherMessage($("msg-ecodim"),SionApi.messageErreur(err));});
   }
 
   /* ---------- Formulaire : ajout et modification d'une fiche ---------- */
@@ -3864,6 +3902,7 @@
     initPhoto();
     initAjout();
     initialiserFamilles();
+    $("btn-ecodim-actualiser").addEventListener("click", chargerEspaceEcodim);
   initSuiviVisiteurs();
     initMdp();
     initAcces();
