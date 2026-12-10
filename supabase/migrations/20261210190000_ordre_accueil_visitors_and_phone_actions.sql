@@ -72,6 +72,9 @@ revoke all on function public.contact_visible(uuid) from public;
 revoke all on function public.contact_visible(uuid) from public, anon;
 grant execute on function public.contact_visible(uuid) to authenticated;
 
+revoke all on function public.convertir_visiteur(uuid, text, smallint, smallint[]) from public, anon;
+grant execute on function public.convertir_visiteur(uuid, text, smallint, smallint[]) to authenticated;
+
 create or replace function public.convertir_visiteur(
   p_member uuid,
   p_email text,
