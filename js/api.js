@@ -191,7 +191,7 @@
 
   function listerMembres() {
     return Promise.all([
-      client.from("members").select("id, nom, prenom, situation_matrimoniale, commune, quartier, photo_path, statut, compte_actif"),
+      client.from("members").select("id, nom, prenom, situation_matrimoniale, commune, quartier, photo_path, statut, compte_actif, mdp_temporaire, visiteur_converti_le"),
       client.from("member_departments").select("member_id, principal, departments(nom)")
     ]).then(function (r) {
       var membres = verifier(r[0]);
@@ -244,7 +244,81 @@
         p_dept_principal: p.deptPrincipal,
         p_dept_secondaires: p.deptSecondaires
       })
+      .then(verifier)
+      .then(function (membreId) {
+        var actions = [
+          client.from("member_private")
+            .update({ telephone_whatsapp: p.telephoneWhatsapp === true })
+            .eq("member_id", membreId)
+            .then(verifier)
+        ];
+        if (p.aEteInvite === true && p.invitePar) {
+          actions.push(client.from("member_invitation_attributions")
+            .insert({ member_id: membreId, invited_by_member_id: p.invitePar })
+            .then(verifier));
+        }
+        return Promise.all(actions).then(function () { return membreId; });
+      });
+  }
+
+  function attribuerInvitation(membreId, invitantId) {
+    return client.from("member_invitation_attributions")
+      .insert({ member_id: membreId, invited_by_member_id: invitantId })
       .then(verifier);
+  }
+
+  function listerBilanInvitations() {
+    return Promise.all([
+      client.from("member_invitation_attributions")
+        .select("member_id, invited_by_member_id, created_at")
+        .order("created_at", { ascending: false })
+        .then(verifier),
+      listerMembres()
+    ]).then(function (r) {
+      var membres = {};
+      (r[1] || []).forEach(function (m) { membres[m.id] = m; });
+      return (r[0] || []).map(function (x) {
+        var invite = membres[x.member_id], invitant = membres[x.invited_by_member_id];
+        return {
+          member_id: x.member_id,
+          invited_by_member_id: x.invited_by_member_id,
+          created_at: x.created_at,
+          invite: invite ? nomCompletApi(invite) : "Membre non disponible",
+          invitant: invitant ? nomCompletApi(invitant) : "Membre non disponible"
+        };
+      });
+    });
+  }
+
+  function nomCompletApi(m) {
+    return ((m.prenom || "") + " " + (m.nom || "")).trim();
+  }
+
+  function listerEquipeOrdreAccueil() {
+    return Promise.all([
+      listerMembres(),
+      client.from("member_functions").select("member_id, fonction").then(verifier),
+      listerResponsables()
+    ]).then(function (r) {
+      var fonctions = {}, responsables = {};
+      (r[1] || []).forEach(function (x) {
+        if (!fonctions[x.member_id]) fonctions[x.member_id] = [];
+        fonctions[x.member_id].push(x.fonction);
+      });
+      (r[2] || []).forEach(function (x) {
+        if (x.deptId === 5 && x.statut === "actif") responsables[x.membreId] = true;
+      });
+      return (r[0] || []).filter(function (m) {
+        return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire === false &&
+          ((m.departements || []).some(function (d) { return d.nom === "Ordre et Accueil"; }) || responsables[m.id] === true);
+      }).map(function (m) {
+        m.fonctions = fonctions[m.id] || [];
+        m.responsable_ordre_accueil = responsables[m.id] === true;
+        var dep = (m.departements || []).filter(function (d) { return d.nom === "Ordre et Accueil"; })[0];
+        m.departement_principal = !!(dep && dep.principal);
+        return m;
+      });
+    });
   }
 
   /* ---------- Responsables, fonctions et autorisations ---------- */
@@ -570,6 +644,27 @@
 
   /* ---------- Statut des membres ---------- */
 
+  function listerSuivisVisiteur(membreId) {
+    return client.from("visitor_followups")
+      .select("id, contact_date, channel, outcome, notes, created_at")
+      .eq("member_id", membreId)
+      .order("contact_date", { ascending: false })
+      .then(verifier);
+  }
+
+  function ajouterSuiviVisiteur(membreId, suivi) {
+    return client.from("visitor_followups")
+      .insert({
+        member_id: membreId,
+        channel: suivi.channel,
+        outcome: suivi.outcome,
+        notes: suivi.notes || null
+      })
+      .select("id, contact_date, channel, outcome, notes, created_at")
+      .single()
+      .then(verifier);
+  }
+
   function convertirVisiteur(membreId, email, principal, secondaires) {
     return client
       .rpc("convertir_visiteur", {
@@ -663,6 +758,107 @@
         if (ancienChemin) {
           depot.remove([ancienChemin]);
         }
+        return chemin;
+      });
+  }
+
+  /* ---------- Familles et enfants ---------- */
+
+  function chargerFamille(membreId) {
+    return Promise.all([
+      client.from("member_family_profiles")
+        .select("member_id, spouse_member_id, spouse_name, has_children")
+        .eq("member_id", membreId).maybeSingle(),
+      client.from("family_children")
+        .select("id, parent_member_id, second_parent_member_id, first_name, last_name, date_of_birth, photo_path, created_at")
+        .or("parent_member_id.eq." + membreId + ",second_parent_member_id.eq." + membreId)
+        .order("date_of_birth", { ascending: true })
+    ]).then(function (r) {
+      return { profil: verifier(r[0]), enfants: verifier(r[1]) || [] };
+    });
+  }
+
+  function enregistrerProfilFamille(membreId, profil) {
+    return client.from("member_family_profiles")
+      .upsert({
+        member_id: membreId,
+        spouse_member_id: profil.spouse_member_id || null,
+        spouse_name: profil.spouse_name || null,
+        has_children: profil.has_children === true,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "member_id" })
+      .select("member_id")
+      .single()
+      .then(verifier);
+  }
+
+  function ajouterEnfant(membreId, enfant) {
+    return client.from("family_children")
+      .insert({
+        parent_member_id: membreId,
+        second_parent_member_id: enfant.second_parent_member_id || null,
+        first_name: enfant.first_name,
+        last_name: enfant.last_name,
+        date_of_birth: enfant.date_of_birth
+      })
+      .select("id, parent_member_id, second_parent_member_id, first_name, last_name, date_of_birth, photo_path, created_at")
+      .single()
+      .then(verifier);
+  }
+
+  function modifierEnfant(enfantId, champs) {
+    return client.from("family_children")
+      .update(champs)
+      .eq("id", enfantId)
+      .select("id")
+      .single()
+      .then(verifier);
+  }
+
+  function supprimerEnfant(enfantId) {
+    return client.from("family_children").select("id, photo_path").eq("id", enfantId).maybeSingle()
+      .then(verifier)
+      .then(function (enfant) {
+        if (!enfant) return null;
+        var suppression = enfant.photo_path
+          ? client.storage.from("avatars").remove([enfant.photo_path]).then(function (r) { if (r.error) throw r.error; })
+          : Promise.resolve();
+        return suppression.then(function () {
+          return client.from("family_children").delete().eq("id", enfantId).select("id").then(verifier);
+        });
+      });
+  }
+
+  function listerFamilles() {
+    return Promise.all([
+      client.from("member_family_profiles").select("member_id, spouse_member_id, spouse_name, has_children, updated_at"),
+      client.from("family_children").select("id, parent_member_id, second_parent_member_id, first_name, last_name, date_of_birth, photo_path").order("date_of_birth", { ascending: true }),
+      listerMembres()
+    ]).then(function (r) {
+      return { profils: verifier(r[0]) || [], enfants: verifier(r[1]) || [], membres: r[2] || [] };
+    });
+  }
+
+  function listerEnfantsEcodim() {
+    return client.from("family_children")
+      .select("id, parent_member_id, second_parent_member_id, first_name, last_name, date_of_birth, photo_path, created_at, parent:members!family_children_parent_member_id_fkey(prenom, nom), second_parent:members!family_children_second_parent_member_id_fkey(prenom, nom)")
+      .order("date_of_birth", { ascending: true })
+      .then(verifier);
+  }
+
+  function envoyerPhotoEnfant(enfantId, blob, ancienChemin) {
+    var chemin = "children/" + enfantId + "/" + Date.now() + ".jpg";
+    var depot = client.storage.from("avatars");
+    return depot.upload(chemin, blob, { contentType: "image/jpeg", upsert: false })
+      .then(function (r) {
+        if (r.error) throw r.error;
+        return modifierEnfant(enfantId, { photo_path: chemin }).catch(function (err) {
+          depot.remove([chemin]);
+          throw err;
+        });
+      })
+      .then(function () {
+        if (ancienChemin) depot.remove([ancienChemin]);
         return chemin;
       });
   }
@@ -1417,7 +1613,7 @@
   }
 
   window.SionApi = {
-    version: "32",
+    version: "37",
     listerMediatheque:listerMediatheque, initialiserMediatheque:initialiserMediatheque,
     creerEvenementMediatheque:creerEvenementMediatheque, modifierEvenementMediatheque:modifierEvenementMediatheque,
     envoyerFichierMediatheque:envoyerFichierMediatheque, supprimerFichierMediatheque:supprimerFichierMediatheque,
@@ -1472,6 +1668,8 @@
     modifierEvenement: modifierEvenement,
     supprimerEvenement: supprimerEvenement,
     convertirVisiteur: convertirVisiteur,
+    listerSuivisVisiteur: listerSuivisVisiteur,
+    ajouterSuiviVisiteur: ajouterSuiviVisiteur,
     desactiverMembre: desactiverMembre,
     reactiverMembre: reactiverMembre,
     supprimerMembre: supprimerMembre,

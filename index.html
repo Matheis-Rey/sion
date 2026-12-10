@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=10">
 <link rel="stylesheet" href="css/redesign.css?v=17">
 <link rel="stylesheet" href="css/mediatheque.css?v=2">
 </head>
@@ -30,6 +30,7 @@
   <section class="nav-section">
     <h2>ESPACE PERSONNEL</h2>
     <button type="button" data-sion-nav="onglet-fiche"><span class="nav-symbol">◉</span>Ma fiche</button>
+    <button type="button" data-sion-nav="menu-familles"><span class="nav-symbol">♧</span>Familles</button>
     <button type="button" data-sion-nav="menu-priere"><span class="nav-symbol">♡</span>Mes sujets de prière</button>
   </section>
   <section class="nav-section">
@@ -148,6 +149,7 @@
         <li>Votre identité : nom, prénom, photo de profil.</li>
         <li>Vos coordonnées : numéro de téléphone, adresse e-mail, commune ou localité et quartier.</li>
         <li>Votre situation matrimoniale et vos baptêmes (d'eau et du Saint-Esprit).</li>
+        <li>Les informations familiales facultatives : conjoint, enfants, dates de naissance et photos des enfants.</li>
         <li>Votre rôle dans l'Église : fonctions, départements, responsabilités et autorisations.</li>
         <li>Les informations de connexion et un journal des actions importantes (création de compte, modification d'une fiche, nomination, etc.).</li>
       </ul>
@@ -163,6 +165,7 @@
         <li>Votre téléphone, votre adresse e-mail et vos baptêmes ne sont visibles des autres membres que si vous choisissez de les afficher (Ma fiche, rubrique Confidentialité).</li>
         <li>Le Pasteur et les responsables autorisés peuvent voir les informations masquées, selon les droits qui leur sont attribués.</li>
         <li>Les personnes de passage ne sont visibles que des responsables autorisés.</li>
+        <li>Les informations familiales sont accessibles aux personnes concernées et aux responsables autorisés ; l'équipe ÉCODIM peut consulter les informations des enfants nécessaires à son suivi.</li>
       </ul>
       <p>Ces règles sont appliquées par le serveur, et pas seulement par l'écran.</p>
 
@@ -319,6 +322,7 @@
           <span class="prefixe">+225</span>
           <input id="f-tel" type="tel" inputmode="numeric" autocomplete="off" placeholder="07 12 34 56 78">
         </div>
+        <label class="ligne-case"><input id="f-whatsapp" type="checkbox"> Ce numéro est aussi sur WhatsApp</label>
       </div>
 
       <div id="f-baptemes">
@@ -348,6 +352,91 @@
   </main>
 </div>
 
+<!-- Espace Familles -->
+<div id="vue-familles" class="vue" hidden>
+  <main class="contenu">
+    <h1 class="titre-page">Familles</h1>
+    <p class="aide">Gérez les informations de votre foyer. Elles restent liées à votre fiche SION et peuvent être complétées à tout moment.</p>
+    <article class="carte">
+      <h2 id="fam-nom-membre">Ma famille</h2><p id="fam-situation" class="aide"></p>
+      <form id="form-famille">
+        <section id="fam-conjoint-bloc" hidden>
+          <label for="fam-conjoint-membre">Le conjoint est-il membre de SION ?</label>
+          <select id="fam-conjoint-membre"><option value="oui">Oui</option><option value="non">Non</option></select>
+          <div id="fam-conjoint-select-bloc"><label for="fam-conjoint">Sélectionner le conjoint</label><select id="fam-conjoint"><option value="">Choisir le conjoint membre…</option></select></div>
+          <div id="fam-conjoint-nom-bloc" hidden><label for="fam-conjoint-nom">Nom du conjoint (facultatif)</label><input id="fam-conjoint-nom" type="text" maxlength="120"></div>
+        </section>
+        <label for="fam-enfants">Avez-vous des enfants ?</label>
+        <select id="fam-enfants"><option value="non">Non</option><option value="oui">Oui</option></select>
+        <p id="msg-familles" class="message" role="status" hidden></p>
+        <button id="btn-famille-enregistrer" class="bouton" type="submit">Enregistrer les informations familiales</button>
+      </form>
+    </article>
+    <article class="carte"><h2>Arbre familial</h2><div id="fam-arbre" class="fam-arbre"></div></article>
+    <section id="fam-annuaire-bloc" class="carte" hidden>
+      <h2>Annuaire des familles</h2>
+      <p class="aide">Vue de suivi réservée aux responsables autorisés.</p>
+      <div id="fam-annuaire-liste"></div>
+    </section>
+
+    <section id="fam-enfants-form-bloc" class="carte" hidden>
+      <h2>Mes enfants</h2>
+      <form id="form-ajout-enfant">
+        <label for="fam-enfant-prenom">Prénom</label><input id="fam-enfant-prenom" type="text" maxlength="60">
+        <label for="fam-enfant-nom">Nom</label><input id="fam-enfant-nom" type="text" maxlength="60">
+        <label for="fam-enfant-naissance">Date de naissance</label><input id="fam-enfant-naissance" type="date" max="2026-12-10">
+        <button id="btn-enfant-ajouter" class="bouton" type="submit">Ajouter cet enfant</button>
+      </form>
+      <div id="fam-enfants-liste"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Module ÉCODIM -->
+<div id="vue-ecodim" class="vue" hidden>
+  <main class="contenu">
+    <h1 class="titre-page">ÉCODIM</h1>
+    <p class="aide">Espace de suivi des enfants de l'Église SION. Les enfants sont rattachés aux fiches de leurs parents et ne possèdent pas de compte utilisateur.</p>
+    <div class="grille-statistiques">
+      <article class="carte"><span class="aide">Enfants enregistrés</span><strong id="ecodim-total">0</strong></article>
+      <article class="carte"><span class="aide">Naissances cette année</span><strong id="ecodim-naissances">0</strong></article>
+      <article class="carte"><span class="aide">0 à 5 ans</span><strong id="ecodim-0-5">0</strong></article>
+      <article class="carte"><span class="aide">6 à 11 ans</span><strong id="ecodim-6-11">0</strong></article>
+      <article class="carte"><span class="aide">12 à 17 ans</span><strong id="ecodim-12-17">0</strong></article>
+      <article class="carte"><span class="aide">18 ans et plus</span><strong id="ecodim-18plus">0</strong></article>
+    </div>
+    <p id="msg-ecodim" class="message" role="status" hidden></p>
+    <button id="btn-ecodim-actualiser" class="bouton bouton-secondaire" type="button">Actualiser la liste</button>
+    <div id="ecodim-liste"></div>
+  </main>
+</div>
+
+<!-- Espace Ordre et Accueil -->
+<div id="vue-ordre-accueil" class="vue" hidden>
+  <main class="contenu">
+    <h1 class="titre-page">Ordre et Accueil</h1>
+    <p class="aide">Équipe chargée de l'accueil, de l'enregistrement et du suivi des personnes qui découvrent l'Église SION.</p>
+    <div class="grille-statistiques">
+      <article class="carte"><span class="aide">Membres de l'équipe</span><strong id="oa-total">0</strong></article>
+      <article class="carte"><span class="aide">Responsables</span><strong id="oa-responsables">0</strong></article>
+    </div>
+    <p id="msg-oa-equipe" class="message" role="status" hidden></p>
+    <div id="oa-invitations-stats" class="grille-statistiques" hidden>
+      <article class="carte"><span class="aide">Personnes invitées</span><strong id="oa-invites">0</strong></article>
+      <article class="carte"><span class="aide">Membres ayant invité</span><strong id="oa-invitants">0</strong></article>
+    </div>
+    <section id="oa-invitations-bloc" class="carte" hidden>
+      <h2>Suivi des invitations</h2>
+      <div id="oa-invitations-liste"></div>
+    </section>
+    <div class="actions">
+      <button id="btn-oa-actualiser" class="bouton bouton-secondaire" type="button">Actualiser l'équipe</button>
+      <button id="btn-oa-membres" class="bouton" type="button">Gérer les fiches et les visiteurs</button>
+    </div>
+    <div id="oa-equipe-liste"></div>
+  </main>
+</div>
+
 <!-- Liste des membres -->
 <div id="vue-membres" class="vue" hidden>
   <main class="contenu">
@@ -357,13 +446,23 @@
     <input id="recherche" type="search" placeholder="Rechercher un nom, une commune…" autocomplete="off">
 
     <div id="zone-filtre" hidden>
-      <label for="filtre-statut">Afficher</label>
-      <select id="filtre-statut">
-        <option value="tous">Tous</option>
-        <option value="membre">Membres</option>
-        <option value="visiteur">Personnes de passage</option>
-        <option value="desactive">Membres désactivés</option>
+      <div class="onglets-annuaire" role="group" aria-label="Filtrer les fiches">
+        <button type="button" class="onglet-annuaire actif" data-filtre-annuaire="membre">Membres actifs</button>
+        <button type="button" class="onglet-annuaire" data-filtre-annuaire="en_attente">En attente</button>
+        <button type="button" class="onglet-annuaire" data-filtre-annuaire="visiteur">Visiteurs</button>
+        <button type="button" class="onglet-annuaire" data-filtre-annuaire="desactive">Désactivés</button>
+      </div>
+      <select id="filtre-statut" hidden>
+        <option value="membre">Membres actifs</option>
+        <option value="en_attente">En attente</option>
+        <option value="visiteur">Visiteurs</option>
+        <option value="desactive">Désactivés</option>
       </select>
+    </div>
+    <div id="bilan-visiteurs" class="bilan-visiteurs" hidden>
+      <div><strong id="bilan-visiteurs-passage">0</strong><span>Visiteurs à suivre</span></div>
+      <div><strong id="bilan-visiteurs-restes">0</strong><span>Devenus membres</span></div>
+      <div><strong id="bilan-membres-actifs">0</strong><span>Membres actifs</span></div>
     </div>
 
     <button id="btn-ajouter" class="bouton" type="button" hidden>Ajouter une personne</button>
@@ -431,8 +530,15 @@
       <p class="aide">Si cette personne décide de rester dans l'Église, transformez sa fiche en fiche de membre. Vous pourrez ensuite ajouter sa photo et créer son accès.</p>
       <button id="btn-convertir" class="bouton bouton-secondaire" type="button">Transformer en membre</button>
       <form id="form-convertir" hidden novalidate>
-        <label for="conv-email">Adresse e-mail (facultatif)</label>
+        <label for="conv-email">Adresse e-mail (obligatoire pour l'accès SION)</label>
         <input id="conv-email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254">
+
+        <label for="conv-invite">Cette personne a-t-elle été invitée par un membre de SION ?</label>
+        <select id="conv-invite"><option value="non">Non</option><option value="oui">Oui</option></select>
+        <div id="conv-inviteur-bloc" hidden>
+          <label for="conv-inviteur">Membre qui l'a invitée</label>
+          <select id="conv-inviteur"><option value="">Choisir le membre…</option></select>
+        </div>
 
         <label for="conv-dept">Département principal</label>
         <select id="conv-dept"></select>
@@ -446,6 +552,33 @@
         <button id="btn-conv-ok" class="bouton" type="submit">Transformer en membre</button>
         <button id="btn-conv-annuler" class="bouton bouton-secondaire" type="button">Annuler</button>
       </form>
+    </section>
+    <section id="carte-suivi-visiteur" class="carte" hidden>
+      <h2>Suivi du visiteur</h2>
+      <form id="form-suivi-visiteur" novalidate>
+        <label for="sv-canal">Moyen de contact</label>
+        <select id="sv-canal">
+          <option value="telephone">Appel téléphonique</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="visite">Visite</option>
+          <option value="autre">Autre</option>
+        </select>
+        <label for="sv-resultat">Résultat du suivi</label>
+        <select id="sv-resultat">
+          <option value="sans_reponse">Pas de réponse</option>
+          <option value="a_rappeler">À rappeler</option>
+          <option value="interesse">Souhaite en savoir plus</option>
+          <option value="ne_souhaite_pas">Ne souhaite pas intégrer SION</option>
+          <option value="autre">Autre résultat</option>
+        </select>
+        <label for="sv-notes">Notes (facultatif)</label>
+        <textarea id="sv-notes" rows="3" maxlength="1000" placeholder="Résumé de l'échange ou prochaine action…"></textarea>
+        <p id="msg-suivi-visiteur" class="message" role="status" hidden></p>
+        <button id="btn-suivi-visiteur" class="bouton" type="submit">Enregistrer le suivi</button>
+      </form>
+      <h3>Historique des contacts</h3>
+      <ul id="liste-suivi-visiteur" class="liste-simple"></ul>
+      <p id="suivi-visiteur-vide" class="aide" hidden>Aucun suivi enregistré pour le moment.</p>
     </section>
     <section id="carte-statut" class="carte" hidden>
       <h2>Statut</h2>
@@ -483,6 +616,7 @@
         <span class="prefixe">+225</span>
         <input id="a-tel" type="tel" inputmode="numeric" autocomplete="off" placeholder="07 12 34 56 78">
       </div>
+      <label class="ligne-case"><input id="a-whatsapp" type="checkbox"> Ce numéro est aussi sur WhatsApp</label>
 
       <label for="a-situation">Situation matrimoniale</label>
       <select id="a-situation"></select>
@@ -500,6 +634,14 @@
       <input id="a-quartier" type="text" maxlength="60" autocomplete="off">
 
       <div id="a-membre-seulement">
+        <section id="a-invitation-bloc" class="bloc-formulaire">
+          <label for="a-invite">Cette personne a-t-elle été invitée par un membre de SION ?</label>
+          <select id="a-invite"><option value="non">Non</option><option value="oui">Oui</option></select>
+          <div id="a-inviteur-bloc" hidden>
+            <label for="a-inviteur">Membre qui l'a invitée</label>
+            <select id="a-inviteur"><option value="">Choisir le membre…</option></select>
+          </div>
+        </section>
         <div id="a-email-bloc">
           <label for="a-email">Adresse e-mail (facultatif)</label>
           <input id="a-email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254">
@@ -1031,9 +1173,9 @@
 <script src="js/config.js?v=19"></script>
 <script src="js/firebase.js?v=22"></script>
 <script src="js/supabase.js?v=19"></script>
-<script src="js/api.js?v=44"></script>
+<script src="js/api.js?v=51"></script>
 <script src="js/photo.js?v=19"></script>
-<script src="js/app.js?v=58"></script>
+<script src="js/app.js?v=66"></script>
 <script src="js/music-module.js?v=63"></script>
 <script src="js/mediatheque.js?v=4"></script>
 </body>

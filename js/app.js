@@ -2,8 +2,8 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
-  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
+  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "35";
+  var VERSION = "42";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -35,7 +35,7 @@
   var retourNavigationEnCours = false;
   var STATUTS_TICKET = { nouveau: "Nouveau", en_cours: "En cours", resolu: "Résolu" };
   var NOMS_VUES = {
-    accueil: "Accueil", musique: "Groupe musical", mediatheque: "Médiathèque", fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
+    accueil: "Accueil", musique: "Groupe musical", mediatheque: "Médiathèque", fiche: "Ma fiche", familles: "Familles", ecodim: "ÉCODIM", "ordre-accueil": "Ordre et Accueil", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
     responsables: "Responsables", plus: "Plus", notifications: "Notifications", "notification-detail": "Détail d’une notification", evenements: "Événements", evenement: "Détail d'un événement",
     "evenement-form": "Formulaire d'un événement", priere: "Mes sujets de prière", "priere-recues": "Sujets de prière reçus",
     "priere-detail": "Détail d'un sujet de prière", parametres: "Paramètres", contacts: "Contacts et réseaux sociaux",
@@ -57,6 +57,7 @@
   var emailDetail = "";
   var boiteNotifications = { lignes: [], filtre: "nouvelles", charge: false };
   var notificationCourante = null;
+  var familleCourante = { profil: null, enfants: [], membres: [] };
 
   function vide() {
     return { membre: null, prive: null, fonctions: [], departements: [], permissions: [] };
@@ -154,7 +155,7 @@
     if ($("accueil-priere-recues")) { $("accueil-priere-recues").hidden = !peutRecevoirPriere(); }
     if ($("accueil-tickets-recus")) { $("accueil-tickets-recus").hidden = !peutSupport(); }
     var cibleActive = {
-      accueil: "nav-home", mediatheque: "menu-mediatheque", fiche: "onglet-fiche", membres: "onglet-membres",
+      accueil: "nav-home", mediatheque: "menu-mediatheque", fiche: "onglet-fiche", familles: "menu-familles", membres: "onglet-membres",
       detail: detailOrigine === "responsables" ? "menu-responsables" : "onglet-membres",
       ajout: "onglet-membres", evenements: "onglet-evenements", evenement: "onglet-evenements",
       "evenement-form": "onglet-evenements", responsables: "menu-responsables",
@@ -179,6 +180,16 @@
       $("nav-member-name").textContent = nomComplet(etat.membre) || "Mon espace SION";
       $("nav-member-departments").textContent = (etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
       var avatarNavigation = $("nav-member-avatar");
+      if (peutGerer() && !departements.some(function (d) { return normaliser(d.nom) === "ordre et accueil"; })) {
+        var boutonOrdreAccueil = creer("button", "nav-departement-etiquette", "Ordre et Accueil");
+        boutonOrdreAccueil.type = "button"; boutonOrdreAccueil.setAttribute("data-sion-departement", "Ordre et Accueil");
+        listeDepartementsNav.appendChild(boutonOrdreAccueil);
+      }
+      if (peutGerer() && !departements.some(function (d) { return normaliser(d.nom) === "ecodim"; })) {
+        var boutonEcodim = creer("button", "nav-departement-etiquette", "ÉCODIM");
+        boutonEcodim.type = "button"; boutonEcodim.setAttribute("data-sion-departement", "ÉCODIM");
+        listeDepartementsNav.appendChild(boutonEcodim);
+      }
       if (avatarNavigation) {
         remplirAvatar(avatarNavigation, etat.membre);
         chargerPhotos([etat.membre.photo_path]).then(function (nouveau) {
@@ -253,6 +264,10 @@
           window.SionOuvrirGroupeMusical();
           return;
         }
+        if (cibleNavigation === "menu-familles") {
+          ouvrirFamilles();
+          return;
+        }
         var commande = $(cibleNavigation);
         if (commande && !commande.hidden) { commande.click(); }
       });
@@ -265,6 +280,14 @@
       var cle = normaliser(nom);
       if (cle === "groupe musical") {
         window.SionOuvrirGroupeMusical();
+        return;
+      }
+      if (cle === "écodim" || cle === "ecodim") {
+        ouvrirEcodim();
+        return;
+      }
+      if (cle === "ordre et accueil") {
+        ouvrirOrdreAccueil();
         return;
       }
       if (cle === "médiathèque" || cle === "mediatheque") {
@@ -416,11 +439,59 @@
     ];
   }
 
+  function creerLogoWhatsApp() {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "whatsapp-logo");
+    svg.setAttribute("aria-hidden", "true");
+    var bulle = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    bulle.setAttribute("d", "M12 2.5a9.3 9.3 0 0 0-8 14l-1 4 4.1-1.1A9.3 9.3 0 1 0 12 2.5Z");
+    bulle.setAttribute("fill", "none"); bulle.setAttribute("stroke", "currentColor"); bulle.setAttribute("stroke-width", "1.8");
+    var combine = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    combine.setAttribute("d", "M8.2 7.4c-.4.5-.6 1-.4 1.7.7 2.2 2.5 4 4.7 4.8.7.2 1.2 0 1.7-.4l.8-.8-1.8-1.1-.8.8c-1-.5-1.8-1.3-2.3-2.3l.8-.8-1.1-1.8-.8-.1Z");
+    combine.setAttribute("fill", "currentColor");
+    svg.appendChild(bulle); svg.appendChild(combine);
+    return svg;
+  }
+
+  function creerLienWhatsApp(url, numero) {
+    var lien = creer("a", "action-whatsapp");
+    lien.href = url; lien.target = "_blank"; lien.rel = "noopener noreferrer";
+    lien.setAttribute("aria-label", "Ouvrir WhatsApp avec " + numero);
+    lien.setAttribute("title", "WhatsApp");
+    lien.appendChild(creerLogoWhatsApp());
+    lien.appendChild(document.createTextNode(" WhatsApp"));
+    return lien;
+  }
+
+  function creerActionsTelephone(numero, whatsapp) {
+    var zone = creer("span", "actions-telephone");
+    var normalise = String(numero || "").replace(/[^+0-9]/g, "");
+    if (!normalise) { return zone; }
+    var appel = creer("a", "action-telephone", "☎");
+    appel.href = "tel:" + normalise;
+    appel.setAttribute("aria-label", "Appeler " + numero);
+    appel.setAttribute("title", "Appeler");
+    zone.appendChild(appel);
+    if (whatsapp) {
+      var wa = creerLienWhatsApp("https://wa.me/" + normalise.replace(/\D/g, ""), numero);
+      zone.appendChild(wa);
+    }
+    return zone;
+  }
+
   function remplirListe(dl, lignes) {
     dl.textContent = "";
     lignes.forEach(function (l) {
       dl.appendChild(creer("dt", null, l[0]));
-      dl.appendChild(creer("dd", null, l[1]));
+      var valeur = creer("dd");
+      if (l[0] === "Téléphone" && l[1] && l[1] !== "Non renseigné") {
+        valeur.appendChild(creer("span", "telephone-valeur", l[1]));
+        valeur.appendChild(creerActionsTelephone(l[1], l[2] === true));
+      } else {
+        valeur.textContent = l[1];
+      }
+      dl.appendChild(valeur);
     });
   }
 
@@ -669,7 +740,7 @@
     remplirListe($("liste-infos"), [
       ["Lieu d'habitation", texte(lieu(m))],
       ["Situation matrimoniale", texte(m.situation_matrimoniale)],
-      ["Téléphone", formaterTelephone(p.telephone)],
+      ["Téléphone", formaterTelephone(p.telephone), p.telephone_whatsapp === true],
       ["Adresse e-mail", texte(p.email)],
       ["Baptême d'eau", ouiNon(p.bapteme_eau)],
       ["Baptême du Saint-Esprit", ouiNon(p.bapteme_esprit)]
@@ -698,6 +769,7 @@
     $("f-tel").value = formaterSaisieTelephone(
       p && p.telephone ? p.telephone.replace(/^\+225/, "") : ""
     );
+    $("f-whatsapp").checked = !!(p && p.telephone_whatsapp);
 
     afficherMessage($("msg-form"), "");
     afficherMessage($("msg-fiche"), "");
@@ -773,7 +845,8 @@
           if (etat.prive) {
             var champsPrive = {
               bapteme_eau: versBooleen($("f-bapteme-eau").value),
-              bapteme_esprit: versBooleen($("f-bapteme-esprit").value)
+              bapteme_esprit: versBooleen($("f-bapteme-esprit").value),
+              telephone_whatsapp: $("f-whatsapp").checked
             };
             if (nouveauTel && nouveauTel !== ancienTel) {
               champsPrive.telephone = nouveauTel;
@@ -876,8 +949,21 @@
     var requete = normaliser($("recherche").value);
     var filtre = $("filtre-statut").value;
 
+    var visiteurs = annuaire.membres.filter(function (m) { return m.statut === "visiteur"; }).length;
+    var convertis = annuaire.membres.filter(function (m) { return !!m.visiteur_converti_le; }).length;
+    var actifs = annuaire.membres.filter(function (m) {
+      return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire !== true;
+    }).length;
+    if ($("bilan-visiteurs")) {
+      $("bilan-visiteurs").hidden = !peutGerer();
+      $("bilan-visiteurs-passage").textContent = String(visiteurs);
+      $("bilan-visiteurs-restes").textContent = String(convertis);
+      $("bilan-membres-actifs").textContent = String(actifs);
+    }
+
     var resultat = annuaire.membres.filter(function (m) {
-      if (filtre === "membre" && m.statut !== "membre") { return false; }
+      if (filtre === "membre" && !(m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire !== true)) { return false; }
+      if (filtre === "en_attente" && !(m.statut === "membre" && (m.compte_actif !== true || m.mdp_temporaire === true))) { return false; }
       if (filtre === "visiteur" && m.statut !== "visiteur") { return false; }
       if (filtre === "desactive" && m.statut !== "desactive") { return false; }
       if (!requete) { return true; }
@@ -925,6 +1011,15 @@
   function initMembres() {
     $("recherche").addEventListener("input", dessinerListe);
     $("filtre-statut").addEventListener("change", dessinerListe);
+    document.querySelectorAll("[data-filtre-annuaire]").forEach(function (bouton) {
+      bouton.addEventListener("click", function () {
+        $("filtre-statut").value = this.getAttribute("data-filtre-annuaire");
+        document.querySelectorAll("[data-filtre-annuaire]").forEach(function (b) {
+          b.classList.toggle("actif", b === bouton);
+        });
+        dessinerListe();
+      });
+    });
     $("btn-ajouter").addEventListener("click", ouvrirAjout);
   }
 
@@ -991,6 +1086,8 @@
         });
     }
     afficherConversion(m);
+    $("carte-suivi-visiteur").hidden = !(gerer && m.statut === "visiteur");
+    if (gerer && m.statut === "visiteur") { chargerSuiviVisiteur(m); }
     afficherStatut(m);
     $("form-nommer").hidden = true;
     $("btn-nommer").hidden = false;
@@ -1014,12 +1111,12 @@
       var lignes = [];
       if (gerer) {
         emailDetail = c.email || "";
-        lignes.push(["Téléphone", formaterTelephone(c.telephone)]);
+        lignes.push(["Téléphone", formaterTelephone(c.telephone), c.telephone_whatsapp === true]);
         lignes.push(["Adresse e-mail", texte(c.email)]);
         lignes.push(["Baptême d'eau", ouiNon(c.bapteme_eau)]);
         lignes.push(["Baptême du Saint-Esprit", ouiNon(c.bapteme_esprit)]);
       } else {
-        if (c.telephone) { lignes.push(["Téléphone", formaterTelephone(c.telephone)]); }
+        if (c.telephone) { lignes.push(["Téléphone", formaterTelephone(c.telephone), c.telephone_whatsapp === true]); }
         if (c.email) { lignes.push(["Adresse e-mail", c.email]); }
         if (c.bapteme_eau !== null && c.bapteme_eau !== undefined) {
           lignes.push(["Baptême d'eau", ouiNon(c.bapteme_eau)]);
@@ -1032,6 +1129,61 @@
       redessinerInfos();
     }).catch(function () {
       /* les informations de base restent affichées */
+    });
+  }
+
+  function chargerSuiviVisiteur(m) {
+    var zone = $("liste-suivi-visiteur");
+    zone.textContent = "";
+    $("suivi-visiteur-vide").hidden = true;
+    SionApi.listerSuivisVisiteur(m.id).then(function (lignes) {
+      if (detailCourant !== m) { return; }
+      zone.textContent = "";
+      lignes.forEach(function (suivi) {
+        var li = creer("li", "ligne-respons");
+        var date = new Date(suivi.contact_date || suivi.created_at);
+        var canal = { telephone: "Appel", whatsapp: "WhatsApp", visite: "Visite", autre: "Autre" }[suivi.channel] || suivi.channel;
+        var resultat = {
+          sans_reponse: "Pas de réponse",
+          a_rappeler: "À rappeler",
+          interesse: "Intéressé(e)",
+          ne_souhaite_pas: "Ne souhaite pas intégrer SION",
+          autre: "Autre"
+        }[suivi.outcome] || suivi.outcome;
+        li.appendChild(creer("strong", null, date.toLocaleString("fr-FR") + " · " + canal));
+        li.appendChild(creer("p", "aide", resultat));
+        if (suivi.notes) { li.appendChild(creer("p", null, suivi.notes)); }
+        zone.appendChild(li);
+      });
+      $("suivi-visiteur-vide").hidden = lignes.length > 0;
+    }).catch(function (err) {
+      afficherMessage($("msg-suivi-visiteur"), SionApi.messageErreur(err));
+    });
+  }
+
+  function initSuiviVisiteurs() {
+    $("form-suivi-visiteur").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var m = detailCourant;
+      if (!m || m.statut !== "visiteur" || !peutGerer()) { return; }
+      var bouton = $("btn-suivi-visiteur");
+      afficherMessage($("msg-suivi-visiteur"), "");
+      bouton.disabled = true;
+      bouton.textContent = "Enregistrement…";
+      SionApi.ajouterSuiviVisiteur(m.id, {
+        channel: $("sv-canal").value,
+        outcome: $("sv-resultat").value,
+        notes: $("sv-notes").value.trim()
+      }).then(function () {
+        $("sv-notes").value = "";
+        afficherMessage($("msg-suivi-visiteur"), "Le suivi a été enregistré.", "ok");
+        chargerSuiviVisiteur(m);
+      }).catch(function (err) {
+        afficherMessage($("msg-suivi-visiteur"), SionApi.messageErreur(err));
+      }).then(function () {
+        bouton.disabled = false;
+        bouton.textContent = "Enregistrer le suivi";
+      });
     });
   }
 
@@ -1087,9 +1239,22 @@
         zone.appendChild(etiquette);
       });
       $("conv-email").value = "";
+      $("conv-invite").value = "non";
+      $("conv-inviteur-bloc").hidden = true;
+      var convInviteur = $("conv-inviteur");
+      convInviteur.textContent = "";
+      var convVide = creer("option", "", "Choisir le membre…"); convVide.value = ""; convInviteur.appendChild(convVide);
+      (annuaire.membres || []).filter(function (x) { return x.statut === "membre" && x.compte_actif === true && x.mdp_temporaire === false; })
+        .sort(function (x, y) { return comparer(nomComplet(x), nomComplet(y)); }).forEach(function (x) {
+          var option = creer("option", "", nomComplet(x)); option.value = x.id; convInviteur.appendChild(option);
+        });
       afficherMessage($("msg-conv"), "");
       $("form-convertir").hidden = false;
       this.hidden = true;
+    });
+
+    $("conv-invite").addEventListener("change", function () {
+      $("conv-inviteur-bloc").hidden = this.value !== "oui";
     });
 
     $("conv-dept").addEventListener("change", function () {
@@ -1115,8 +1280,12 @@
       var email = $("conv-email").value.trim();
       if (!m) { return; }
 
-      if (email && !/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(email)) {
-        afficherMessage(zone, "Saisissez une adresse e-mail valide.");
+      if (!/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(email)) {
+        afficherMessage(zone, "Une adresse e-mail valide est nécessaire pour envoyer l'accès SION.");
+        return;
+      }
+      if ($("conv-invite").value === "oui" && !$("conv-inviteur").value) {
+        afficherMessage(zone, "Sélectionnez le membre qui a invité cette personne.");
         return;
       }
 
@@ -1132,15 +1301,27 @@
 
       SionApi.convertirVisiteur(
         m.id,
-        email || null,
+        email,
         $("conv-dept").value ? Number($("conv-dept").value) : null,
         secondaires
       )
         .then(function () {
-          return apresChangementStatut(
-            m,
-            nomComplet(m) + " est maintenant membre. Ajoutez sa photo, puis créez son accès."
+          if ($("conv-invite").value === "oui") {
+            return SionApi.attribuerInvitation(m.id, $("conv-inviteur").value);
+          }
+          return null;
+        })
+        .then(function () {
+          return SionApi.creerCompte(m.id, email, "creer").then(
+            function () { return { invitationEnvoyee: true }; },
+            function (err) { return { invitationEnvoyee: false, erreurInvitation: err }; }
           );
+        })
+        .then(function (resultat) {
+          var message = resultat.invitationEnvoyee
+            ? nomComplet(m) + " est maintenant membre et son accès a été envoyé par e-mail."
+            : "La personne est devenue membre, mais l'accès n'a pas été envoyé. Vous pourrez réessayer depuis sa fiche. " + SionApi.messageErreur(resultat.erreurInvitation);
+          return apresChangementStatut(m, message);
         })
         .catch(function (err) {
           afficherMessage(zone, SionApi.messageErreur(err));
@@ -1625,6 +1806,257 @@
     });
   }
 
+  /* ---------- Espace Familles ---------- */
+  function dateNaissanceTexte(date) {
+    return date ? new Date(date + "T12:00:00").toLocaleDateString("fr-FR", {day:"numeric",month:"long",year:"numeric"}) : "Date inconnue";
+  }
+  function ageEnAnnees(date) {
+    var d=new Date(date+"T12:00:00"), n=new Date(), a=n.getFullYear()-d.getFullYear();
+    if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))a--;
+    return Math.max(0,a);
+  }
+  function remplirSelectConjoints(membres,valeur) {
+    var select=$("fam-conjoint"); select.textContent="";
+    var videOption=creer("option","","Choisir le conjoint membre…"); videOption.value=""; select.appendChild(videOption);
+    membres.filter(function(m){return m.id!==etat.membre.id&&m.statut==="membre"&&m.compte_actif===true&&m.mdp_temporaire===false;})
+      .sort(function(a,b){return comparer(nomComplet(a),nomComplet(b));}).forEach(function(m){var o=creer("option","",nomComplet(m));o.value=m.id;select.appendChild(o);});
+    select.value=valeur||"";
+  }
+  function preparerPhotoEnfant(fichier) {
+    return new Promise(function(resolve,reject){
+      var url=URL.createObjectURL(fichier),img=new Image();
+      img.onload=function(){
+        try{
+          var c=document.createElement("canvas");c.width=512;c.height=512;
+          var ctx=c.getContext("2d"),e=Math.max(512/img.naturalWidth,512/img.naturalHeight);
+          var w=img.naturalWidth*e,h=img.naturalHeight*e;
+          ctx.fillStyle="#FCF4E9";ctx.fillRect(0,0,512,512);
+          ctx.drawImage(img,(512-w)/2,(512-h)/2,w,h);
+          c.toBlob(function(blob){URL.revokeObjectURL(url);if(blob)resolve(blob);else reject(new Error("La photo n'a pas pu être préparée."));},"image/jpeg",0.85);
+        }catch(err){URL.revokeObjectURL(url);reject(err);}
+      };
+      img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("Image illisible."));};
+      img.src=url;
+    });
+  }
+
+  function afficherEnfantsFamille() {
+    var zone=$("fam-enfants-liste"); zone.textContent="";
+    if(!familleCourante.enfants.length){zone.appendChild(creer("p","aide","Aucun enfant enregistré pour le moment."));return;}
+    familleCourante.enfants.forEach(function(enfant){
+      var ligne=creer("article","carte carte-enfant");
+      ligne.appendChild(creer("strong","",enfant.first_name+" "+enfant.last_name));
+      if(enfant.photo_path){
+        chargerPhotos([enfant.photo_path]).then(function(){
+          if(photos.urls[enfant.photo_path]&&ligne.isConnected){
+            var photo=creer("img","photo-enfant");photo.src=photos.urls[enfant.photo_path];photo.alt="Photo de "+enfant.first_name+" "+enfant.last_name;ligne.insertBefore(photo,ligne.firstChild);
+          }
+        });
+      }
+      ligne.appendChild(creer("p","aide",dateNaissanceTexte(enfant.date_of_birth)+" · "+ageEnAnnees(enfant.date_of_birth)+" an(s)"));
+      var champPhoto=creer("input","champ-photo-enfant");champPhoto.type="file";champPhoto.accept="image/jpeg,image/png,image/webp";champPhoto.setAttribute("aria-label","Ajouter ou changer la photo de "+enfant.first_name);
+      champPhoto.addEventListener("change",function(){
+        var fichier=this.files&&this.files[0];if(!fichier)return;
+        if(["image/jpeg","image/png","image/webp"].indexOf(fichier.type)===-1||fichier.size>10*1024*1024){afficherMessage($("msg-familles"),"Choisissez une photo JPG, PNG ou WebP de 10 Mo maximum.");this.value="";return;}
+        champPhoto.disabled=true;
+        preparerPhotoEnfant(fichier).then(function(blob){return SionApi.envoyerPhotoEnfant(enfant.id,blob,enfant.photo_path);})
+          .then(function(chemin){enfant.photo_path=chemin;photos.urls[chemin]=null;delete photos.urls[chemin];return chargerPhotos([chemin]);})
+          .then(function(){afficherEnfantsFamille();afficherMessage($("msg-familles"),"La photo de "+enfant.first_name+" a été mise à jour.","ok");})
+          .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));})
+          .then(function(){champPhoto.disabled=false;champPhoto.value="";});
+      });
+      ligne.appendChild(champPhoto);
+      var supprimer=creer("button","bouton bouton-secondaire","Retirer");supprimer.type="button";
+      supprimer.addEventListener("click",function(){
+        if(!window.confirm("Retirer "+enfant.first_name+" "+enfant.last_name+" de cette fiche familiale ?"))return;
+        supprimer.disabled=true;
+        SionApi.supprimerEnfant(enfant.id).then(function(){return SionApi.chargerFamille(etat.membre.id);})
+          .then(function(r){familleCourante.enfants=r.enfants||[];$("fam-enfants").value=familleCourante.enfants.length?"oui":"non";$("fam-enfants-form-bloc").hidden=!familleCourante.enfants.length;return SionApi.enregistrerProfilFamille(etat.membre.id,{spouse_member_id:familleCourante.profil.spouse_member_id||null,spouse_name:familleCourante.profil.spouse_name||null,has_children:familleCourante.enfants.length>0});})
+          .then(function(){familleCourante.profil.has_children=familleCourante.enfants.length>0;afficherEnfantsFamille();afficherArbreFamille();})
+          .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));supprimer.disabled=false;});
+      }); ligne.appendChild(supprimer);zone.appendChild(ligne);
+    });
+  }
+  function afficherArbreFamille() {
+    var zone=$("fam-arbre");zone.textContent="";
+    var couple=creer("div","fam-arbre-couple");
+    couple.appendChild(creer("div","fam-arbre-personne",nomComplet(etat.membre)));
+    var profil=familleCourante.profil||{},conjoint=null;
+    if(profil.spouse_member_id)conjoint=familleCourante.membres.filter(function(m){return m.id===profil.spouse_member_id;})[0];
+    var nomConjoint=conjoint?nomComplet(conjoint):(profil.spouse_name||"");
+    if(nomConjoint)couple.appendChild(creer("div","fam-arbre-personne",nomConjoint));
+    zone.appendChild(couple);
+    if(familleCourante.enfants.length){
+      zone.appendChild(creer("div","fam-arbre-lien","│"));
+      var enfants=creer("div","fam-arbre-enfants");
+      familleCourante.enfants.forEach(function(e){enfants.appendChild(creer("div","fam-arbre-enfant",e.first_name+" "+e.last_name));});
+      zone.appendChild(enfants);
+    }else zone.appendChild(creer("p","aide","Les enfants apparaîtront ici après leur enregistrement."));
+  }
+
+  function chargerEspaceFamilles() {
+    if(!etat.membre)return;
+    $("fam-nom-membre").textContent=nomComplet(etat.membre);
+    $("fam-situation").textContent=etat.membre.situation_matrimoniale||"Situation matrimoniale non renseignée";
+    afficherMessage($("msg-familles"),"");
+    Promise.all([SionApi.chargerFamille(etat.membre.id),SionApi.listerMembres()]).then(function(r){
+      familleCourante.profil=r[0].profil||{};familleCourante.enfants=r[0].enfants||[];familleCourante.membres=r[1]||[];
+      var marie=etat.membre.situation_matrimoniale==="Marié(e)";
+      $("fam-conjoint-bloc").hidden=!marie;
+      $("fam-conjoint-membre").value=familleCourante.profil.spouse_member_id?"oui":"non";
+      remplirSelectConjoints(familleCourante.membres,familleCourante.profil.spouse_member_id);
+      $("fam-conjoint-select-bloc").hidden=!marie||$("fam-conjoint-membre").value!=="oui";
+      $("fam-conjoint-nom-bloc").hidden=!marie||$("fam-conjoint-membre").value!=="non";
+      $("fam-conjoint-nom").value=familleCourante.profil.spouse_name||"";
+      $("fam-enfants").value=familleCourante.enfants.length||familleCourante.profil.has_children?"oui":"non";
+      $("fam-enfants-form-bloc").hidden=$("fam-enfants").value!=="oui";afficherEnfantsFamille();afficherArbreFamille();
+    }).catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));});
+  }
+  function chargerAnnuaireFamilles() {
+    var zone=$("fam-annuaire-liste");zone.textContent="";
+    if(!peutGerer()){$("fam-annuaire-bloc").hidden=true;return;}
+    $("fam-annuaire-bloc").hidden=false;
+    SionApi.listerFamilles().then(function(data){
+      var membres={};data.membres.forEach(function(m){membres[m.id]=m;});
+      var enfantsDeja={};
+      if(!data.profils.length){zone.appendChild(creer("p","aide","Aucune fiche familiale enregistrée."));return;}
+      var famillesTraitees={};
+      data.profils.forEach(function(p){
+        var cleFamille=[p.member_id,p.spouse_member_id||""].sort().join(":");
+        if(famillesTraitees[cleFamille])return;famillesTraitees[cleFamille]=true;
+        var m=membres[p.member_id];if(!m)return;
+        var conjoint=p.spouse_member_id?membres[p.spouse_member_id]:null;
+        var nom=nomComplet(m)+(conjoint?" et "+nomComplet(conjoint):(p.spouse_name?" et "+p.spouse_name:""));
+        var enfants=data.enfants.filter(function(e){return e.parent_member_id===p.member_id||e.second_parent_member_id===p.member_id;});
+        var carte=creer("article","carte carte-enfant");
+        carte.appendChild(creer("strong","",nom));
+        if(enfants.length){
+          var liste=creer("ul","");
+          enfants.forEach(function(e){
+            if(enfantsDeja[e.id])return;enfantsDeja[e.id]=true;
+            var li=creer("li","",e.first_name+" "+e.last_name+" · "+dateNaissanceTexte(e.date_of_birth)+" · "+ageEnAnnees(e.date_of_birth)+" an(s)");
+            liste.appendChild(li);
+          });
+          carte.appendChild(liste);
+        }else carte.appendChild(creer("p","aide","Aucun enfant renseigné."));
+        zone.appendChild(carte);
+      });
+    }).catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));});
+  }
+
+  function ouvrirFamilles(){montrer("familles");chargerEspaceFamilles();chargerAnnuaireFamilles();}
+  function initialiserFamilles() {
+    $("fam-enfant-naissance").max = new Date().toISOString().slice(0, 10);
+    $("fam-conjoint-membre").addEventListener("change",function(){$("fam-conjoint-select-bloc").hidden=this.value!=="oui";$("fam-conjoint-nom-bloc").hidden=this.value!=="non";});
+    $("fam-enfants").addEventListener("change",function(){if(this.value==="non"&&familleCourante.enfants.length){this.value="oui";afficherMessage($("msg-familles"),"Retirez d'abord les enfants enregistrés si vous souhaitez indiquer que vous n'avez pas d'enfant.");return;}$("fam-enfants-form-bloc").hidden=this.value!=="oui";});
+    $("form-famille").addEventListener("submit",function(e){
+      e.preventDefault();var marie=etat.membre.situation_matrimoniale==="Marié(e)",membre=marie&&$("fam-conjoint-membre").value==="oui";
+      var profil={spouse_member_id:membre?$("fam-conjoint").value:null,spouse_name:marie&&!membre?$("fam-conjoint-nom").value.trim()||null:null,has_children:$("fam-enfants").value==="oui"||familleCourante.enfants.length>0};
+      if(membre&&!profil.spouse_member_id){afficherMessage($("msg-familles"),"Sélectionnez le conjoint dans la liste.");return;}
+      var bouton=$("btn-famille-enregistrer");bouton.disabled=true;
+      SionApi.enregistrerProfilFamille(etat.membre.id,profil).then(function(){familleCourante.profil=profil;afficherArbreFamille();afficherMessage($("msg-familles"),"Les informations familiales ont été enregistrées.","ok");})
+        .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));}).then(function(){bouton.disabled=false;});
+    });
+    $("form-ajout-enfant").addEventListener("submit",function(e){
+      e.preventDefault();var prenom=$("fam-enfant-prenom").value.trim(),nom=$("fam-enfant-nom").value.trim(),naissance=$("fam-enfant-naissance").value;
+      if(!prenom||!nom||!naissance){afficherMessage($("msg-familles"),"Renseignez le prénom, le nom et la date de naissance.");return;}
+      if(naissance>new Date().toISOString().slice(0,10)){afficherMessage($("msg-familles"),"La date de naissance ne peut pas être dans le futur.");return;}
+      var bouton=$("btn-enfant-ajouter");bouton.disabled=true;
+      var marie=etat.membre.situation_matrimoniale==="Marié(e)",conjointMembre=marie&&$("fam-conjoint-membre").value==="oui";
+      var profil={spouse_member_id:conjointMembre?$("fam-conjoint").value:null,spouse_name:marie&&!conjointMembre?$("fam-conjoint-nom").value.trim()||null:null,has_children:true};
+      if(conjointMembre&&!profil.spouse_member_id){afficherMessage($("msg-familles"),"Sélectionnez le conjoint ou enregistrez d'abord les informations familiales.");bouton.disabled=false;return;}
+      SionApi.enregistrerProfilFamille(etat.membre.id,profil).then(function(){familleCourante.profil=profil;return SionApi.ajouterEnfant(etat.membre.id,{first_name:prenom,last_name:nom,date_of_birth:naissance,second_parent_member_id:profil.spouse_member_id});})
+        .then(function(){$("form-ajout-enfant").reset();return SionApi.chargerFamille(etat.membre.id);})
+        .then(function(r){familleCourante.enfants=r.enfants||[];$("fam-enfants").value="oui";$("fam-enfants-form-bloc").hidden=false;afficherEnfantsFamille();afficherArbreFamille();afficherMessage($("msg-familles"),"L'enfant a été ajouté à la fiche familiale.","ok");})
+        .catch(function(err){afficherMessage($("msg-familles"),SionApi.messageErreur(err));}).then(function(){bouton.disabled=false;});
+    });
+  }
+
+  /* ---------- Module ÉCODIM ---------- */
+  function ouvrirEcodim(){montrer("ecodim");chargerEspaceEcodim();}
+  function chargerEspaceEcodim(){
+    afficherMessage($("msg-ecodim"),"");
+    SionApi.listerEnfantsEcodim().then(function(enfants){
+      enfants=enfants||[];
+      $("ecodim-total").textContent=String(enfants.length);
+      var annee=new Date().getFullYear();
+      $("ecodim-naissances").textContent=String(enfants.filter(function(e){return Number((e.date_of_birth||"").slice(0,4))===annee;}).length);
+      var groupes=[0,0,0,0];
+      enfants.forEach(function(e){var age=ageEnAnnees(e.date_of_birth);if(age<=5)groupes[0]++;else if(age<=11)groupes[1]++;else if(age<=17)groupes[2]++;else groupes[3]++;});
+      $("ecodim-0-5").textContent=String(groupes[0]);$("ecodim-6-11").textContent=String(groupes[1]);$("ecodim-12-17").textContent=String(groupes[2]);$("ecodim-18plus").textContent=String(groupes[3]);
+      var zone=$("ecodim-liste");zone.textContent="";
+      if(!enfants.length){zone.appendChild(creer("p","aide","Aucun enfant enregistré dans les familles SION."));return;}
+      enfants.forEach(function(e){
+        var parent=Array.isArray(e.parent)?e.parent[0]:e.parent;
+        var second=Array.isArray(e.second_parent)?e.second_parent[0]:e.second_parent;
+        var parents=parent?(parent.prenom+" "+parent.nom):"Parent non renseigné";
+        if(second)parents+=" · "+second.prenom+" "+second.nom;
+        var ligne=creer("article","carte carte-enfant");
+        ligne.appendChild(creer("strong","",e.first_name+" "+e.last_name));
+        if(e.photo_path){
+          chargerPhotos([e.photo_path]).then(function(){
+            if(photos.urls[e.photo_path]&&ligne.isConnected){
+              var photo=creer("img","photo-enfant");photo.src=photos.urls[e.photo_path];photo.alt="Photo de "+e.first_name+" "+e.last_name;ligne.insertBefore(photo,ligne.firstChild);
+            }
+          });
+        }
+        ligne.appendChild(creer("p","aide",dateNaissanceTexte(e.date_of_birth)+" · "+ageEnAnnees(e.date_of_birth)+" an(s)"));
+        ligne.appendChild(creer("p","aide","Parent(s) : "+parents));
+        zone.appendChild(ligne);
+      });
+    }).catch(function(err){afficherMessage($("msg-ecodim"),SionApi.messageErreur(err));});
+  }
+
+  /* ---------- Module Ordre et Accueil : équipe ---------- */
+  function ouvrirOrdreAccueil(){montrer("ordre-accueil");chargerEquipeOrdreAccueil();}
+  function chargerEquipeOrdreAccueil(){
+    $("btn-oa-membres").hidden = !peutGerer();
+    afficherMessage($("msg-oa-equipe"),"");
+    $("oa-invitations-bloc").hidden = !peutGerer();
+    $("oa-invitations-stats").hidden = !peutGerer();
+    if(peutGerer()){
+      SionApi.listerBilanInvitations().then(function(lignes){
+        var groupes={};
+        (lignes||[]).forEach(function(x){
+          if(!groupes[x.invited_by_member_id])groupes[x.invited_by_member_id]={nom:x.invitant,total:0,invites:[]};
+          groupes[x.invited_by_member_id].total++;groupes[x.invited_by_member_id].invites.push(x.invite);
+        });
+        var classement=Object.keys(groupes).map(function(k){return groupes[k];}).sort(function(a,b){return b.total-a.total;});
+        $("oa-invites").textContent=String((lignes||[]).length);
+        $("oa-invitants").textContent=String(classement.length);
+        var liste=$("oa-invitations-liste");liste.textContent="";
+        if(!classement.length){liste.appendChild(creer("p","aide","Aucune invitation attribuée pour le moment."));return;}
+        classement.forEach(function(g){
+          var carte=creer("article","carte carte-enfant");
+          carte.appendChild(creer("strong","",g.nom+" · "+g.total+" personne(s) invitée(s)"));
+          carte.appendChild(creer("p","aide",g.invites.join(", ")));
+          liste.appendChild(carte);
+        });
+      }).catch(function(err){afficherMessage($("msg-oa-equipe"),SionApi.messageErreur(err));});
+    }
+    SionApi.listerEquipeOrdreAccueil().then(function(equipe){
+      $("oa-total").textContent=String(equipe.length);
+      $("oa-responsables").textContent=String(equipe.filter(function(m){return m.responsable_ordre_accueil;}).length);
+      var zone=$("oa-equipe-liste");zone.textContent="";
+      if(!equipe.length){zone.appendChild(creer("p","aide","Aucun membre n'est encore affecté au département Ordre et Accueil."));return;}
+      equipe.sort(function(a,b){return comparer(nomComplet(a),nomComplet(b));}).forEach(function(m){
+        var carte=creer("article","carte carte-equipe-oa");
+        var avatar=creer("span","avatar-equipe-oa");remplirAvatar(avatar,m);carte.appendChild(avatar);
+        if(m.photo_path)chargerPhotos([m.photo_path]).then(function(){if(photos.urls[m.photo_path]&&avatar.isConnected){remplirAvatar(avatar,m);}});
+        carte.appendChild(creer("strong","",nomComplet(m)));
+        var roles=m.fonctions&&m.fonctions.length?m.fonctions.join(" · "):"Membre de l'équipe";
+        carte.appendChild(creer("p","aide",roles));
+        if(m.responsable_ordre_accueil)carte.appendChild(creer("span","badge-responsable-oa","Responsable du département"));
+        else if(m.departement_principal)carte.appendChild(creer("span","badge-responsable-oa","Affectation principale"));
+        zone.appendChild(carte);
+      });
+    }).catch(function(err){afficherMessage($("msg-oa-equipe"),SionApi.messageErreur(err));});
+  }
+  function initialiserOrdreAccueil(){
+    $("btn-oa-actualiser").addEventListener("click",chargerEquipeOrdreAccueil);
+    $("btn-oa-membres").addEventListener("click",ouvrirMembres);
+  }
+
   /* ---------- Formulaire : ajout et modification d'une fiche ---------- */
 
   function formaterSaisieTelephone(valeur) {
@@ -1640,6 +2072,8 @@
     if (modeFiche.type !== "creation") { return; }
     var passage = $("a-passage").checked;
     $("a-membre-seulement").hidden = passage;
+    $("a-invitation-bloc").hidden = passage;
+    $("a-inviteur-bloc").hidden = passage || $("a-invite").value !== "oui";
     $("a-aide-passage").hidden = !passage;
   }
 
@@ -1674,6 +2108,20 @@
       zone.appendChild(etiquette);
     });
 
+    var selectInviteur = $("a-inviteur");
+    selectInviteur.textContent = "";
+    var choixInviteur = creer("option", "", "Choisir le membre…");
+    choixInviteur.value = "";
+    selectInviteur.appendChild(choixInviteur);
+    (annuaire.membres || []).filter(function (m) {
+      return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire === false;
+    }).sort(function (a, b) { return comparer(nomComplet(a), nomComplet(b)); }).forEach(function (m) {
+      var option = creer("option", "", nomComplet(m));
+      option.value = m.id;
+      selectInviteur.appendChild(option);
+    });
+    $("a-invite").value = "non";
+    $("a-inviteur-bloc").hidden = true;
     afficherMessage($("msg-ajout"), "");
   }
 
@@ -1684,6 +2132,8 @@
     $("btn-creer").textContent = "Enregistrer la fiche";
     $("a-ligne-passage").hidden = false;
     $("a-email-bloc").hidden = false;
+    $("a-invitation-bloc").hidden = false;
+    $("a-inviteur-bloc").hidden = $("a-invite").value !== "oui";
     basculerPassage();
     montrer("ajout");
   }
@@ -1704,11 +2154,13 @@
         $("a-ligne-passage").hidden = true;
         $("a-aide-passage").hidden = true;
         $("a-email-bloc").hidden = true;
+        $("a-invitation-bloc").hidden = true;
         $("a-membre-seulement").hidden = (m.statut !== "membre");
 
         $("a-prenom").value = m.prenom || "";
         $("a-nom").value = m.nom || "";
         $("a-tel").value = formaterSaisieTelephone((c.telephone || "").replace(/^\+225/, ""));
+        $("a-whatsapp").checked = !!c.telephone_whatsapp;
         remplirSelect($("a-situation"), optionsSituations(), "Choisir…", m.situation_matrimoniale || "");
         remplirSelect($("a-commune"), optionsCommunes(), "Choisir…", m.commune || "");
         $("a-quartier").value = m.quartier || "";
@@ -1758,7 +2210,8 @@
         return SionApi.modifierPrive(m.id, {
           telephone: "+225" + valeurs.chiffres,
           bapteme_eau: versBooleen($("a-bapteme-eau").value),
-          bapteme_esprit: versBooleen($("a-bapteme-esprit").value)
+          bapteme_esprit: versBooleen($("a-bapteme-esprit").value),
+          telephone_whatsapp: $("a-whatsapp").checked
         });
       })
       .then(function () {
@@ -1791,6 +2244,9 @@
 
   function initAjout() {
     $("a-passage").addEventListener("change", basculerPassage);
+    $("a-invite").addEventListener("change", function () {
+      $("a-inviteur-bloc").hidden = this.value !== "oui" || $("a-passage").checked;
+    });
     $("a-dept").addEventListener("change", mettreAJourSecondaires);
     $("a-tel").addEventListener("input", function () {
       this.value = formaterSaisieTelephone(this.value);
@@ -1823,6 +2279,15 @@
         afficherMessage(zone, "Le numéro doit comporter 10 chiffres après +225.");
         return;
       }
+      var emailSaisi = $("a-email").value.trim().toLowerCase();
+      if (modeFiche.type === "creation" && !passage && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailSaisi)) {
+        afficherMessage(zone, "Une adresse e-mail valide est nécessaire pour envoyer l'accès à l'application.");
+        return;
+      }
+      if (modeFiche.type === "creation" && !passage && $("a-invite").value === "oui" && !$("a-inviteur").value) {
+        afficherMessage(zone, "Sélectionnez le membre qui a invité cette personne.");
+        return;
+      }
 
       if (modeFiche.type === "modification") {
         afficherMessage(zone, "");
@@ -1853,16 +2318,32 @@
         commune: $("a-commune").value || null,
         quartier: $("a-quartier").value.trim() || null,
         dePassage: passage,
-        email: passage ? null : ($("a-email").value.trim() || null),
+        email: passage ? null : emailSaisi,
         deptPrincipal: (!passage && $("a-dept").value) ? Number($("a-dept").value) : null,
-        deptSecondaires: passage ? [] : departementsChoisis()
+        deptSecondaires: passage ? [] : departementsChoisis(),
+        telephoneWhatsapp: $("a-whatsapp").checked,
+        aEteInvite: !passage && $("a-invite").value === "oui",
+        invitePar: (!passage && $("a-invite").value === "oui") ? $("a-inviteur").value : null
       })
-        .then(function () {
-          annuaire.charge = false;
-          return ouvrirMembres();
+        .then(function (membreId) {
+          if (passage) return { membreId: membreId, invitationEnvoyee: false, erreurInvitation: null };
+          return SionApi.creerCompte(membreId, emailSaisi, "creer").then(
+            function () { return { membreId: membreId, invitationEnvoyee: true, erreurInvitation: null }; },
+            function (err) { return { membreId: membreId, invitationEnvoyee: false, erreurInvitation: err }; }
+          );
         })
-        .then(function () {
-          afficherMessage($("msg-membres"), "La fiche de " + prenom + " " + nom + " a été créée.", "ok");
+        .then(function (resultat) {
+          annuaire.charge = false;
+          return ouvrirMembres().then(function () { return resultat; });
+        })
+        .then(function (resultat) {
+          if (resultat.erreurInvitation) {
+            afficherMessage($("msg-membres"), "La fiche a été créée, mais l'accès n'a pas pu être envoyé. Ouvrez la fiche dans « En attente » pour réessayer. " + SionApi.messageErreur(resultat.erreurInvitation));
+          } else if (resultat.invitationEnvoyee) {
+            afficherMessage($("msg-membres"), "La fiche de " + prenom + " " + nom + " a été créée et l'accès a été envoyé par e-mail.", "ok");
+          } else {
+            afficherMessage($("msg-membres"), "La personne de passage a été enregistrée sans compte.", "ok");
+          }
         })
         .catch(function (err) {
           afficherMessage(zone, SionApi.messageErreur(err));
@@ -2213,7 +2694,11 @@
     function ligneContact(libelle, valeur, href, externe) {
       dl.appendChild(creer("dt", null, libelle));
       var dd = creer("dd");
-      if (href) { ajouterLien(dd, valeur, href, externe); } else { dd.textContent = valeur; }
+      if (href && (libelle === "Secrétariat" || libelle === "WhatsApp")) {
+        dd.appendChild(creer("span", "telephone-valeur", valeur));
+        dd.appendChild(creerActionsTelephone(valeur, libelle === "WhatsApp"));
+      } else if (href) { ajouterLien(dd, valeur, href, externe); }
+      else { dd.textContent = valeur; }
       dl.appendChild(dd);
       nbContacts += 1;
     }
@@ -3643,6 +4128,10 @@
     initMembres();
     initPhoto();
     initAjout();
+    initialiserFamilles();
+    initialiserOrdreAccueil();
+    $("btn-ecodim-actualiser").addEventListener("click", chargerEspaceEcodim);
+  initSuiviVisiteurs();
     initMdp();
     initAcces();
     initResponsabilites();
