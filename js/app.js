@@ -2,8 +2,8 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
-  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
+  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "34";
+  var VERSION = "35";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -35,7 +35,7 @@
   var retourNavigationEnCours = false;
   var STATUTS_TICKET = { nouveau: "Nouveau", en_cours: "En cours", resolu: "Résolu" };
   var NOMS_VUES = {
-    accueil: "Accueil", musique: "Groupe musical", fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
+    accueil: "Accueil", musique: "Groupe musical", mediatheque: "Médiathèque", fiche: "Ma fiche", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
     responsables: "Responsables", plus: "Plus", notifications: "Notifications", "notification-detail": "Détail d’une notification", evenements: "Événements", evenement: "Détail d'un événement",
     "evenement-form": "Formulaire d'un événement", priere: "Mes sujets de prière", "priere-recues": "Sujets de prière reçus",
     "priere-detail": "Détail d'un sujet de prière", parametres: "Paramètres", contacts: "Contacts et réseaux sociaux",
@@ -154,7 +154,7 @@
     if ($("accueil-priere-recues")) { $("accueil-priere-recues").hidden = !peutRecevoirPriere(); }
     if ($("accueil-tickets-recus")) { $("accueil-tickets-recus").hidden = !peutSupport(); }
     var cibleActive = {
-      accueil: "nav-home", fiche: "onglet-fiche", membres: "onglet-membres",
+      accueil: "nav-home", mediatheque: "menu-mediatheque", fiche: "onglet-fiche", membres: "onglet-membres",
       detail: detailOrigine === "responsables" ? "menu-responsables" : "onglet-membres",
       ajout: "onglet-membres", evenements: "onglet-evenements", evenement: "onglet-evenements",
       "evenement-form": "onglet-evenements", responsables: "menu-responsables",
@@ -2716,6 +2716,7 @@
 
   // Points d’entrée publics des vues hôtes.
   window.SionAfficherVuePlus = montrerPlus;
+  window.SionAfficherVueMediatheque = function () { montrer("mediatheque"); };
   window.SionAfficherVueMusique = function () { montrer("musique"); };
   // L’application ouvre la vue, puis demande au module d’afficher son panneau.
   // Cette fonction existe dès le chargement de app.js, sans dépendre de l'initialisation du module.

@@ -1388,8 +1388,40 @@
       .then(verifierLignesModifiees);
   }
 
+
+  /* ---------- Médiathèque ---------- */
+  function mediathequeAction(body) {
+    return client.functions.invoke("mediatheque", { body: body }).then(function (r) {
+      if (r.error) throw new Error(r.data && r.data.error ? r.data.error : r.error.message);
+      if (r.data && r.data.error) throw new Error(r.data.error);
+      return r.data;
+    });
+  }
+  function listerMediatheque() { return mediathequeAction({action:"list"}); }
+  function initialiserMediatheque() { return mediathequeAction({action:"init"}); }
+  function supprimerFichierMediatheque(id) { return mediathequeAction({action:"delete_file",item_id:id}); }
+  function supprimerEvenementMediatheque(id) { return mediathequeAction({action:"delete_event",evenement_id:id}); }
+  function creerEvenementMediatheque(data) {
+    return client.from("mediatheque_evenements").insert(data).select("*").single().then(function(r){if(r.error)throw r.error;return r.data;});
+  }
+  function modifierEvenementMediatheque(id,data) {
+    return client.from("mediatheque_evenements").update(data).eq("id",id).select("*").single().then(function(r){if(r.error)throw r.error;return r.data;});
+  }
+  function envoyerFichierMediatheque(file,eventId,type) {
+    return mediathequeAction({action:"prepare_upload",evenement_id:eventId,type_fichier:type,nom_fichier:file.name,type_mime:file.type,taille_octets:file.size})
+      .then(function(p){
+        return client.storage.from("mediatheque").uploadToSignedUrl(p.path,p.token,file,{contentType:file.type,upsert:false})
+          .then(function(u){if(u.error)throw u.error;return mediathequeAction({action:"confirm_upload",item_id:p.item_id});})
+          .catch(function(e){return mediathequeAction({action:"cancel_upload",item_id:p.item_id}).catch(function(){}).then(function(){throw e;});});
+      });
+  }
+
   window.SionApi = {
-    version: "31",
+    version: "32",
+    listerMediatheque:listerMediatheque, initialiserMediatheque:initialiserMediatheque,
+    creerEvenementMediatheque:creerEvenementMediatheque, modifierEvenementMediatheque:modifierEvenementMediatheque,
+    envoyerFichierMediatheque:envoyerFichierMediatheque, supprimerFichierMediatheque:supprimerFichierMediatheque,
+    supprimerEvenementMediatheque:supprimerEvenementMediatheque,
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,

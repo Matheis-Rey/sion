@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v66-music-cards-empty-states";
+var VERSION = "sion-v67-mediatheque-v1";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -36,6 +36,7 @@ var FICHIERS = [
   "manifest.json",
   "css/style.css",
   "css/redesign.css",
+  "css/mediatheque.css",
   "js/config.js",
   "js/firebase.js",
   "js/supabase.js",
@@ -44,6 +45,7 @@ var FICHIERS = [
   "js/app.js",
   "js/music-notifications.js",
   "js/music-module.js",
+  "js/mediatheque.js",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/logo.webp"
