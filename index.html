@@ -533,6 +533,13 @@
         <label for="conv-email">Adresse e-mail (obligatoire pour l'accès SION)</label>
         <input id="conv-email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254">
 
+        <label for="conv-invite">Cette personne a-t-elle été invitée par un membre de SION ?</label>
+        <select id="conv-invite"><option value="non">Non</option><option value="oui">Oui</option></select>
+        <div id="conv-inviteur-bloc" hidden>
+          <label for="conv-inviteur">Membre qui l'a invitée</label>
+          <select id="conv-inviteur"><option value="">Choisir le membre…</option></select>
+        </div>
+
         <label for="conv-dept">Département principal</label>
         <select id="conv-dept"></select>
 
