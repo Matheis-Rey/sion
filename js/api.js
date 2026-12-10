@@ -767,6 +767,16 @@
       });
   }
 
+  function listerFamilles() {
+    return Promise.all([
+      client.from("member_family_profiles").select("member_id, spouse_member_id, spouse_name, has_children, updated_at"),
+      client.from("family_children").select("id, parent_member_id, second_parent_member_id, first_name, last_name, date_of_birth, photo_path").order("date_of_birth", { ascending: true }),
+      listerMembres()
+    ]).then(function (r) {
+      return { profils: verifier(r[0]) || [], enfants: verifier(r[1]) || [], membres: r[2] || [] };
+    });
+  }
+
   function listerEnfantsEcodim() {
     return client.from("family_children")
       .select("id, parent_member_id, second_parent_member_id, first_name, last_name, date_of_birth, photo_path, created_at, parent:members!family_children_parent_member_id_fkey(prenom, nom), second_parent:members!family_children_second_parent_member_id_fkey(prenom, nom)")
