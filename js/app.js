@@ -1783,6 +1783,20 @@
       zone.appendChild(etiquette);
     });
 
+    var selectInviteur = $("a-inviteur");
+    selectInviteur.textContent = "";
+    var choixInviteur = creer("option", "", "Choisir le membre…");
+    choixInviteur.value = "";
+    selectInviteur.appendChild(choixInviteur);
+    (annuaire.membres || []).filter(function (m) {
+      return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire === false;
+    }).sort(function (a, b) { return comparer(nomComplet(a), nomComplet(b)); }).forEach(function (m) {
+      var option = creer("option", "", nomComplet(m));
+      option.value = m.id;
+      selectInviteur.appendChild(option);
+    });
+    $("a-invite").value = "non";
+    $("a-inviteur-bloc").hidden = true;
     afficherMessage($("msg-ajout"), "");
   }
 
@@ -1813,6 +1827,7 @@
         $("a-ligne-passage").hidden = true;
         $("a-aide-passage").hidden = true;
         $("a-email-bloc").hidden = true;
+        $("a-invitation-bloc").hidden = true;
         $("a-membre-seulement").hidden = (m.statut !== "membre");
 
         $("a-prenom").value = m.prenom || "";
@@ -1902,6 +1917,9 @@
 
   function initAjout() {
     $("a-passage").addEventListener("change", basculerPassage);
+    $("a-invite").addEventListener("change", function () {
+      $("a-inviteur-bloc").hidden = this.value !== "oui" || $("a-passage").checked;
+    });
     $("a-dept").addEventListener("change", mettreAJourSecondaires);
     $("a-tel").addEventListener("input", function () {
       this.value = formaterSaisieTelephone(this.value);
@@ -1932,6 +1950,10 @@
       }
       if (chiffres.length !== 10) {
         afficherMessage(zone, "Le numéro doit comporter 10 chiffres après +225.");
+        return;
+      }
+      if (modeFiche.type === "creation" && !passage && $("a-invite").value === "oui" && !$("a-inviteur").value) {
+        afficherMessage(zone, "Sélectionnez le membre qui a invité cette personne.");
         return;
       }
 
@@ -1967,7 +1989,9 @@
         email: passage ? null : ($("a-email").value.trim() || null),
         deptPrincipal: (!passage && $("a-dept").value) ? Number($("a-dept").value) : null,
         deptSecondaires: passage ? [] : departementsChoisis(),
-        telephoneWhatsapp: $("a-whatsapp").checked
+        telephoneWhatsapp: $("a-whatsapp").checked,
+        aEteInvite: !passage && $("a-invite").value === "oui",
+        invitePar: (!passage && $("a-invite").value === "oui") ? $("a-inviteur").value : null
       })
         .then(function () {
           annuaire.charge = false;
