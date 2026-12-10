@@ -126,6 +126,9 @@
   }
 
   function retourNavigation() {
+    if (typeof window.SionMusicNotificationsRetour === "function" && window.SionMusicNotificationsRetour()) {
+      return;
+    }
     if (typeof window.SionMusicRetour === "function" && window.SionMusicRetour()) {
       return;
     }
