@@ -9,6 +9,7 @@
   var ongletActif = "programmes";
   var bilanLignes = [], bilanMembres = [], bilanDebut = "", bilanFin = "", bilanLeadId = "", bilanVue = "frequence";
   var programmeDeepLinkEnCours = false;
+  var historiqueOngletsMusique = [], retourOngletMusiqueEnCours = false;
   var zonePresences, zoneDisponibilites, zoneCotisations, zoneComptabilite, boutonComptabilite;
   var estOperateurPointage = false, estOperateurCotisation = false;
 
@@ -1677,6 +1678,10 @@
   }
 
   function choisirOnglet(nom) {
+    if (ongletActif && ongletActif !== nom && !retourOngletMusiqueEnCours) {
+      historiqueOngletsMusique.push(ongletActif);
+      if (historiqueOngletsMusique.length > 20) historiqueOngletsMusique.shift();
+    }
     ongletActif = nom;
     var boutons = panneau.querySelectorAll("[data-musique-onglet]");
     boutons.forEach(function (b) {
@@ -1700,6 +1705,27 @@
     if (nom === "cotisations") chargerCotisations();
     if (nom === "comptabilite") chargerComptabilite();
   }
+
+  function retourNavigationMusique() {
+    var vueMusique = document.getElementById("vue-musique");
+    if (!vueMusique || vueMusique.hidden || !panneau || panneau.hidden) return false;
+    if (zoneDetail && !zoneDetail.hidden) {
+      zoneDetail.hidden = true;
+      programmeOuvert = null;
+      statut("");
+      return true;
+    }
+    if (historiqueOngletsMusique.length) {
+      var precedente = historiqueOngletsMusique.pop();
+      retourOngletMusiqueEnCours = true;
+      choisirOnglet(precedente);
+      retourOngletMusiqueEnCours = false;
+      return true;
+    }
+    return false;
+  }
+
+  window.SionMusicRetour = retourNavigationMusique;
 
   function initialiserInterface(contenu) {
     menuItem = creer("li");
@@ -1809,6 +1835,8 @@
       }
       menuListe.hidden = true;
       panneau.hidden = false;
+      historiqueOngletsMusique = [];
+      ongletActif = "";
       choisirOnglet("programmes");
       var homeMusique = document.getElementById("accueil-musique");
       if (homeMusique) homeMusique.setAttribute("aria-current", "page");
@@ -1941,6 +1969,8 @@
     if (!programmeId || !menuItem || menuItem.hidden || !panneau) return;
     menuListe.hidden = true;
     panneau.hidden = false;
+    historiqueOngletsMusique = [];
+    ongletActif = "";
     choisirOnglet("programmes");
     statut("Ouverture du programme…");
     SionApi.listerProgrammesMusique().then(function (lignes) {
