@@ -1492,7 +1492,7 @@
     menu.id = "menu-groupe-musical";
     menu.type = "button";
     menu.appendChild(creer("strong", null, "Groupe musical"));
-    menu.appendChild(creer("span", null, "Programmes, Leads, instrumentistes et répertoire"));
+    menu.appendChild(creer("span", null, "Programmes, répertoire, présences et cotisations"));
     menuItem.appendChild(menu);
     menuListe.appendChild(menuItem);
 
