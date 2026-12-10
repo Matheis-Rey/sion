@@ -30,6 +30,10 @@ async function contexte(request: Request) {
   if (!token) throw new Error("Session absente. Reconnectez-vous.");
   const { data: auth, error: authError } = await admin.auth.getUser(token);
   if (authError || !auth.user) throw new Error("Session invalide. Reconnectez-vous.");
+  const mustChange = auth.user.app_metadata?.must_change_password;
+  if (mustChange !== false && mustChange !== "false") {
+    throw new Error("Veuillez d'abord terminer le changement de votre mot de passe initial.");
+  }
   const { data: member, error: memberError } = await admin
     .from("members")
     .select("id, statut, compte_actif")
