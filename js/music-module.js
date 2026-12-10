@@ -1498,11 +1498,6 @@
 
     panneau = creer("section", "carte");
     panneau.hidden = true;
-    panneau.appendChild(bouton("← Retour à l’accueil", "bouton-texte", function () {
-      panneau.hidden = true; menuListe.hidden = false; statut("");
-      var accueil = document.getElementById("nav-home");
-      if (accueil) accueil.click();
-    }));
     panneau.appendChild(creer("h2", null, "Espace du Groupe musical"));
     panneau.appendChild(creer("p", "aide", "Tout membre du groupe musical peut créer un programme. La préparation et la validation du répertoire sont réservées aux Leads du programme et au responsable musical."));
     message = creer("p", "message");
