@@ -416,11 +416,39 @@
     ];
   }
 
+  function creerActionsTelephone(numero, whatsapp) {
+    var zone = creer("span", "actions-telephone");
+    var normalise = String(numero || "").replace(/[^+0-9]/g, "");
+    if (!normalise) { return zone; }
+    var appel = creer("a", "action-telephone", "☎");
+    appel.href = "tel:" + normalise;
+    appel.setAttribute("aria-label", "Appeler " + numero);
+    appel.setAttribute("title", "Appeler");
+    zone.appendChild(appel);
+    if (whatsapp) {
+      var wa = creer("a", "action-whatsapp", "◉");
+      wa.href = "https://wa.me/" + normalise.replace(/\D/g, "");
+      wa.target = "_blank";
+      wa.rel = "noopener noreferrer";
+      wa.setAttribute("aria-label", "Ouvrir WhatsApp avec " + numero);
+      wa.setAttribute("title", "WhatsApp");
+      zone.appendChild(wa);
+    }
+    return zone;
+  }
+
   function remplirListe(dl, lignes) {
     dl.textContent = "";
     lignes.forEach(function (l) {
       dl.appendChild(creer("dt", null, l[0]));
-      dl.appendChild(creer("dd", null, l[1]));
+      var valeur = creer("dd");
+      if (l[0] === "Téléphone" && l[1] && l[1] !== "Non renseigné") {
+        valeur.appendChild(creer("span", "telephone-valeur", l[1]));
+        valeur.appendChild(creerActionsTelephone(l[1], l[2] === true));
+      } else {
+        valeur.textContent = l[1];
+      }
+      dl.appendChild(valeur);
     });
   }
 
@@ -669,7 +697,7 @@
     remplirListe($("liste-infos"), [
       ["Lieu d'habitation", texte(lieu(m))],
       ["Situation matrimoniale", texte(m.situation_matrimoniale)],
-      ["Téléphone", formaterTelephone(p.telephone)],
+      ["Téléphone", formaterTelephone(p.telephone), p.telephone_whatsapp === true],
       ["Adresse e-mail", texte(p.email)],
       ["Baptême d'eau", ouiNon(p.bapteme_eau)],
       ["Baptême du Saint-Esprit", ouiNon(p.bapteme_esprit)]
@@ -698,6 +726,7 @@
     $("f-tel").value = formaterSaisieTelephone(
       p && p.telephone ? p.telephone.replace(/^\+225/, "") : ""
     );
+    $("f-whatsapp").checked = !!(p && p.telephone_whatsapp);
 
     afficherMessage($("msg-form"), "");
     afficherMessage($("msg-fiche"), "");
@@ -773,7 +802,8 @@
           if (etat.prive) {
             var champsPrive = {
               bapteme_eau: versBooleen($("f-bapteme-eau").value),
-              bapteme_esprit: versBooleen($("f-bapteme-esprit").value)
+              bapteme_esprit: versBooleen($("f-bapteme-esprit").value),
+              telephone_whatsapp: $("f-whatsapp").checked
             };
             if (nouveauTel && nouveauTel !== ancienTel) {
               champsPrive.telephone = nouveauTel;
@@ -1014,12 +1044,12 @@
       var lignes = [];
       if (gerer) {
         emailDetail = c.email || "";
-        lignes.push(["Téléphone", formaterTelephone(c.telephone)]);
+        lignes.push(["Téléphone", formaterTelephone(c.telephone), c.telephone_whatsapp === true]);
         lignes.push(["Adresse e-mail", texte(c.email)]);
         lignes.push(["Baptême d'eau", ouiNon(c.bapteme_eau)]);
         lignes.push(["Baptême du Saint-Esprit", ouiNon(c.bapteme_esprit)]);
       } else {
-        if (c.telephone) { lignes.push(["Téléphone", formaterTelephone(c.telephone)]); }
+        if (c.telephone) { lignes.push(["Téléphone", formaterTelephone(c.telephone), c.telephone_whatsapp === true]); }
         if (c.email) { lignes.push(["Adresse e-mail", c.email]); }
         if (c.bapteme_eau !== null && c.bapteme_eau !== undefined) {
           lignes.push(["Baptême d'eau", ouiNon(c.bapteme_eau)]);
@@ -1709,6 +1739,7 @@
         $("a-prenom").value = m.prenom || "";
         $("a-nom").value = m.nom || "";
         $("a-tel").value = formaterSaisieTelephone((c.telephone || "").replace(/^\+225/, ""));
+        $("a-whatsapp").checked = !!c.telephone_whatsapp;
         remplirSelect($("a-situation"), optionsSituations(), "Choisir…", m.situation_matrimoniale || "");
         remplirSelect($("a-commune"), optionsCommunes(), "Choisir…", m.commune || "");
         $("a-quartier").value = m.quartier || "";
@@ -1855,7 +1886,8 @@
         dePassage: passage,
         email: passage ? null : ($("a-email").value.trim() || null),
         deptPrincipal: (!passage && $("a-dept").value) ? Number($("a-dept").value) : null,
-        deptSecondaires: passage ? [] : departementsChoisis()
+        deptSecondaires: passage ? [] : departementsChoisis(),
+        telephoneWhatsapp: $("a-whatsapp").checked
       })
         .then(function () {
           annuaire.charge = false;
