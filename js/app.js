@@ -203,8 +203,14 @@
           boutonDepartement.setAttribute("aria-label", "Ouvrir l'espace " + departement.nom);
           listeDepartementsNav.appendChild(boutonDepartement);
         });
+        // La Médiathèque est un espace commun, accessible à tous les membres actifs.
+        var boutonMediatheque = creer("button", "nav-departement-etiquette", "Médiathèque");
+        boutonMediatheque.type = "button";
+        boutonMediatheque.setAttribute("data-sion-departement", "Médiathèque");
+        boutonMediatheque.setAttribute("aria-label", "Ouvrir la Médiathèque");
+        listeDepartementsNav.appendChild(boutonMediatheque);
       }
-      $("nav-section-departements").hidden = departements.length === 0;
+      $("nav-section-departements").hidden = false;
       var raccourciMusique = $("menu-groupe-musical");
       var accueilMusique = $("accueil-musique");
       if (accueilMusique) { accueilMusique.hidden = !raccourciMusique || raccourciMusique.hidden; }
@@ -259,6 +265,11 @@
       var cle = normaliser(nom);
       if (cle === "groupe musical") {
         window.SionOuvrirGroupeMusical();
+        return;
+      }
+      if (cle === "médiathèque" || cle === "mediatheque") {
+        montrer("mediatheque");
+        document.dispatchEvent(new CustomEvent("sion:ouvrir-module-mediatheque"));
         return;
       }
       window.alert("L'espace « " + nom + " » n'a pas encore de module dédié dans cette version de SION.");
