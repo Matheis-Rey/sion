@@ -2658,8 +2658,10 @@
     function ligneContact(libelle, valeur, href, externe) {
       dl.appendChild(creer("dt", null, libelle));
       var dd = creer("dd");
-      if (href && libelle === "WhatsApp") { dd.appendChild(creerLienWhatsApp(href, valeur)); }
-      else if (href) { ajouterLien(dd, valeur, href, externe); }
+      if (href && (libelle === "Secrétariat" || libelle === "WhatsApp")) {
+        dd.appendChild(creer("span", "telephone-valeur", valeur));
+        dd.appendChild(creerActionsTelephone(valeur, libelle === "WhatsApp"));
+      } else if (href) { ajouterLien(dd, valeur, href, externe); }
       else { dd.textContent = valeur; }
       dl.appendChild(dd);
       nbContacts += 1;
