@@ -1749,6 +1749,8 @@
     if (modeFiche.type !== "creation") { return; }
     var passage = $("a-passage").checked;
     $("a-membre-seulement").hidden = passage;
+    $("a-invitation-bloc").hidden = passage;
+    $("a-inviteur-bloc").hidden = passage || $("a-invite").value !== "oui";
     $("a-aide-passage").hidden = !passage;
   }
 
@@ -1807,6 +1809,8 @@
     $("btn-creer").textContent = "Enregistrer la fiche";
     $("a-ligne-passage").hidden = false;
     $("a-email-bloc").hidden = false;
+    $("a-invitation-bloc").hidden = false;
+    $("a-inviteur-bloc").hidden = $("a-invite").value !== "oui";
     basculerPassage();
     montrer("ajout");
   }
