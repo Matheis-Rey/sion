@@ -1145,7 +1145,18 @@
         var nom = x.membre ? [x.membre.prenom, x.membre.nom].filter(Boolean).join(" ") : "Membre";
         var item = creer("article", "musique-disponibilite-ligne");
         item.appendChild(creer("p", null, nom + " — " + x.availability_date + " · " + x.starts_at.slice(0,5) + " à " + x.ends_at.slice(0,5)));
-        item.appendChild(creer("p", "aide", x.status === "disponible" ? "Disponible" : "Indisponible" + (x.note ? " — " + x.note : "")));
+        item.appendChild(creer("p", "aide", (x.status === "disponible" ? "Disponible" : "Indisponible") + (x.note ? " — " + x.note : "")));
+        item.appendChild(bouton("Voir l’historique", "bouton bouton-secondaire", function () {
+          SionApi.listerHistoriqueDisponibilitesMusique(x.id).then(function (events) {
+            var details = (events || []).map(function (ev) {
+              return new Date(ev.event_at).toLocaleString("fr-FR", { timeZone: "Africa/Abidjan" }) +
+                " — " + (ev.action === "creation" ? "Déclaration créée" :
+                  ev.action === "suppression" ? "Déclaration archivée" : "Déclaration modifiée") +
+                " — " + (ev.old_status ? ev.old_status + " → " : "") + ev.new_status;
+            });
+            window.alert(details.length ? details.join("\\n") : "Aucun historique.");
+          }).catch(function (err) { statut(SionApi.messageErreur(err), true); });
+        }));
         if (x.member_id === membreConnecteId) {
           item.appendChild(bouton("Supprimer ma déclaration", "bouton bouton-danger", function () {
             SionApi.supprimerDisponibiliteMusique(x.id).then(function () {
