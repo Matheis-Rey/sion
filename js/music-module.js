@@ -6,7 +6,7 @@
   var membres = [], programmes = [], chants = [], lignesLeads = [], lignesInstrumentistes = [];
   var zoneLeads, zoneInstrumentistes, programmeOuvert = null, membreConnecteId = null;
   var estPasteur = false, estMembreMusique = false, estResponsableMusique = false, lectureSeule = true;
-  var ongletActif = "programmes";
+  var ongletActif = "";\n  var navRubriques = null;\n  var filtreProgrammesActif = "tous";
   var bilanLignes = [], bilanMembres = [], bilanDebut = "", bilanFin = "", bilanLeadId = "", bilanVue = "frequence";
   var programmeDeepLinkEnCours = false;
   var historiqueOngletsMusique = [], retourOngletMusiqueEnCours = false;
@@ -227,8 +227,9 @@
     var passes = programmes.filter(function (p) {
       return p.statut !== "annule" && p.date_programme < aujourdHui && enCours.indexOf(p) === -1;
     });
-    function afficherGroupe(titre, lignes, vide) {
+    function afficherGroupe(cle, titre, lignes, vide) {
       var section = creer("section", "musique-groupe-programmes");
+      section.setAttribute("data-programme-groupe", cle);
       section.appendChild(creer("h3", null, titre));
       if (!lignes.length) section.appendChild(creer("p", "aide", vide));
       lignes.forEach(function (p) {
@@ -253,9 +254,18 @@
       });
       listeProgrammes.appendChild(section);
     }
-    afficherGroupe("Programme en cours", enCours, "Aucun programme en cours ou en préparation.");
-    afficherGroupe("Programme à venir", aVenir, "Aucun programme à venir.");
-    afficherGroupe("Historique des programmes", passes, "Aucun programme passé.");
+    afficherGroupe("en-cours", "Programme en cours", enCours, "Aucun programme en cours.");
+    afficherGroupe("a-venir", "Programme à venir", aVenir, "Aucun programme à venir.");
+    afficherGroupe("passes", "Historique des programmes", passes, "Aucun programme passé.");
+    appliquerFiltreProgrammes();
+  }
+
+  function appliquerFiltreProgrammes() {
+    if (!listeProgrammes) return;
+    Array.prototype.forEach.call(listeProgrammes.querySelectorAll(".musique-groupe-programmes"), function (groupe) {
+      groupe.hidden = filtreProgrammesActif !== "tous" &&
+        groupe.getAttribute("data-programme-groupe") !== filtreProgrammesActif;
+    });
   }
 
   function afficherDetailProgramme(p, messageApres) {
@@ -1678,11 +1688,8 @@
   }
 
   function choisirOnglet(nom) {
-    if (ongletActif && ongletActif !== nom && !retourOngletMusiqueEnCours) {
-      historiqueOngletsMusique.push(ongletActif);
-      if (historiqueOngletsMusique.length > 20) historiqueOngletsMusique.shift();
-    }
     ongletActif = nom;
+    if (navRubriques) navRubriques.hidden = true;
     var boutons = panneau.querySelectorAll("[data-musique-onglet]");
     boutons.forEach(function (b) {
       b.setAttribute("aria-pressed", b.getAttribute("data-musique-onglet") === nom ? "true" : "false");
@@ -1715,11 +1722,14 @@
       statut("");
       return true;
     }
-    if (historiqueOngletsMusique.length) {
-      var precedente = historiqueOngletsMusique.pop();
-      retourOngletMusiqueEnCours = true;
-      choisirOnglet(precedente);
-      retourOngletMusiqueEnCours = false;
+    if (ongletActif) {
+      ongletActif = "";
+      [zoneProgrammes, zoneChants, zoneHistorique, zoneBilan, zonePresences,
+        zoneDisponibilites, zoneCotisations, zoneComptabilite].forEach(function (zone) {
+        if (zone) zone.hidden = true;
+      });
+      if (navRubriques) navRubriques.hidden = false;
+      statut("");
       return true;
     }
     return false;
@@ -1749,6 +1759,7 @@
     panneau.appendChild(message);
 
     var nav = creer("nav", "musique-navigation");
+    navRubriques = nav;
     nav.setAttribute("aria-label", "Rubriques du groupe musical");
     [["programmes","📅","Programme"],["presences","✓","Présences"],["disponibilites","🗓","Disponibilités"],["cotisations","💰","Cotisations"],["comptabilite","💼","Comptabilité"],["chants","📖","Répertoire des chants"],["historique","🕒","Historique"],["bilan","📊","Bilan"]].forEach(function (x) {
       var b = bouton("", "musique-navigation-item", function () { choisirOnglet(x[0]); });
@@ -1778,14 +1789,8 @@
     var sousNavProgrammes = creer("div", "musique-sous-navigation");
     [["tous","Tous"],["en-cours","En cours"],["a-venir","À venir"],["passes","Historique"]].forEach(function (x) {
       var b = bouton(x[1], "musique-sous-navigation-item", function () {
-        var groupes = listeProgrammes.querySelectorAll(".musique-groupe-programmes");
-        groupes.forEach(function (g) {
-          var h = g.querySelector("h3");
-          var nom = h ? h.textContent : "";
-          g.hidden = x[0] === "en-cours" ? nom !== "Programme en cours" :
-            x[0] === "a-venir" ? nom !== "Programme à venir" :
-            x[0] === "passes" ? nom !== "Historique des programmes" : false;
-        });
+        filtreProgrammesActif = x[0] === "tous" ? "tous" : x[0];
+        appliquerFiltreProgrammes();
         sousNavProgrammes.querySelectorAll("button").forEach(function (btn) {
           btn.setAttribute("aria-pressed", btn === b ? "true" : "false");
         });
@@ -1837,7 +1842,13 @@
       panneau.hidden = false;
       historiqueOngletsMusique = [];
       ongletActif = "";
-      choisirOnglet("programmes");
+      filtreProgrammesActif = "tous";
+      [zoneProgrammes, zoneChants, zoneHistorique, zoneBilan, zonePresences,
+        zoneDisponibilites, zoneCotisations, zoneComptabilite, zoneDetail].forEach(function (zone) {
+        if (zone) zone.hidden = true;
+      });
+      if (navRubriques) navRubriques.hidden = false;
+      statut("");
       var homeMusique = document.getElementById("accueil-musique");
       if (homeMusique) homeMusique.setAttribute("aria-current", "page");
     }
