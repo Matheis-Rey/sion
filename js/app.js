@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "33";
+  var VERSION = "34";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -1994,10 +1994,6 @@
         ouvrirSignalement("plus");
       });
     }
-    $("menu-signaler").addEventListener("click", function () {
-      contexteSignalement = "";
-      ouvrirSignalement("aide");
-    });
     $("btn-signaler-retour").addEventListener("click", function () {
       if (origineSignalement === "aide") {
         ouvrirAide();
