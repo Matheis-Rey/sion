@@ -33,7 +33,8 @@ function drawPreview(box){
  if(!recordedBlob)return;
  var wrap=el("div","temoignage-preview");wrap.appendChild(el("p","","Écoute ton enregistrement avant de l’envoyer :"));
  var audio=el("audio");audio.controls=true;audio.src=URL.createObjectURL(recordedBlob);wrap.appendChild(audio);
- wrap.appendChild(btn("Recommencer",function(){recordedBlob=null;box.textContent="";recordingUI(box);}));
+ wrap.appendChild(btn("Supprimer l’enregistrement",function(){if(audio.src)URL.revokeObjectURL(audio.src);recordedBlob=null;box.textContent="";recordingUI(box);note("Enregistrement supprimé. Tu peux en faire un nouveau.","info");}));
+ wrap.appendChild(btn("Recommencer",function(){if(audio.src)URL.revokeObjectURL(audio.src);recordedBlob=null;box.textContent="";recordingUI(box);}));
  box.appendChild(wrap);
 }
 function submitForm(){
