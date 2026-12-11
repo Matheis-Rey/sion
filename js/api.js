@@ -1844,7 +1844,7 @@
     if (decision === "rejected") data.rejection_reason = motif;
     return client.from("accounting_transactions").update(data).eq("id", id).select("*").single().then(verifier);
   }
-  function contrepasserOperationComptable(original) {
+  function contrepasserOperationComptable(original, motif) {
     var codeCategorie = original.direction === "income" ? "OTHER_EXPENSE" : "OTHER_INCOME";
     return client.from("accounting_categories").select("id").eq("code", codeCategorie).single().then(verifier).then(function (categorie) {
       return client.from("accounting_transactions").insert({
@@ -1857,7 +1857,7 @@
         transaction_date: new Date().toISOString().slice(0,10),
         payment_method: original.payment_method,
         reference: original.reference || null,
-        description: "Contrepassation de l’opération " + original.id,
+        description: "Contrepassation de l’opération " + original.id + " — Motif : " + String(motif || "").trim(),
         counterparty: original.counterparty || null,
         reverses_transaction_id: original.id
       }).select("*").single().then(verifier);
