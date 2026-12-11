@@ -2,7 +2,7 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux"];
   var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -155,7 +155,7 @@
     if ($("accueil-priere-recues")) { $("accueil-priere-recues").hidden = !peutRecevoirPriere(); }
     if ($("accueil-tickets-recus")) { $("accueil-tickets-recus").hidden = !peutSupport(); }
     var cibleActive = {
-      accueil: "nav-home", mediatheque: "menu-mediatheque", temoignages: "menu-temoignages", fiche: "onglet-fiche", familles: "menu-familles", membres: "onglet-membres",
+      accueil: "nav-home", mediatheque: "menu-mediatheque", temoignages: "menu-temoignages", "rendez-vous-pastoraux": "menu-rdv-pastoraux", fiche: "onglet-fiche", familles: "menu-familles", membres: "onglet-membres",
       detail: detailOrigine === "responsables" ? "menu-responsables" : "onglet-membres",
       ajout: "onglet-membres", evenements: "onglet-evenements", evenement: "onglet-evenements",
       "evenement-form": "onglet-evenements", responsables: "menu-responsables",
@@ -270,6 +270,11 @@
         if (cibleNavigation === "menu-temoignages") {
           montrer("temoignages");
           document.dispatchEvent(new CustomEvent("sion:ouvrir-module-temoignages"));
+          return;
+        }
+        if (cibleNavigation === "menu-rdv-pastoraux") {
+          montrer("rendez-vous-pastoraux");
+          document.dispatchEvent(new CustomEvent("sion:ouvrir-module-rdv-pastoraux"));
           return;
         }
         if (cibleNavigation === "menu-groupe-musical") {
@@ -3214,6 +3219,20 @@
   }
 
   function ouvrirNotificationCentral(notification) {
+    if (notification.module === "rendez-vous-pastoraux" && notification.payload && notification.payload.rdv_id) {
+      montrer("rendez-vous-pastoraux");
+      document.dispatchEvent(new CustomEvent("sion:ouvrir-module-rdv-pastoraux", {
+        detail: { rdvId: notification.payload.rdv_id }
+      }));
+      if (!notification.read_at) {
+        SionApi.marquerNotificationLue(notification.id).then(function(resultat) {
+          notification.read_at = resultat.read_at;
+          actualiserBadgeNotifications();
+          afficherListeNotifications();
+        }).catch(function(){});
+      }
+      return;
+    }
     if (notification.module === "temoignages" && notification.payload && notification.payload.temoignage_id) {
       montrer("temoignages");
       document.dispatchEvent(new CustomEvent("sion:ouvrir-module-temoignages", {
