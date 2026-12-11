@@ -2360,7 +2360,8 @@
           window.SionDepartements.charger(departementCourant.id, membres, resultats[1] || []);
         }
         if (window.SionPointageGeneral && departementCourant.pointage === true) {
-          window.SionPointageGeneral.charger(departementCourant.id, membres, etat.membre.id, responsableActif);
+          var estResponsablePointage = responsables.some(function (r) { return r.membreId === etat.membre.id; });
+          window.SionPointageGeneral.charger(departementCourant.id, membres, etat.membre.id, estResponsablePointage);
         } else {
           var pointageExistant = $("dep-pointage-general");
           if (pointageExistant) pointageExistant.remove();
