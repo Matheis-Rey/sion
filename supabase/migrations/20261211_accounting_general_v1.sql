@@ -186,13 +186,101 @@ insert into public.accounting_accounts (code,name,account_type,scope)
 values ('CENTRAL_CASH','Caisse centrale','cash','central')
 on conflict (code) do nothing;
 
--- Journal d'audit : une ligne à chaque création ou changement d'état.
-create or replace function private.accounting_log_transaction_event()
+-- Vérifications d'intégrité avant écriture : caisse/département cohérents,
+-- opérations de contrepassation exactes et respect des périodes clôturées.
+create or replace function private.accounting_guard_transaction()
 returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog, public, private
-as $$
+as $
+declare
+  v_scope text;
+  v_department_id smallint;
+  v_original public.accounting_transactions%rowtype;
+begin
+  if tg_op = 'INSERT' then
+    if new.entered_by is distinct from public.current_member_id() then
+      raise exception 'L’auteur de l’opération doit être le compte connecté.';
+    end if;
+
+    select a.scope, a.department_id into v_scope, v_department_id
+    from public.accounting_accounts a
+    where a.id = new.account_id and a.active = true;
+
+    if not found then
+      raise exception 'La caisse ou le compte sélectionné est indisponible.';
+    end if;
+    if (v_scope = 'central' and new.department_id is not null)
+       or (v_scope = 'department' and new.department_id is distinct from v_department_id) then
+      raise exception 'La caisse sélectionnée ne correspond pas au département de l’opération.';
+    end if;
+
+    if exists (
+      select 1 from public.accounting_period_closures c
+      where new.transaction_date between c.period_start and c.period_end
+    ) then
+      raise exception 'Cette période comptable est clôturée.';
+    end if;
+
+    if new.reverses_transaction_id is not null then
+      select * into v_original from public.accounting_transactions
+      where id = new.reverses_transaction_id and status = 'validated';
+      if not found
+         or new.direction = v_original.direction
+         or new.amount <> v_original.amount
+         or new.account_id <> v_original.account_id
+         or new.department_id is distinct from v_original.department_id then
+        raise exception 'Une contrepassation doit annuler exactement une opération validée.';
+      end if;
+    end if;
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE' then
+    if old.status <> 'pending' or new.status not in ('validated','rejected') then
+      raise exception 'Seule une opération en attente peut être validée ou rejetée.';
+    end if;
+    if (to_jsonb(new) - 'status' - 'validated_by' - 'validated_at' - 'rejection_reason')
+       is distinct from
+       (to_jsonb(old) - 'status' - 'validated_by' - 'validated_at' - 'rejection_reason') then
+      raise exception 'Les données d’une opération sont immuables. Créez une contrepassation pour corriger.';
+    end if;
+    if exists (
+      select 1 from public.accounting_period_closures c
+      where old.transaction_date between c.period_start and c.period_end
+    ) then
+      raise exception 'Cette période comptable est clôturée.';
+    end if;
+    if new.status = 'validated' then
+      new.validated_by := public.current_member_id();
+      new.validated_at := now();
+      new.rejection_reason := null;
+    else
+      new.validated_by := null;
+      new.validated_at := null;
+      if nullif(trim(new.rejection_reason),'') is null then
+        raise exception 'Un motif est obligatoire pour rejeter une opération.';
+      end if;
+    end if;
+    return new;
+  end if;
+  return null;
+end;
+$;
+
+drop trigger if exists accounting_transactions_guard on public.accounting_transactions;
+create trigger accounting_transactions_guard
+before insert or update on public.accounting_transactions
+for each row execute function private.accounting_guard_transaction();
+
+-- Journal d'audit : une ligne à chaque création ou changement d'état.
+create or replace function private.accounting_log_transaction_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $
 declare
   v_event text;
 begin
@@ -206,14 +294,6 @@ begin
   end if;
 
   if tg_op = 'UPDATE' then
-    if (to_jsonb(new) - 'status' - 'validated_by' - 'validated_at' - 'rejection_reason' - 'created_at')
-       is distinct from
-       (to_jsonb(old) - 'status' - 'validated_by' - 'validated_at' - 'rejection_reason' - 'created_at') then
-      raise exception 'Les données d’une opération sont immuables. Utilisez une opération de contrepassation.';
-    end if;
-    if old.status <> 'pending' or new.status not in ('validated','rejected') then
-      raise exception 'Transition de statut comptable non autorisée.';
-    end if;
     if new.status = 'validated' then
       v_event := 'validated';
     else
@@ -375,9 +455,11 @@ for all to authenticated
 using (public.has_permission('gerer_comptabilite'))
 with check (public.has_permission('gerer_comptabilite'));
 
-create policy accounting_period_closures_admin on public.accounting_period_closures
-for all to authenticated
-using (public.has_permission('gerer_comptabilite'))
+create policy accounting_period_closures_read on public.accounting_period_closures
+for select to authenticated
+using (public.has_permission('gerer_comptabilite'));
+create policy accounting_period_closures_insert on public.accounting_period_closures
+for insert to authenticated
 with check (public.has_permission('gerer_comptabilite'));
 
 create policy accounting_payment_settings_admin on public.accounting_payment_settings
@@ -394,5 +476,5 @@ grant select on public.accounting_transaction_events to authenticated;
 grant select, insert, update, delete on public.accounting_budgets to authenticated;
 grant select, insert, update, delete on public.accounting_projects to authenticated;
 grant select, insert, update, delete on public.accounting_commitments to authenticated;
-grant select, insert, update, delete on public.accounting_period_closures to authenticated;
+grant select, insert on public.accounting_period_closures to authenticated;
 grant select, insert, update on public.accounting_payment_settings to authenticated;
