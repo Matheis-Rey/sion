@@ -3,7 +3,7 @@
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
   var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "departement", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
-  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
+  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "departement", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -59,6 +59,7 @@
   var notificationCourante = null;
   var familleCourante = { profil: null, enfants: [], membres: [] };
   var departementCourant = null;
+  var departementMembres = [];
 
   function vide() {
     return { membre: null, prive: null, fonctions: [], departements: [], departements_accessibles: [], permissions: [] };
@@ -2346,7 +2347,7 @@
             zoneResponsables.appendChild(carte);
           });
         }
-        window.SionDepartementMembres = actifs;
+        departementMembres = actifs;
         rendreMembresDepartement();
         $("dep-chargement").hidden = true;
         $("dep-contenu").hidden = false;
@@ -2362,7 +2363,7 @@
   function rendreMembresDepartement() {
     var zone = $("dep-membres-liste");
     if (!zone) return;
-    var membres = window.SionDepartementMembres || [];
+    var membres = departementMembres || [];
     var terme = ($("dep-recherche") ? $("dep-recherche").value : "").trim().toLocaleLowerCase("fr-FR");
     membres = membres.filter(function (m) {
       return !terme || nomComplet(m).toLocaleLowerCase("fr-FR").indexOf(terme) !== -1;
