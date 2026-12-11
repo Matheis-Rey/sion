@@ -5,44 +5,24 @@
 alter table public.department_entries
   add column if not exists assigned_member_id uuid;
 
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conname = 'department_entries_assignee_department_fkey'
-      and conrelid = 'public.department_entries'::regclass
-  ) then
-    alter table public.department_entries
-      add constraint department_entries_assignee_department_fkey
-      foreign key (assigned_member_id, department_id)
-      references public.member_departments(member_id, department_id)
-      on delete restrict;
-  end if;
+alter table public.department_entries
+  drop constraint if exists department_entries_assignee_department_fkey;
+alter table public.department_entries
+  add constraint department_entries_assignee_department_fkey
+  foreign key (assigned_member_id, department_id)
+  references public.member_departments(member_id, department_id)
+  on delete restrict;
 
-  if not exists (
-    select 1 from pg_constraint
-    where conname = 'department_entries_assigned_member_id_fkey'
-      and conrelid = 'public.department_entries'::regclass
-  ) then
-    alter table public.department_entries
-      add constraint department_entries_assigned_member_id_fkey
-      foreign key (assigned_member_id)
-      references public.members(id)
-      on delete restrict;
-  end if;
-end $$;
+alter table public.department_entries
+  drop constraint if exists department_entries_assigned_member_id_fkey;
+alter table public.department_entries
+  add constraint department_entries_assigned_member_id_fkey
+  foreign key (assigned_member_id)
+  references public.members(id)
+  on delete restrict;
 
-do $
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conname = 'department_entries_id_department_id_key'
-      and conrelid = 'public.department_entries'::regclass
-  ) then
-    alter table public.department_entries
-      add constraint department_entries_id_department_id_key unique (id, department_id);
-  end if;
-end $;
+create unique index if not exists department_entries_id_department_id_key
+  on public.department_entries(id, department_id);
 
 alter table public.department_entry_events
   drop constraint if exists department_entry_events_action_check;
@@ -172,7 +152,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog, public, pg_temp
-as $$
+as $function$
 begin
   if new.entry_type = 'task' and new.assigned_member_id is not null then
     insert into public.department_task_progress (
@@ -183,7 +163,7 @@ begin
   end if;
   return new;
 end;
-$$;
+$function$;
 
 drop trigger if exists department_task_progress_create on public.department_entries;
 create trigger department_task_progress_create
@@ -195,7 +175,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog, public, pg_temp
-as $$
+as $function$
 declare
   v_title text;
 begin
@@ -215,7 +195,7 @@ begin
   end if;
   return new;
 end;
-$$;
+$function$;
 
 drop trigger if exists department_task_progress_audit on public.department_task_progress;
 create trigger department_task_progress_audit
@@ -247,7 +227,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog, public, pg_temp
-as $$
+as $function$
 declare
   v_action text;
 begin
@@ -291,7 +271,7 @@ begin
   );
   return new;
 end;
-$$;
+$function$;
 
 -- Les responsables actifs ont accès à l'espace opérationnel même si leur affectation
 -- de membre n'est pas présente dans member_departments.
