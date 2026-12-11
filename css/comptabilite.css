@@ -100,3 +100,5 @@
 .compta-receipt { color:#0F552B; font-weight:800; text-decoration:underline; text-underline-offset:2px; }
 .compta-rejection { color:#B52D3B !important; }
 .compta-form input[type="file"] { padding:8px; font-size:.78rem; }
+
+#menu-comptabilite[hidden] { display:none !important; }
