@@ -181,10 +181,40 @@
       var pct=Math.min(100,Math.round(depenses/Number(b.amount)*100));
       return '<div class="compta-budget-line"><span><strong>'+esc(b.name)+'</strong><small>'+fcfa(depenses)+' consommés sur '+fcfa(b.amount)+'</small></span><b>'+pct+'%</b><div><i style="width:'+pct+'%"></i></div></div>';
     }).join("");
-    return '<section class="compta-card"><span class="compta-eyebrow">RAPPORTS · '+year+'</span><h2>Synthèse financière</h2><div class="compta-report-total"><div><small>Recettes du jour</small><strong class="positif">'+fcfa(total(jour,"income"))+'</strong></div><div><small>Dépenses du jour</small><strong class="negatif">'+fcfa(total(jour,"expense"))+'</strong></div><div><small>Résultat du jour</small><strong>'+fcfa(total(jour,"income")-total(jour,"expense"))+'</strong></div><div><small>Recettes du mois</small><strong class="positif">'+fcfa(total(mois,"income"))+'</strong></div><div><small>Dépenses du mois</small><strong class="negatif">'+fcfa(total(mois,"expense"))+'</strong></div><div><small>Résultat annuel</small><strong>'+fcfa(total(annee,"income")-total(annee,"expense"))+'</strong></div></div></section>' +
+    return '<section class="compta-card"><div class="compta-card-head"><div><span class="compta-eyebrow">RAPPORTS · '+year+'</span><h2>Synthèse financière</h2></div><button type="button" class="compta-link" data-export-rapport>Exporter en CSV</button></div><div class="compta-report-total"><div><small>Recettes du jour</small><strong class="positif">'+fcfa(total(jour,"income"))+'</strong></div><div><small>Dépenses du jour</small><strong class="negatif">'+fcfa(total(jour,"expense"))+'</strong></div><div><small>Résultat du jour</small><strong>'+fcfa(total(jour,"income")-total(jour,"expense"))+'</strong></div><div><small>Recettes du mois</small><strong class="positif">'+fcfa(total(mois,"income"))+'</strong></div><div><small>Dépenses du mois</small><strong class="negatif">'+fcfa(total(mois,"expense"))+'</strong></div><div><small>Résultat annuel</small><strong>'+fcfa(total(annee,"income")-total(annee,"expense"))+'</strong></div></div></section>' +
       '<section class="compta-card"><h2>Évolution mensuelle</h2>' + (Object.keys(parMois).length ? '<div class="compta-table-wrap"><table class="compta-table"><thead><tr><th>Mois</th><th>Recettes</th><th>Dépenses</th><th>Solde</th></tr></thead><tbody>'+Object.keys(parMois).sort().map(function(m){var x=parMois[m];return '<tr><td>'+esc(m)+'</td><td class="positif">'+fcfa(x.income)+'</td><td class="negatif">'+fcfa(x.expense)+'</td><td>'+fcfa(x.income-x.expense)+'</td></tr>';}).join("")+'</tbody></table></div>' : '<div class="compta-empty">Aucune opération validée cette année.</div>') + '</section>' +
       '<section class="compta-card"><h2>Détail par catégorie</h2>' + (Object.keys(parCat).length ? '<div class="compta-report-list">'+Object.keys(parCat).sort().map(function(k){return '<div><span>'+esc(k)+'</span><strong>'+fcfa(parCat[k])+'</strong></div>';}).join("")+'</div>' : '<div class="compta-empty">Aucune opération validée cette année.</div>') + '</section>' +
       '<section class="compta-card"><h2>Suivi de consommation des budgets en cours</h2>' + (budgetHtml || '<div class="compta-empty">Aucun budget actif à ce jour.</div>') + '</section>';
+  }
+  function exporterRapportCSV() {
+    var annee = String(new Date().getFullYear());
+    var lignes = [["Date","Type","Catégorie","Description","Caisse","Montant FCFA","Mode de paiement","Interlocuteur","Référence","Saisi par","Validé par"]];
+    operationsValidees().filter(function(o){return String(o.transaction_date).slice(0,4)===annee;}).forEach(function(o){
+      lignes.push([
+        o.transaction_date,
+        o.direction==="income"?"Recette":"Dépense",
+        o.category&&o.category.label||"",
+        o.description||"",
+        o.account&&o.account.name||"",
+        Number(o.amount||0),
+        o.payment_method||"",
+        o.counterparty||"",
+        o.reference||"",
+        nomMembre(o.entrant),
+        nomMembre(o.validateur)
+      ]);
+    });
+    function csv(v) { return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'; }
+    var contenu = "\uFEFF" + lignes.map(function(row){return row.map(csv).join(";");}).join("\r\n");
+    var blob = new Blob([contenu],{type:"text/csv;charset=utf-8;"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "SION-rapport-comptable-"+annee+".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   }
   function cloturesHtml() {
     return '<section class="compta-card"><h2>Clôturer une période</h2><p class="compta-note">Une période clôturée devient non modifiable : aucune nouvelle opération ne pourra être enregistrée sur ses dates.</p><form class="compta-form" data-compta-form="cloture"><label>Début de période<input name="period_start" type="date" required></label><label>Fin de période<input name="period_end" type="date" required></label><label class="full">Note / motif (facultatif)<textarea name="note" rows="2" maxlength="500"></textarea></label><div class="compta-form-actions full"><button class="bouton" type="submit">Clôturer la période</button><span class="compta-form-message" role="status"></span></div></form></section>' +
@@ -266,6 +296,8 @@
     } else render();
   }
   function onClick(e) {
+    var exportRapport = e.target.closest("[data-export-rapport]");
+    if (exportRapport) { exporterRapportCSV(); return; }
     var tab = e.target.closest("[data-compta-tab]");
     if (tab) { onglet = tab.getAttribute("data-compta-tab"); message = ""; render(); return; }
     var valider = e.target.closest("[data-valider]");
