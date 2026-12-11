@@ -82,6 +82,14 @@ create table if not exists public.department_task_progress (
     on delete restrict
 );
 
+insert into public.department_task_progress (
+  entry_id, department_id, assigned_member_id, status
+)
+select id, department_id, assigned_member_id, status
+from public.department_entries
+where entry_type = 'task' and assigned_member_id is not null
+on conflict (entry_id) do nothing;
+
 create index if not exists department_task_progress_assignee_idx
   on public.department_task_progress(assigned_member_id, status);
 create index if not exists department_task_progress_department_idx
