@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v104-department-task-assignment";
+var VERSION = "sion-v105-pointage-general";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -49,6 +49,7 @@ var FICHIERS = [
   "js/app.js",
   "js/departements.js",
   "js/taches-personnelles.js",
+  "js/pointage-general.js",
   "js/music-notifications.js",
   "js/music-module.js",
   "js/mediatheque.js",

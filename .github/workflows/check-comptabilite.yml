@@ -1,4 +1,4 @@
-name: Vérification du module Comptabilité
+name: Vérification des modules SION
 on:
   push:
     branches:
@@ -31,9 +31,12 @@ jobs:
           node --check js/comptabilite.js
           node --check js/api.js
           node --check js/app.js
+          node --check js/pointage-general.js
       - name: Vérifier le câblage du module
         run: |
           grep -q 'id="comptabilite-contenu"' index.html
           grep -q 'js/comptabilite.js' index.html
+          grep -q 'js/pointage-general.js' index.html
+          grep -q '"js/pointage-general.js"' sw.js
           grep -q 'css/comptabilite.css' index.html
           grep -q '"js/comptabilite.js"' sw.js
