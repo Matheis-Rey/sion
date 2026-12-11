@@ -58,12 +58,17 @@ function appointment(row){
  }
  if(manager()&&["confirme","reporte"].indexOf(row.statut)>=0){
   actions.appendChild(btn("Reporter",async function(){var raw=prompt("Nouvelle date et heure (AAAA-MM-JJTHH:MM), au moins 48 h à l’avance :");if(!raw)return;var d=new Date(raw);if(isNaN(d.getTime())){note("Date invalide.","erreur");return;}await action(row,"reporte",d.toISOString(),"Report du rendez-vous.");}));
+  actions.appendChild(btn("Annuler",async function(){var m=prompt("Motif de l’annulation (facultatif) :");if(m===null)return;await action(row,"annule",null,m);}));
   if(new Date(row.fin_at)<new Date()) {
    actions.appendChild(btn("Terminé",async function(){await action(row,"termine");}));
    actions.appendChild(btn("Non honoré",async function(){await action(row,"non_honore");}));
   }
  }
+ if(manager()&&row.statut==="en_attente"){
+  actions.appendChild(btn("Annuler",async function(){var m=prompt("Motif de l’annulation (facultatif) :");if(m===null)return;await action(row,"annule",null,m);}));
+ }
  if(!manager()&&["en_attente","confirme","reporte"].indexOf(row.statut)>=0&&new Date(row.debut_at).getTime()-Date.now()>=12*3600000){
+  actions.appendChild(btn("Demander un report",async function(){var raw=prompt("Nouvelle date et heure (AAAA-MM-JJTHH:MM), au moins 48 h à l’avance :");if(!raw)return;var d=new Date(raw);if(isNaN(d.getTime())){note("Date invalide.","erreur");return;}try{await api.reporterRdvPastoral(row.id,d.toISOString());note("Demande de report transmise au Pasteur et à la personne désignée.","succes");await refresh();}catch(e){note(e.message||"Impossible de demander le report.","erreur");}}));
   actions.appendChild(btn("Annuler ma demande",async function(){if(!confirm("Confirmer l’annulation de ce rendez-vous ?"))return;try{await api.annulerRdvPastoral(row.id);note("Rendez-vous annulé.","succes");await refresh();}catch(e){note(e.message,"erreur");}}));
  }
  actions.appendChild(btn("Historique",async function(){try{var events=await api.listerEvenementsRdvPastoral(row.id);var lines=events.map(function(e){return date(e.cree_le)+" · "+(e.acteur_prenom||"Système")+" "+(e.acteur_nom||"")+" · "+e.action;});alert(lines.join("\n")||"Aucun historique.");}catch(e){note(e.message,"erreur");}}));
