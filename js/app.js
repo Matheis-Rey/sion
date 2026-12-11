@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "43";
+  var VERSION = "44";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -176,6 +176,8 @@
         bouton.removeAttribute("aria-current");
       }
     });
+    if ($("accueil-espace-membre")) { $("accueil-espace-membre").hidden = estPasteur(); }
+    if ($("accueil-tableau-pasteur")) { $("accueil-tableau-pasteur").hidden = !estPasteur(); }
     if (etat.membre) {
       $("nav-member-name").textContent = nomComplet(etat.membre) || "Mon espace SION";
       $("nav-member-departments").textContent = (etat.departements_accessibles || etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
@@ -671,6 +673,167 @@
       });
   }
 
+
+  /* ---------- Tableau de bord général du Pasteur ---------- */
+
+  function tpEchapper(valeur) {
+    return String(valeur == null ? "" : valeur).replace(/[&<>"']/g, function (c) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  function tpDateLocale(dateTexte, options) {
+    if (!dateTexte) return "Date non précisée";
+    var date = new Date(dateTexte.length === 10 ? dateTexte + "T12:00:00" : dateTexte);
+    if (isNaN(date.getTime())) return "Date non précisée";
+    return date.toLocaleDateString("fr-FR", options || { day:"numeric", month:"short", year:"numeric" });
+  }
+
+  function tpDateISO(date) {
+    var annee = date.getFullYear();
+    var mois = String(date.getMonth() + 1).padStart(2, "0");
+    var jour = String(date.getDate()).padStart(2, "0");
+    return annee + "-" + mois + "-" + jour;
+  }
+
+  function tpDonnees(promise) {
+    return promise.then(function (data) { return { data:data, error:null }; })
+      .catch(function (error) { return { data:null, error:error }; });
+  }
+
+  function tpOuvrirPages() {
+    document.querySelectorAll("[data-tp-page]").forEach(function (bouton) {
+      bouton.addEventListener("click", function () {
+        var cible = $(this.getAttribute("data-tp-page"));
+        if (cible && !cible.hidden) cible.click();
+        else if (this.getAttribute("data-tp-page") === "menu-priere-recues" && $("menu-priere-recues")) $("menu-priere-recues").click();
+      });
+    });
+  }
+
+  function tpRendreRepartition(membres, departements) {
+    var conteneur = $("tp-repartition");
+    if (!conteneur) return;
+    var actifs = membres.filter(function (m) {
+      return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire !== true;
+    });
+    var totaux = departements.map(function (d) {
+      var total = actifs.filter(function (m) {
+        return (m.departements || []).some(function (lien) { return lien.nom === d.nom; });
+      }).length;
+      return { nom:d.nom, total:total };
+    }).sort(function (a,b) { return b.total-a.total || a.nom.localeCompare(b.nom,"fr"); });
+    var maximum = Math.max.apply(null, totaux.map(function (x) { return x.total; }).concat([1]));
+    if (!totaux.length) {
+      conteneur.innerHTML = '<p class="tp-vide">Aucun département disponible.</p>';
+      return;
+    }
+    conteneur.innerHTML = totaux.map(function (d, i) {
+      var largeur = Math.round(d.total / maximum * 100);
+      return '<div class="tp-barre-ligne"><div class="tp-barre-libelle"><span>' + tpEchapper(d.nom) + '</span><strong>' + d.total + '</strong></div><div class="tp-barre-fond"><span class="' + (i % 3 === 1 ? "tp-barre-or" : "") + '" style="width:' + largeur + '%"></span></div></div>';
+    }).join("");
+  }
+
+  function tpRendreEvolution(membres) {
+    var conteneur = $("tp-evolution");
+    if (!conteneur) return;
+    var maintenant = new Date();
+    var mois = [];
+    for (var i=5; i>=0; i--) {
+      var d = new Date(maintenant.getFullYear(), maintenant.getMonth()-i, 1);
+      mois.push({ debut:new Date(d.getFullYear(),d.getMonth(),1), fin:new Date(d.getFullYear(),d.getMonth()+1,1), label:d.toLocaleDateString("fr-FR",{month:"short"}).replace(".",""), total:0 });
+    }
+    membres.forEach(function (m) {
+      if (m.statut !== "membre" || !m.created_at) return;
+      var date = new Date(m.created_at);
+      if (isNaN(date.getTime())) return;
+      var bucket = mois.filter(function (x) { return date >= x.debut && date < x.fin; })[0];
+      if (bucket) bucket.total++;
+    });
+    var max = Math.max.apply(null, mois.map(function (x) { return x.total; }).concat([1]));
+    conteneur.innerHTML = '<div class="tp-colonnes">' + mois.map(function (m, i) {
+      var hauteur = Math.max(4, Math.round(m.total / max * 100));
+      return '<div class="tp-colonne"><strong>' + m.total + '</strong><div class="tp-colonne-fond"><span class="' + (i === mois.length-1 ? "tp-colonne-or" : "") + '" style="height:' + hauteur + '%"></span></div><small>' + tpEchapper(m.label) + '</small></div>';
+    }).join("") + '</div><p class="tp-aide tp-legende">Nouveaux membres enregistrés par mois.</p>';
+  }
+
+  function tpRendreAgenda(evenements) {
+    var conteneur = $("tp-agenda");
+    if (!conteneur) return;
+    var aujourdHui = tpDateISO(new Date());
+    var prochains = evenements.filter(function (e) { return e.date_debut && e.date_debut >= aujourdHui; })
+      .sort(function (a,b) { return (a.date_debut + (a.heure_debut || "")).localeCompare(b.date_debut + (b.heure_debut || "")); }).slice(0,4);
+    if (!prochains.length) {
+      conteneur.innerHTML = '<p class="tp-vide">Aucune activité à venir enregistrée.</p>';
+      return;
+    }
+    conteneur.innerHTML = prochains.map(function (e) {
+      return '<div class="tp-agenda-ligne"><span class="tp-agenda-date">' + tpEchapper(tpDateLocale(e.date_debut,{day:"2-digit",month:"short"})) + '</span><div><strong>' + tpEchapper(e.titre || "Activité") + '</strong><small>' + tpEchapper(e.heure_debut ? String(e.heure_debut).slice(0,5) : "Heure à préciser") + (e.lieu ? " · " + tpEchapper(e.lieu) : "") + '</small></div></div>';
+    }).join("");
+  }
+
+  function tpRendreDepartements(membres, departements, responsables) {
+    var conteneur = $("tp-liste-departements");
+    if (!conteneur) return;
+    var actifs = membres.filter(function (m) { return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire !== true; });
+    if (!departements.length) {
+      conteneur.innerHTML = '<p class="tp-vide">Aucun département disponible.</p>';
+      return;
+    }
+    conteneur.innerHTML = departements.slice().sort(function(a,b){return a.id-b.id;}).map(function(d) {
+      var effectif = actifs.filter(function(m){return (m.departements||[]).some(function(l){return l.nom===d.nom;});}).length;
+      var dirigeants = responsables.filter(function(r){return r.deptId===d.id && r.statut==="actif";});
+      var noms = dirigeants.map(function(r){return [r.prenom,r.nom].filter(Boolean).join(" ");}).filter(Boolean);
+      return '<div class="tp-departement-ligne"><span class="tp-departement-puce">•</span><strong>' + tpEchapper(d.nom) + '</strong><span class="tp-departement-effectif">' + effectif + ' membre' + (effectif>1?'s':'') + '</span><small>' + tpEchapper(noms.join(", ") || "Responsable non renseigné") + '</small></div>';
+    }).join("");
+  }
+
+  function chargerTableauPasteur() {
+    if (!estPasteur() || !$("accueil-tableau-pasteur")) return Promise.resolve();
+    $("tp-chargement").hidden = false;
+    $("tp-contenu").hidden = true;
+    $("tp-erreur").hidden = true;
+    $("tp-bonjour").textContent = "Pasteur " + (etat.membre.prenom || "");
+    $("tp-date").textContent = new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+    var requetes = [
+      tpDonnees(SionApi.listerMembres()),
+      tpDonnees(SionApi.listerResponsables()),
+      tpDonnees(SionApi.listerEvenements()),
+      tpDonnees(SionApi.listerSujetsRecus())
+    ];
+    return Promise.all(requetes).then(function(resultats) {
+      var membres = resultats[0].data || [];
+      var responsables = resultats[1].data || [];
+      var evenements = resultats[2].data || [];
+      var sujets = resultats[3].data || [];
+      var erreurs = resultats.filter(function(r){return !!r.error;});
+      var actifs = membres.filter(function(m){return m.statut==="membre" && m.compte_actif===true && m.mdp_temporaire!==true;});
+      var visiteurs = membres.filter(function(m){return m.statut==="visiteur";});
+      var aujourdHui = tpDateISO(new Date());
+      $("tp-membres").textContent = resultats[0].error ? "—" : actifs.length.toLocaleString("fr-FR");
+      $("tp-visiteurs").textContent = resultats[0].error ? "—" : visiteurs.length.toLocaleString("fr-FR");
+      $("tp-departements").textContent = (reference.departements || []).length.toLocaleString("fr-FR");
+      $("tp-evenements").textContent = resultats[2].error ? "—" : evenements.filter(function(e){return e.date_debut && e.date_debut>=aujourdHui;}).length.toLocaleString("fr-FR");
+      tpRendreRepartition(membres, reference.departements || []);
+      tpRendreEvolution(membres);
+      tpRendreAgenda(evenements);
+      tpRendreDepartements(membres, reference.departements || [], responsables);
+      var prieresEnCours = sujets.filter(function(s){return s.statut!=="effectuee";}).length;
+      $("tp-prieres").textContent = resultats[3].error ? "—" : prieresEnCours.toLocaleString("fr-FR");
+      $("tp-prieres-note").textContent = resultats[3].error ? "Données non accessibles avec les autorisations actuelles." : (sujets.length ? sujets.length + " sujet(s) au total dans votre suivi." : "Aucun sujet de prière reçu pour le moment.");
+      if (erreurs.length) {
+        $("tp-erreur").textContent = "Certaines informations n'ont pas pu être chargées. Les indicateurs concernés restent non renseignés.";
+        $("tp-erreur").hidden = false;
+      }
+      $("tp-chargement").hidden = true;
+      $("tp-contenu").hidden = false;
+      tpOuvrirPages();
+    }).catch(function(error) {
+      console.error("[SION] Tableau de bord Pasteur :", error);
+      $("tp-chargement").textContent = "Impossible de charger le tableau de bord. Vérifiez votre connexion puis actualisez.";
+    });
+  }
+
   function chargerFiche() {
     montrer("chargement");
     return SionApi.utilisateur()
@@ -712,6 +875,7 @@
             etat = donnees;
             afficherFiche();
             montrer("accueil");
+            if (estPasteur()) { chargerTableauPasteur(); }
             chargerParametres();
           });
         });
