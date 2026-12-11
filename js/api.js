@@ -1752,8 +1752,118 @@
     return client.from("rdv_pastoraux_blocages").delete().eq("id",id).then(verifier);
   }
 
+
+  // Comptabilité générale SION — distincte du grand livre du Groupe musical.
+  function accesComptabilite() {
+    return client.rpc("has_permission", { p: "gerer_comptabilite" }).then(function (r) {
+      verifier(r);
+      if (r.data) return { admin: true, departements: [] };
+      return client.rpc("current_member_id").then(function (m) {
+        verifier(m);
+        return client.from("department_leaders")
+          .select("department_id, department:departments(id,nom)")
+          .eq("member_id", m.data).eq("statut", "actif")
+          .then(function (d) {
+            verifier(d);
+            return { admin: false, departements: d.data || [] };
+          });
+      });
+    });
+  }
+  function listerComptabilite() {
+    return accesComptabilite().then(function (access) {
+      var jobs = [
+        client.from("accounting_accounts").select("*").order("name"),
+        client.from("accounting_categories").select("*").eq("active", true).order("direction").order("label"),
+        client.from("accounting_transactions").select("*").order("transaction_date", { ascending: false }).order("entered_at", { ascending: false }),
+        client.from("accounting_transaction_events").select("*").order("event_at", { ascending: false }).limit(300),
+        client.from("departments").select("id,nom").order("nom")
+      ];
+      if (access.admin) {
+        jobs.push(client.from("accounting_budgets").select("*").order("start_date", { ascending: false }));
+        jobs.push(client.from("accounting_projects").select("*").order("created_at", { ascending: false }));
+        jobs.push(client.from("accounting_commitments").select("*").order("due_date"));
+        jobs.push(client.from("accounting_period_closures").select("*").order("period_start", { ascending: false }));
+        jobs.push(client.from("accounting_payment_settings").select("*").eq("id", 1).maybeSingle());
+      }
+      return Promise.all(jobs).then(function (results) {
+        results.forEach(verifier);
+        return {
+          access: access,
+          comptes: results[0].data || [],
+          categories: results[1].data || [],
+          operations: results[2].data || [],
+          historique: results[3].data || [],
+          departements: results[4].data || [],
+          budgets: access.admin ? (results[5].data || []) : [],
+          projets: access.admin ? (results[6].data || []) : [],
+          engagements: access.admin ? (results[7].data || []) : [],
+          clotures: access.admin ? (results[8].data || []) : [],
+          paiement: access.admin ? results[9].data : null
+        };
+      });
+    });
+  }
+  function creerOperationComptable(data) {
+    return client.from("accounting_transactions").insert(data).select("*").single().then(verifier);
+  }
+  function traiterOperationComptable(id, decision, motif) {
+    var data = { status: decision };
+    if (decision === "rejected") data.rejection_reason = motif;
+    return client.from("accounting_transactions").update(data).eq("id", id).select("*").single().then(verifier);
+  }
+  function contrepasserOperationComptable(original) {
+    return client.from("accounting_transactions").insert({
+      direction: original.direction === "income" ? "expense" : "income",
+      category_id: original.category_id,
+      account_id: original.account_id,
+      department_id: original.department_id,
+      amount: original.amount,
+      currency: "XOF",
+      transaction_date: new Date().toISOString().slice(0,10),
+      payment_method: original.payment_method,
+      reference: original.reference || null,
+      description: "Contrepassation de l’opération " + original.id,
+      counterparty: original.counterparty || null,
+      reverses_transaction_id: original.id
+    }).select("*").single().then(verifier);
+  }
+  function creerCaisseComptable(data) {
+    return client.from("accounting_accounts").insert(data).select("*").single().then(verifier);
+  }
+  function creerBudgetComptable(data) {
+    return client.from("accounting_budgets").insert(data).select("*").single().then(verifier);
+  }
+  function creerProjetComptable(data) {
+    return client.from("accounting_projects").insert(data).select("*").single().then(verifier);
+  }
+  function creerEngagementComptable(data) {
+    return client.from("accounting_commitments").insert(data).select("*").single().then(verifier);
+  }
+  function cloturerPeriodeComptable(data) {
+    return client.from("accounting_period_closures").insert(data).select("*").single().then(verifier);
+  }
+  function enregistrerLienWaveComptable(lien) {
+    return client.from("accounting_payment_settings").update({
+      wave_receive_link: lien || null,
+      wave_payment_enabled: false,
+      wave_mode: "manual"
+    }).eq("id", 1).select("*").single().then(verifier);
+  }
+
   window.SionApi = {
-    version: "38",
+    version: "39",
+    accesComptabilite: accesComptabilite,
+    listerComptabilite: listerComptabilite,
+    creerOperationComptable: creerOperationComptable,
+    traiterOperationComptable: traiterOperationComptable,
+    contrepasserOperationComptable: contrepasserOperationComptable,
+    creerCaisseComptable: creerCaisseComptable,
+    creerBudgetComptable: creerBudgetComptable,
+    creerProjetComptable: creerProjetComptable,
+    creerEngagementComptable: creerEngagementComptable,
+    cloturerPeriodeComptable: cloturerPeriodeComptable,
+    enregistrerLienWaveComptable: enregistrerLienWaveComptable,
     listerRdvPastoraux:listerRdvPastoraux, listerCreneauxRdvPastoral:listerCreneauxRdvPastoral, demanderRdvPastoral:demanderRdvPastoral, traiterRdvPastoral:traiterRdvPastoral, annulerRdvPastoral:annulerRdvPastoral, reporterRdvPastoral:reporterRdvPastoral, listerEvenementsRdvPastoral:listerEvenementsRdvPastoral, listerDisponibilitesRdvPastoral:listerDisponibilitesRdvPastoral, creerDisponibiliteRdvPastoral:creerDisponibiliteRdvPastoral, supprimerDisponibiliteRdvPastoral:supprimerDisponibiliteRdvPastoral, listerBlocagesRdvPastoral:listerBlocagesRdvPastoral, creerBlocageRdvPastoral:creerBlocageRdvPastoral, supprimerBlocageRdvPastoral:supprimerBlocageRdvPastoral,
     listerMediatheque:listerMediatheque, initialiserMediatheque:initialiserMediatheque,
     listerTemoignages:listerTemoignages, deposerTemoignageEcrit:deposerTemoignageEcrit, deposerTemoignageAudio:deposerTemoignageAudio, urlAudioTemoignage:urlAudioTemoignage, deciderTemoignage:deciderTemoignage, reagirTemoignage:reagirTemoignage, listerReactionsTemoignages:listerReactionsTemoignages,
