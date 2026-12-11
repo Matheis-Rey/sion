@@ -65,7 +65,8 @@
     if (type === "task") remplirSelectAssignation(el("dep-entry-assignee"));
   }
   function ajouterStatut(carte, entry) {
-    var autorise = estGestionnaire || (entry.entry_type === "task" && entry.assigned_member_id === membreCourantId);
+    var progress = Array.isArray(entry.task_progress) ? entry.task_progress[0] : entry.task_progress;
+    var autorise = estGestionnaire || (entry.entry_type === "task" && progress && progress.assigned_member_id === membreCourantId);
     if (!autorise) return;
     var actions = creer("div", "dep-entry-actions");
     var select = document.createElement("select");
@@ -77,39 +78,19 @@
       option.textContent = statutsPour(entry.entry_type)[key];
       select.appendChild(option);
     });
-    select.value = entry.status;
+    select.value = progress ? progress.status : entry.status;
     var save = creer("button", "dep-entry-save", "Enregistrer le statut");
     save.type = "button";
     save.addEventListener("click", function () {
-      if (select.value === entry.status || save.disabled) return;
+      var statutActuel = progress ? progress.status : entry.status;
+      if (select.value === statutActuel || save.disabled) return;
       save.disabled = true;
       afficherMessage("");
-      SionApi.modifierEntreeDepartement(entry.id, { status: select.value })
-        .then(charger)
+      var operation = progress
+        ? SionApi.modifierStatutTacheDepartement(entry.id, select.value)
+        : SionApi.modifierEntreeDepartement(entry.id, { status: select.value });
+      operation.then(charger)
         .then(function () { afficherMessage("Statut mis à jour."); })
-        .catch(function (err) { afficherMessage(SionApi.messageErreur(err), true); })
-        .then(function () { save.disabled = false; });
-    });
-    actions.appendChild(select);
-    actions.appendChild(save);
-    carte.appendChild(actions);
-  }
-  function ajouterReaffectation(carte, entry) {
-    if (!estGestionnaire || entry.entry_type !== "task") return;
-    var actions = creer("div", "dep-entry-actions dep-entry-reassign");
-    var select = document.createElement("select");
-    select.className = "dep-entry-status";
-    select.setAttribute("aria-label", "Réaffecter la tâche " + entry.title);
-    remplirSelectAssignation(select, entry.assigned_member_id);
-    var save = creer("button", "dep-entry-save dep-entry-save-secondaire", "Réaffecter");
-    save.type = "button";
-    save.addEventListener("click", function () {
-      var nextId = select.value || null;
-      if (nextId === (entry.assigned_member_id || null) || save.disabled) return;
-      save.disabled = true;
-      SionApi.modifierEntreeDepartement(entry.id, { assigned_member_id: nextId })
-        .then(charger)
-        .then(function () { afficherMessage("Affectation mise à jour."); })
         .catch(function (err) { afficherMessage(SionApi.messageErreur(err), true); })
         .then(function () { save.disabled = false; });
     });
@@ -135,11 +116,15 @@
       carte.appendChild(creer("h3", "dep-entry-title", entry.title));
       if (entry.description) carte.appendChild(creer("p", "dep-entry-description", entry.description));
       if (entry.entry_type === "task") {
-        var assignee = Array.isArray(entry.assigned_member) ? entry.assigned_member[0] : entry.assigned_member;
+        var progress = Array.isArray(entry.task_progress) ? entry.task_progress[0] : entry.task_progress;
+        var assignee = progress && progress.assigned_member;
+        if (Array.isArray(assignee)) assignee = assignee[0];
+        if (!assignee) {
+          assignee = Array.isArray(entry.assigned_member) ? entry.assigned_member[0] : entry.assigned_member;
+        }
         carte.appendChild(creer("p", "dep-entry-assignee", assignee ? "Attribuée à : " + nomMembre(assignee) : "Tâche non attribuée"));
       }
       ajouterStatut(carte, entry);
-      ajouterReaffectation(carte, entry);
       carte.appendChild(creer("small", "dep-entry-meta", "Créé le " + dateLocale(entry.created_at)));
       zone.appendChild(carte);
     });
