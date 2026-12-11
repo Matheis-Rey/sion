@@ -6,12 +6,15 @@ on:
   pull_request:
     branches:
       - main
+      - fix/fcm-notifications-v20
     paths:
       - "js/comptabilite.js"
       - "js/api.js"
       - "js/app.js"
       - "css/comptabilite.css"
       - "index.html"
+      - "sw.js"
+      - "supabase/migrations/**"
 jobs:
   syntax:
     runs-on: ubuntu-latest
@@ -27,3 +30,9 @@ jobs:
           node --check js/comptabilite.js
           node --check js/api.js
           node --check js/app.js
+      - name: Vérifier le câblage du module
+        run: |
+          grep -q 'id="comptabilite-contenu"' index.html
+          grep -q 'js/comptabilite.js' index.html
+          grep -q 'css/comptabilite.css' index.html
+          grep -q '"js/comptabilite.js"' sw.js
