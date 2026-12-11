@@ -1608,6 +1608,9 @@
   }
   function listerMediatheque() { return mediathequeAction({action:"list"}); }
   function initialiserMediatheque() { return mediathequeAction({action:"init"}); }
+  function publierEnseignementMediatheque(data) { return mediathequeAction(Object.assign({action:"teaching_publish"}, data)); }
+  function reagirEnseignementMediatheque(id, emoji) { return mediathequeAction({action:"teaching_react", enseignement_id:id, emoji:emoji}); }
+  function commenterEnseignementMediatheque(id, contenu) { return mediathequeAction({action:"teaching_comment", enseignement_id:id, contenu:contenu}); }
   function supprimerFichierMediatheque(id) { return mediathequeAction({action:"delete_file",item_id:id}); }
   function supprimerEvenementMediatheque(id) { return mediathequeAction({action:"delete_event",evenement_id:id}); }
   function creerEvenementMediatheque(data) {
@@ -1648,6 +1651,7 @@
   window.SionApi = {
     version: "37",
     listerMediatheque:listerMediatheque, initialiserMediatheque:initialiserMediatheque,
+    publierEnseignementMediatheque:publierEnseignementMediatheque, reagirEnseignementMediatheque:reagirEnseignementMediatheque, commenterEnseignementMediatheque:commenterEnseignementMediatheque,
     creerEvenementMediatheque:creerEvenementMediatheque, modifierEvenementMediatheque:modifierEvenementMediatheque,
     envoyerFichierMediatheque:envoyerFichierMediatheque, supprimerFichierMediatheque:supprimerFichierMediatheque,
     supprimerEvenementMediatheque:supprimerEvenementMediatheque,
