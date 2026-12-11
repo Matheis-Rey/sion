@@ -1651,7 +1651,7 @@
 
   /* ---------- Témoignages ---------- */
   function listerTemoignages() {
-    return client.from("temoignages")
+    return client.from("temoignages_visibles")
       .select("id,auteur_id,type_temoignage,contenu_texte,audio_path,afficher_nom,statut,soumis_le,decision_par,decision_le,motif_refus,publie_le")
       .order("soumis_le", { ascending: false }).limit(300).then(verifier);
   }
