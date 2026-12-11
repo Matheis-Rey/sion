@@ -1253,6 +1253,32 @@
         <input id="dep-recherche" class="dep-recherche" type="search" placeholder="Nom ou prénom">
         <div id="dep-membres-liste" class="dep-membres-liste"></div>
       </section>
+      <section class="dep-carte dep-espace-gestion">
+        <div class="dep-entete"><div><p class="dep-sur-titre">PILOTAGE</p><h2>Annonces, activités et tâches</h2></div></div>
+        <form id="dep-entry-form" class="dep-entry-form" novalidate>
+          <label for="dep-entry-type">Type d'élément</label>
+          <select id="dep-entry-type" class="dep-recherche">
+            <option value="announcement">Annonce</option>
+            <option value="activity">Activité</option>
+            <option value="task">Tâche</option>
+          </select>
+          <label for="dep-entry-title">Titre</label>
+          <input id="dep-entry-title" class="dep-recherche" type="text" maxlength="140" required placeholder="Ex. Réunion de préparation">
+          <label for="dep-entry-description">Description (facultatif)</label>
+          <textarea id="dep-entry-description" class="dep-recherche" rows="3" maxlength="2000" placeholder="Précisions utiles pour l'équipe"></textarea>
+          <div id="dep-entry-date-wrap">
+            <label id="dep-entry-date-label" for="dep-entry-date">Date et heure</label>
+            <input id="dep-entry-date" class="dep-recherche" type="datetime-local">
+          </div>
+          <p id="dep-entry-message" class="dep-entry-message" role="status" hidden></p>
+          <button id="dep-entry-submit" class="dep-entry-submit" type="submit">Publier l'élément</button>
+        </form>
+        <div id="dep-entries-list" class="dep-entries-list" aria-live="polite"></div>
+        <details class="dep-entry-history-wrap">
+          <summary>Consulter l'historique des modifications</summary>
+          <div id="dep-entry-history" class="dep-entry-history"></div>
+        </details>
+      </section>
       <p class="dep-note">Les informations affichées dépendent des autorisations du compte connecté.</p>
     </div>
   </main>
@@ -1284,9 +1310,10 @@
 <script src="js/config.js?v=19"></script>
 <script src="js/firebase.js?v=22"></script>
 <script src="js/supabase.js?v=19"></script>
-<script src="js/api.js?v=67"></script>
+<script src="js/api.js?v=68"></script>
 <script src="js/photo.js?v=19"></script>
-<script src="js/app.js?v=83"></script>
+<script src="js/app.js?v=84"></script>
+<script src="js/departements.js?v=1"></script>
 <script src="js/comptabilite.js?v=14"></script>
 <script src="js/music-module.js?v=63"></script>
 <script src="js/mediatheque.js?v=9"></script>
