@@ -193,7 +193,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog, public, private
-as $
+as $$
 declare
   v_scope text;
   v_department_id smallint;
@@ -267,7 +267,7 @@ begin
   end if;
   return null;
 end;
-$;
+$$;
 
 drop trigger if exists accounting_transactions_guard on public.accounting_transactions;
 create trigger accounting_transactions_guard
@@ -280,7 +280,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public, private
-as $
+as $$
 declare
   v_event text;
 begin
