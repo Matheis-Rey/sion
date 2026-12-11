@@ -189,7 +189,7 @@
     var form = el("form", "pg-auth-form");
     var select = el("select", "dep-recherche"); select.required = true;
     var opt = el("option", "", "Choisir un membre…"); opt.value = ""; select.appendChild(opt);
-    membres.filter(function (m) { return m.id !== acteurId; }).forEach(function (m) {
+    membres.filter(function (m) { return m.id !== acteurId && m.aCompteConnecte === true; }).forEach(function (m) {
       var o = el("option", "", nom(m)); o.value = m.id; select.appendChild(o);
     });
     form.appendChild(select);
@@ -222,7 +222,7 @@
   function charger(id, listeMembres, idActeur, estResponsable) {
     departementId = id; acteurId = idActeur; responsable = !!estResponsable;
     membres = (listeMembres || []).filter(function (m) {
-      return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire !== true &&
+      return m.statut === "membre" &&
         (m.departements || []).some(function (d) { return d.id === departementId; });
     }).sort(function (a, b) { return nom(a).localeCompare(nom(b), "fr"); });
     if (!membres.length) return;
