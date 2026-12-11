@@ -200,7 +200,7 @@
       if (listeDepartementsNav) {
         listeDepartementsNav.textContent = "";
         departements.forEach(function (departement) {
-          var boutonDepartement = creer("button", "nav-departement-etiquette", departement.nom);
+          var boutonDepartement = creer("button", "nav-departement-etiquette", String(departement.nom || "").toLocaleUpperCase("fr-FR"));
           boutonDepartement.type = "button";
           boutonDepartement.setAttribute("data-sion-departement", departement.nom);
           boutonDepartement.setAttribute("aria-label", "Ouvrir l'espace " + departement.nom);
@@ -208,7 +208,7 @@
         });
         // Espaces de gestion réservés aux comptes autorisés.
         if (peutGerer() && !departements.some(function (d) { return normaliser(d.nom) === "ordre et accueil"; })) {
-          var boutonOrdreAccueil = creer("button", "nav-departement-etiquette", "Ordre et Accueil");
+          var boutonOrdreAccueil = creer("button", "nav-departement-etiquette", "ORDRE ET ACCUEIL");
           boutonOrdreAccueil.type = "button";
           boutonOrdreAccueil.setAttribute("data-sion-departement", "Ordre et Accueil");
           boutonOrdreAccueil.setAttribute("aria-label", "Ouvrir l'espace Ordre et Accueil");
@@ -222,7 +222,7 @@
           listeDepartementsNav.appendChild(boutonEcodim);
         }
         // La Médiathèque est un espace commun, accessible à tous les membres actifs.
-        var boutonMediatheque = creer("button", "nav-departement-etiquette", "Médiathèque");
+        var boutonMediatheque = creer("button", "nav-departement-etiquette", "MÉDIATHÈQUE");
         boutonMediatheque.type = "button";
         boutonMediatheque.setAttribute("data-sion-departement", "Médiathèque");
         boutonMediatheque.setAttribute("aria-label", "Ouvrir la Médiathèque");
