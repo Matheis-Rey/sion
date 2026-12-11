@@ -174,6 +174,9 @@
         (resultats[3] || []).some(function (r) {
           return r.deptId === departementId && r.statut === "actif" && r.membreId === membreCourantId;
         });
+      var formulaire = el("dep-entry-form");
+      if (formulaire) formulaire.hidden = !estGestionnaire;
+      if (el("dep-entry-submit")) el("dep-entry-submit").disabled = !estGestionnaire;
       remplirSelectAssignation(el("dep-entry-assignee"));
       rendreEntrees();
       rendreHistorique();
