@@ -1859,7 +1859,8 @@
         reference: original.reference || null,
         description: "Contrepassation de l’opération " + original.id + " — Motif : " + String(motif || "").trim(),
         counterparty: original.counterparty || null,
-        reverses_transaction_id: original.id
+        reverses_transaction_id: original.id,
+        commitment_id: original.commitment_id || null
       }).select("*").single().then(verifier);
     });
   }
@@ -1911,7 +1912,6 @@
     creerBudgetComptable: creerBudgetComptable,
     creerProjetComptable: creerProjetComptable,
     creerEngagementComptable: creerEngagementComptable,
-    enregistrerReglementEngagementComptable: enregistrerReglementEngagementComptable,
     cloturerPeriodeComptable: cloturerPeriodeComptable,
     enregistrerLienWaveComptable: enregistrerLienWaveComptable,
     listerRdvPastoraux:listerRdvPastoraux, listerCreneauxRdvPastoral:listerCreneauxRdvPastoral, demanderRdvPastoral:demanderRdvPastoral, traiterRdvPastoral:traiterRdvPastoral, annulerRdvPastoral:annulerRdvPastoral, reporterRdvPastoral:reporterRdvPastoral, listerEvenementsRdvPastoral:listerEvenementsRdvPastoral, listerDisponibilitesRdvPastoral:listerDisponibilitesRdvPastoral, creerDisponibiliteRdvPastoral:creerDisponibiliteRdvPastoral, supprimerDisponibiliteRdvPastoral:supprimerDisponibiliteRdvPastoral, listerBlocagesRdvPastoral:listerBlocagesRdvPastoral, creerBlocageRdvPastoral:creerBlocageRdvPastoral, supprimerBlocageRdvPastoral:supprimerBlocageRdvPastoral,
