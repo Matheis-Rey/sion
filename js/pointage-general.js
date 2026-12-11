@@ -69,7 +69,7 @@
       var champTitre = el("input", "dep-recherche"); champTitre.name = "title"; champTitre.value = "Culte"; champTitre.maxLength = 120; champTitre.required = true;
       titre.appendChild(champTitre); form.appendChild(titre);
       var ligne = el("div", "pg-form-grid");
-      var d = el("label", "", "Date"); var date = el("input", "dep-recherche"); date.type = "date"; date.name = "service_date"; date.required = true; date.value = new Date().toLocaleDateString("en-CA"); d.appendChild(date);
+      var d = el("label", "", "Date"); var date = el("input", "dep-recherche"); date.type = "date"; date.name = "service_date"; date.required = true; var now = new Date(); date.value = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0") + "-" + String(now.getDate()).padStart(2,"0"); d.appendChild(date);
       var h = el("label", "", "Heure de début"); var heure = el("input", "dep-recherche"); heure.type = "time"; heure.name = "start_time"; heure.required = true; heure.value = "09:00"; h.appendChild(heure);
       ligne.appendChild(d); ligne.appendChild(h); form.appendChild(ligne);
       var submit = el("button", "bouton pg-create", "Créer la séance"); submit.type = "submit"; form.appendChild(submit);
@@ -145,7 +145,7 @@
       identity.appendChild(el("small", "pg-status-label", statutFr(a && a.status)));
       if (a) {
         var latest = (s.attendance || []).filter(function (x) { return x.member_id === m.id; })[0];
-        if (latest && latest.marked_at) identity.appendChild(el("small", "pg-time", "Saisi le " + dateHeure(latest.marked_at)));
+        if (latest && latest.updated_at) identity.appendChild(el("small", "pg-time", "Dernière action : " + dateHeure(latest.updated_at) + (latest.actor ? " · par " + nom(latest.actor) : "")));
       }
       row.appendChild(identity);
       if (peut) {
