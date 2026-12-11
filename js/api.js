@@ -1779,11 +1779,11 @@
         client.from("accounting_categories").select("*").eq("active", true).order("direction").order("label"),
         client.from("accounting_transactions").select("*, category:accounting_categories(label,code), account:accounting_accounts(name), department:departments(nom), commitment:accounting_commitments(label,kind), project:accounting_projects(name), entrant:members!accounting_transactions_entered_by_fkey(prenom,nom), validateur:members!accounting_transactions_validated_by_fkey(prenom,nom)").order("transaction_date", { ascending: false }).order("entered_at", { ascending: false }),
         client.from("accounting_transaction_events").select("*, actor:members!accounting_transaction_events_actor_id_fkey(prenom,nom)").order("event_at", { ascending: false }).limit(300),
-        client.from("departments").select("id,nom").order("nom")
+        client.from("departments").select("id,nom").order("nom"),
+        client.from("accounting_projects").select("*, department:departments(nom)").order("created_at", { ascending: false })
       ];
       if (access.admin) {
         jobs.push(client.from("accounting_budgets").select("*, category:accounting_categories(label), department:departments(nom)").order("start_date", { ascending: false }));
-        jobs.push(client.from("accounting_projects").select("*, department:departments(nom)").order("created_at", { ascending: false }));
         jobs.push(client.from("accounting_commitments").select("*, department:departments(nom), project:accounting_projects(name)").order("due_date"));
         jobs.push(client.from("accounting_period_closures").select("*").order("period_start", { ascending: false }));
         jobs.push(client.from("accounting_payment_settings").select("*").eq("id", 1).maybeSingle());
@@ -1798,8 +1798,8 @@
           operations: results[2].data || [],
           historique: results[3].data || [],
           departements: results[4].data || [],
-          budgets: access.admin ? (results[5].data || []) : [],
-          projets: access.admin ? (results[6].data || []) : [],
+          projets: results[5].data || [],
+          budgets: access.admin ? (results[6].data || []) : [],
           engagements: access.admin ? (results[7].data || []) : [],
           clotures: access.admin ? (results[8].data || []) : [],
           paiement: access.admin ? results[9].data : null,
