@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "46";
+  var VERSION = "47";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -703,6 +703,8 @@
 
   function tpOuvrirPages() {
     document.querySelectorAll("[data-tp-page]").forEach(function (bouton) {
+      if (bouton.getAttribute("data-tp-lie") === "oui") return;
+      bouton.setAttribute("data-tp-lie", "oui");
       bouton.addEventListener("click", function () {
         var cible = $(this.getAttribute("data-tp-page"));
         if (cible && !cible.hidden) cible.click();
