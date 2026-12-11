@@ -172,13 +172,98 @@ Deno.serve(async (request: Request) => {
 
     if (action === "list") {
       await nettoyerExpires();
-      const [{ data: events, error: eventError }, { data: files, error: fileError }] = await Promise.all([
+      const [
+        { data: events, error: eventError },
+        { data: files, error: fileError },
+        { data: teachings, error: teachingError },
+        { data: reactions, error: reactionError },
+        { data: comments, error: commentError }
+      ] = await Promise.all([
         admin.from("mediatheque_evenements").select("*").order("date_evenement", { ascending: false }).order("created_at", { ascending: false }),
-        admin.from("mediatheque_fichiers").select("*").eq("statut", "ready").order("created_at", { ascending: false })
+        admin.from("mediatheque_fichiers").select("*").eq("statut", "ready").order("created_at", { ascending: false }),
+        admin.from("mediatheque_enseignements").select("*").order("date_enseignement", { ascending: false }).order("created_at", { ascending: false }).limit(300),
+        admin.from("mediatheque_enseignement_reactions").select("id, enseignement_id, member_id, emoji, created_at").order("created_at", { ascending: false }).limit(5000),
+        admin.from("mediatheque_enseignement_commentaires").select("id, enseignement_id, member_id, contenu, created_at").order("created_at", { ascending: false }).limit(2000)
       ]);
-      if (eventError || fileError) throw new Error("Impossible de charger la médiathèque.");
+      if (eventError || fileError || teachingError || reactionError || commentError) {
+        throw new Error("Impossible de charger la médiathèque et les enseignements.");
+      }
       const signed = await Promise.all((files || []).map(signer));
-      return json({ events: events || [], files: signed, used_bytes: await usageStockage(), quota_bytes: QUOTA_BYTES, can_manage: ctx.gerer });
+      const memberIds = [...new Set([
+        ...(teachings || []).map((row: any) => row.auteur_id),
+        ...(reactions || []).map((row: any) => row.member_id),
+        ...(comments || []).map((row: any) => row.member_id)
+      ].filter(Boolean))];
+      let memberNames: Record<string, string> = {};
+      if (memberIds.length) {
+        const { data: members, error: memberNameError } = await admin.from("members")
+          .select("id, nom, prenom").in("id", memberIds);
+        if (memberNameError) throw new Error("Impossible de charger les noms des auteurs.");
+        memberNames = Object.fromEntries((members || []).map((m: any) => [m.id, [m.prenom, m.nom].filter(Boolean).join(" ") || "Membre"]));
+      }
+      const namedTeachings = (teachings || []).map((row: any) => ({ ...row, auteur_nom: memberNames[row.auteur_id] || "Membre" }));
+      const namedComments = (comments || []).map((row: any) => ({ ...row, auteur_nom: memberNames[row.member_id] || "Membre" }));
+      return json({
+        events: events || [], files: signed, teachings: namedTeachings,
+        teaching_reactions: reactions || [], teaching_comments: namedComments,
+        member_id: ctx.member.id, used_bytes: await usageStockage(),
+        quota_bytes: QUOTA_BYTES, can_manage: ctx.gerer
+      });
+    }
+
+    if (action === "teaching_publish") {
+      if (!ctx.gerer) return json({ error: "Tu n'as pas l'autorisation de publier un enseignement." }, 403);
+      const date = String(input.date_enseignement || "").trim();
+      const theme = String(input.theme || "").trim();
+      const contenu = String(input.contenu || "").trim();
+      const refs = Array.isArray(input.references_bibliques)
+        ? input.references_bibliques.map((value: unknown) => String(value || "").trim()).filter(Boolean)
+        : [];
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !theme || theme.length > 160 ||
+          !contenu || contenu.length > 30000 || refs.length < 1 || refs.length > 10 ||
+          refs.some((value: string) => value.length > 100)) {
+        return json({ error: "Vérifie la date, le thème, le contenu et les références bibliques (1 à 10)." }, 400);
+      }
+      const { data, error } = await admin.from("mediatheque_enseignements").insert({
+        date_enseignement: date, theme, references_bibliques: refs,
+        contenu, auteur_id: ctx.member.id
+      }).select("*").single();
+      if (error || !data) throw new Error("La publication de l'enseignement a échoué.");
+      return json({ ok: true, teaching: { ...data, auteur_nom: [ctx.member.prenom, ctx.member.nom].filter(Boolean).join(" ") || "Membre" } });
+    }
+
+    if (action === "teaching_react") {
+      const teachingId = String(input.enseignement_id || "");
+      const emoji = String(input.emoji || "");
+      const allowed = ["🙏","🥰","🤗","🤩","❤️","💯","👌","✌️","🤝","💪"];
+      if (!teachingId || !allowed.includes(emoji)) return json({ error: "Réaction non autorisée." }, 400);
+      const { data: existing, error: findError } = await admin.from("mediatheque_enseignement_reactions")
+        .select("id, emoji").eq("enseignement_id", teachingId).eq("member_id", ctx.member.id).maybeSingle();
+      if (findError) throw new Error("Impossible de vérifier ta réaction.");
+      if (existing?.emoji === emoji) {
+        const { error } = await admin.from("mediatheque_enseignement_reactions").delete().eq("id", existing.id);
+        if (error) throw new Error("Impossible de retirer la réaction.");
+        return json({ ok: true, removed: true });
+      }
+      const { error } = await admin.from("mediatheque_enseignement_reactions").upsert({
+        enseignement_id: teachingId, member_id: ctx.member.id, emoji
+      }, { onConflict: "enseignement_id,member_id" });
+      if (error) throw new Error("Impossible d'enregistrer la réaction.");
+      return json({ ok: true, emoji });
+    }
+
+    if (action === "teaching_comment") {
+      const teachingId = String(input.enseignement_id || "");
+      const contenu = String(input.contenu || "").trim();
+      if (!teachingId || !contenu || contenu.length > 30) {
+        return json({ error: "Le commentaire doit contenir entre 1 et 30 caractères." }, 400);
+      }
+      const { data, error } = await admin.from("mediatheque_enseignement_commentaires").insert({
+        enseignement_id: teachingId, member_id: ctx.member.id, contenu
+      }).select("id, enseignement_id, member_id, contenu, created_at").single();
+      if (error || !data) throw new Error("Impossible d'enregistrer le commentaire.");
+      const author = [ctx.member.prenom, ctx.member.nom].filter(Boolean).join(" ") || "Membre";
+      return json({ ok: true, comment: { ...data, auteur_nom: author } });
     }
 
     if (action === "prepare_upload") {
