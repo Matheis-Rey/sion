@@ -1,7 +1,7 @@
 -- SION : rappels automatiques du module Événements
 -- Horaires en heure de Côte d'Ivoire (Africa/Abidjan, UTC+0).
--- Mardi 08:00 et vendredi 08:00 : événements à venir dans les 7 jours.
--- Chaque veille d'événement à 18:00 : rappel individuel.
+-- Mardi 18:00 et vendredi 18:00 : événements à venir dans les 7 jours.
+-- Chaque veille d'événement à 08:00 : rappel individuel.
 
 CREATE TABLE IF NOT EXISTS private.event_reminder_deliveries (
   event_id uuid NOT NULL REFERENCES public.evenements(id) ON DELETE CASCADE,
@@ -118,21 +118,22 @@ $function$;
 REVOKE ALL ON FUNCTION private.send_event_reminders(date, text)
   FROM PUBLIC, anon, authenticated;
 
--- Les jobs sont réinstallables sans créer de doublons.
+-- 08:00 : rappels individuels la veille de chaque événement.
 SELECT cron.schedule(
   'sion-event-reminders-morning',
   '0 8 * * *',
   $$SELECT private.send_event_reminders(
       (now() AT TIME ZONE 'Africa/Abidjan')::date,
-      'morning'
+      'evening'
     );$$
 );
 
+-- 18:00 le mardi et le vendredi : récapitulatif des événements à venir.
 SELECT cron.schedule(
   'sion-event-reminders-evening',
   '0 18 * * *',
   $$SELECT private.send_event_reminders(
       (now() AT TIME ZONE 'Africa/Abidjan')::date,
-      'evening'
+      'morning'
     );$$
 );
