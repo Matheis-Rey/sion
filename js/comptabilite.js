@@ -158,7 +158,7 @@
   }
   function engagementsHtml() {
     return '<section class="compta-card"><h2>Ajouter une dette ou une créance</h2><form class="compta-form" data-compta-form="engagement"><label>Nature<select name="kind"><option value="payable">Dette à payer</option><option value="receivable">Créance à recevoir</option></select></label><label>Intitulé<input name="label" required maxlength="160"></label><label>Personne / organisme<input name="counterparty" maxlength="160"></label><label>Montant total (FCFA)<input name="amount" type="number" min="1" required></label><label>Échéance<input name="due_date" type="date"></label><label>Département<select name="department_id"><option value="">Église entière</option>'+donnees.departements.map(function(d){return '<option value="'+d.id+'">'+esc(d.nom)+'</option>';}).join("")+'</select></label><label>Projet lié<select name="project_id"><option value="">Aucun</option>'+donnees.projets.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join("")+'</select></label><label class="full">Note<textarea name="note" rows="2"></textarea></label><div class="compta-form-actions full"><button class="bouton" type="submit">Enregistrer</button><span class="compta-form-message" role="status"></span></div></form></section>' +
-      '<section class="compta-card"><h2>Suivi des dettes et créances</h2>' + (donnees.engagements.length ? '<div class="compta-table-wrap"><table class="compta-table"><thead><tr><th>Nature</th><th>Intitulé</th><th>Échéance</th><th>Montant</th><th>Reste</th><th>État</th></tr></thead><tbody>'+donnees.engagements.map(function(e){return '<tr><td>'+ (e.kind==="payable"?"Dette":"Créance") +'</td><td><strong>'+esc(e.label)+'</strong><small>'+esc(e.counterparty||"")+'</small></td><td>'+dateFr(e.due_date)+'</td><td>'+fcfa(e.amount)+'</td><td>'+fcfa(Number(e.amount)-Number(e.settled_amount))+'</td><td>'+esc(e.status)+'</td></tr>';}).join("")+'</tbody></table></div>' : '<div class="compta-empty">Aucune dette ou créance enregistrée.</div>') + '</section>';
+      '<section class="compta-card"><h2>Suivi des dettes et créances</h2>' + (donnees.engagements.length ? '<div class="compta-table-wrap"><table class="compta-table"><thead><tr><th>Nature</th><th>Intitulé</th><th>Échéance</th><th>Montant</th><th>Reste</th><th>État</th><th>Action</th></tr></thead><tbody>'+donnees.engagements.map(function(e){var reste=Number(e.amount)-Number(e.settled_amount);return '<tr><td>'+ (e.kind==="payable"?"Dette":"Créance") +'</td><td><strong>'+esc(e.label)+'</strong><small>'+esc(e.counterparty||"")+'</small></td><td>'+dateFr(e.due_date)+'</td><td>'+fcfa(e.amount)+'</td><td>'+fcfa(reste)+'</td><td>'+esc(e.status)+'</td><td>'+(reste>0&&e.status!=="cancelled"?'<button type="button" class="compta-mini-action" data-regler="'+e.id+'">Ajouter un règlement</button>':'—')+'</td></tr>';}).join("")+'</tbody></table></div>' : '<div class="compta-empty">Aucune dette ou créance enregistrée.</div>') + '</section>';
   }
   function rapportsHtml() {
     var valides = operationsValidees();
@@ -274,6 +274,18 @@
       var motif = window.prompt("Indique le motif du rejet :");
       if (!motif) return;
       window.SionApi.traiterOperationComptable(rejeter.getAttribute("data-rejeter"),"rejected",motif).then(recharger).catch(function(err){message=err.message;render();}); return;
+    }
+    var regler = e.target.closest("[data-regler]");
+    if (regler) {
+      var engagement = donnees.engagements.find(function(x){return x.id===regler.getAttribute("data-regler");});
+      if (!engagement) return;
+      var restant = Number(engagement.amount)-Number(engagement.settled_amount);
+      var montant = window.prompt("Montant du règlement à ajouter (reste : "+fcfa(restant)+") :");
+      if (!montant) return;
+      var valeur = Number(montant);
+      if (!Number.isFinite(valeur) || valeur<=0 || valeur>restant) { window.alert("Montant invalide. Il doit être positif et inférieur ou égal au reste dû."); return; }
+      window.SionApi.enregistrerReglementEngagementComptable(engagement,valeur).then(function(){message="Règlement enregistré.";return recharger();}).catch(function(err){message=err.message;render();});
+      return;
     }
     var corriger = e.target.closest("[data-contrepasser]");
     if (corriger) {
