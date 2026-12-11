@@ -119,8 +119,8 @@ async function open(event){
   var target=event&&event.detail&&event.detail.rdvId;
   if(target){var targetCard=root.querySelector('[data-rdv-id="'+target+'"]');if(targetCard){targetCard.scrollIntoView({behavior:"smooth",block:"center"});targetCard.classList.add("rdv-highlight");}}
   if(!manager()){
-   var dstart=localDate(new Date(Date.now()+72*3600000)),dend=localDate(new Date(Date.now()+30*86400000));
-   var select=root.querySelector("select");if(select)await loadSlots(dstart,dend,select);
+   var day=root.querySelector('input[type="date"]'),select=root.querySelector("select");
+   if(day&&select&&day.value)await loadSlots(day.value,day.value,select);
   }
  }catch(e){note(e.message||"Impossible d’ouvrir les rendez-vous pastoraux.","erreur");}
 }
