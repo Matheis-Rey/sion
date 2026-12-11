@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "45";
+  var VERSION = "46";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -711,9 +711,10 @@
     });
   }
 
-  function tpRendreRepartition(membres, departements) {
+  function tpRendreRepartition(membres, departements, indisponible) {
     var conteneur = $("tp-repartition");
     if (!conteneur) return;
+    if (indisponible) { conteneur.innerHTML = '<p class="tp-vide">Effectifs indisponibles pour le moment.</p>'; return; }
     var actifs = membres.filter(function (m) {
       return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire !== true;
     });
@@ -734,9 +735,10 @@
     }).join("");
   }
 
-  function tpRendreEvolution(membres) {
+  function tpRendreEvolution(membres, indisponible) {
     var conteneur = $("tp-evolution");
     if (!conteneur) return;
+    if (indisponible) { conteneur.innerHTML = '<p class="tp-vide">Historique des inscriptions indisponible.</p>'; return; }
     var maintenant = new Date();
     var mois = [];
     for (var i=5; i>=0; i--) {
@@ -757,9 +759,10 @@
     }).join("") + '</div><p class="tp-aide tp-legende">Nouveaux membres enregistrés par mois.</p>';
   }
 
-  function tpRendreAgenda(evenements) {
+  function tpRendreAgenda(evenements, indisponible) {
     var conteneur = $("tp-agenda");
     if (!conteneur) return;
+    if (indisponible) { conteneur.innerHTML = '<p class="tp-vide">Agenda indisponible pour le moment.</p>'; return; }
     var aujourdHui = tpDateISO(new Date());
     var prochains = evenements.filter(function (e) { return e.date_debut && e.date_debut >= aujourdHui; })
       .sort(function (a,b) { return (a.date_debut + (a.heure_debut || "")).localeCompare(b.date_debut + (b.heure_debut || "")); }).slice(0,4);
@@ -772,7 +775,7 @@
     }).join("");
   }
 
-  function tpRendreDepartements(membres, departements, responsables) {
+  function tpRendreDepartements(membres, departements, responsables, effectifsIndisponibles) {
     var conteneur = $("tp-liste-departements");
     if (!conteneur) return;
     var actifs = membres.filter(function (m) { return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire !== true; });
@@ -784,7 +787,8 @@
       var effectif = actifs.filter(function(m){return (m.departements||[]).some(function(l){return l.nom===d.nom;});}).length;
       var dirigeants = responsables.filter(function(r){return r.deptId===d.id && r.statut==="actif";});
       var noms = dirigeants.map(function(r){return [r.prenom,r.nom].filter(Boolean).join(" ");}).filter(Boolean);
-      return '<div class="tp-departement-ligne"><span class="tp-departement-puce">•</span><strong>' + tpEchapper(d.nom) + '</strong><span class="tp-departement-effectif">' + effectif + ' membre' + (effectif>1?'s':'') + '</span><small>' + tpEchapper(noms.join(", ") || "Responsable non renseigné") + '</small></div>';
+      var libelleEffectif = effectifsIndisponibles ? "Effectif indisponible" : effectif + " membre" + (effectif>1?"s":"");
+      return '<div class="tp-departement-ligne"><span class="tp-departement-puce">•</span><strong>' + tpEchapper(d.nom) + '</strong><span class="tp-departement-effectif">' + tpEchapper(libelleEffectif) + '</span><small>' + tpEchapper(noms.join(", ") || "Responsable non renseigné") + '</small></div>';
     }).join("");
   }
 
@@ -823,10 +827,10 @@
       $("tp-visiteurs").textContent = resultats[0].error ? "—" : visiteurs.length.toLocaleString("fr-FR");
       $("tp-departements").textContent = (reference.departements || []).length.toLocaleString("fr-FR");
       $("tp-evenements").textContent = resultats[2].error ? "—" : evenements.filter(function(e){return e.date_debut && e.date_debut>=aujourdHui;}).length.toLocaleString("fr-FR");
-      tpRendreRepartition(membres, reference.departements || []);
-      tpRendreEvolution(membres);
-      tpRendreAgenda(evenements);
-      tpRendreDepartements(membres, reference.departements || [], responsables);
+      tpRendreRepartition(membres, reference.departements || [], !!resultats[0].error);
+      tpRendreEvolution(membres, !!resultats[0].error);
+      tpRendreAgenda(evenements, !!resultats[2].error);
+      tpRendreDepartements(membres, reference.departements || [], responsables, !!resultats[0].error);
       var prieresEnCours = sujets.filter(function(s){return s.statut!=="effectuee";}).length;
       $("tp-prieres").textContent = resultats[3].error ? "—" : prieresEnCours.toLocaleString("fr-FR");
       $("tp-prieres-note").textContent = resultats[3].error ? "Données non accessibles avec les autorisations actuelles." : (sujets.length ? sujets.length + " sujet(s) au total dans votre suivi." : "Aucun sujet de prière reçu pour le moment.");
