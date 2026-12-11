@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/mediatheque.css?v=5">
 <link rel="stylesheet" href="css/temoignages.css?v=1"><link rel="stylesheet" href="css/rendez-vous-pastoraux.css?v=2">
 <link rel="stylesheet" href="css/comptabilite.css?v=4">
+<link rel="stylesheet" href="css/tableaux-departements.css?v=1">
 </head>
 <body>
 
@@ -1220,6 +1221,40 @@
       <button id="btn-evt-enregistrer" class="bouton" type="submit">Enregistrer</button>
       <button id="btn-evt-annuler" class="bouton bouton-secondaire" type="button">Annuler</button>
     </form>
+  </main>
+</div>
+
+<!-- Tableau de bord des responsables départementaux -->
+<div id="vue-departement" class="vue" hidden>
+  <main class="contenu tableau-departement">
+    <section class="dep-bienvenue">
+      <div>
+        <p class="dep-sur-titre">ESPACE RESPONSABLE · SION</p>
+        <h1 id="dep-titre">Département</h1>
+        <p id="dep-date" class="dep-date"></p>
+      </div>
+      <button id="dep-actualiser" class="dep-actualiser" type="button">↻ <span>Actualiser</span></button>
+    </section>
+    <div id="dep-chargement" class="dep-etat">Chargement des informations du département…</div>
+    <p id="dep-erreur" class="dep-erreur" role="status" hidden></p>
+    <div id="dep-contenu" hidden>
+      <section class="dep-indicateurs" aria-label="Indicateurs du département">
+        <article class="dep-indicateur"><span>Effectif actif</span><strong id="dep-total">—</strong></article>
+        <article class="dep-indicateur"><span>Responsables actifs</span><strong id="dep-responsables">—</strong></article>
+        <article class="dep-indicateur"><span>Nouveaux ce mois</span><strong id="dep-nouveaux">—</strong></article>
+      </section>
+      <section class="dep-carte">
+        <div class="dep-entete"><div><p class="dep-sur-titre">ENCADREMENT</p><h2>Responsable(s) du département</h2></div></div>
+        <div id="dep-responsables-liste" class="dep-responsables-liste"></div>
+      </section>
+      <section class="dep-carte">
+        <div class="dep-entete"><div><p class="dep-sur-titre">ÉQUIPE</p><h2>Membres du département</h2></div></div>
+        <label class="dep-recherche-label" for="dep-recherche">Rechercher un membre</label>
+        <input id="dep-recherche" class="dep-recherche" type="search" placeholder="Nom ou prénom">
+        <div id="dep-membres-liste" class="dep-membres-liste"></div>
+      </section>
+      <p class="dep-note">Les informations affichées dépendent des autorisations du compte connecté.</p>
+    </div>
   </main>
 </div>
 
