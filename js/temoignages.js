@@ -14,12 +14,12 @@ function recordingUI(box){
  var controls=el("div","temoignage-record-controls");
  var start=btn("● Commencer l’enregistrement",async function(){
   try{
-   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Le navigateur ne permet pas l’enregistrement audio.");
+   if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Ce navigateur ne permet pas l’enregistrement audio. Essaie avec Chrome à jour.");
    stream=await navigator.mediaDevices.getUserMedia({audio:true});
    var options={};if(window.MediaRecorder.isTypeSupported("audio/webm;codecs=opus"))options.mimeType="audio/webm;codecs=opus";
    recorder=new MediaRecorder(stream,options);var chunks=[];
    recorder.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
-   recorder.onstop=function(){recordedBlob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});stopTracks();stopTimer();drawPreview(box);};
+   recorder.onstop=function(){recordedBlob=new Blob(chunks,{type:(recorder.mimeType||"audio/webm").split(";")[0]});stopTracks();stopTimer();drawPreview(box);};
    recorder.start();seconds=0;clock.textContent="00:00";start.hidden=true;finish.hidden=false;
    timer=setInterval(function(){seconds++;clock.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");},1000);
   }catch(e){note(e.message||"Autorisation du microphone refusée.","erreur");}
@@ -65,7 +65,7 @@ function submitForm(){
 function item(row){
  var card=el("article","carte temoignage-card");var title=row.type_temoignage==="audio"?"Témoignage audio":"Témoignage écrit";
  card.appendChild(el("h3","",title));
- var who=row.afficher_nom?nom(row.auteur_id):"Anonyme";
+ var who=row.afficher_nom?nom(row.auteur_id):(peutValider()||row.auteur_id===ctx.membre.id?"Auteur : "+nom(row.auteur_id):"Anonyme");
  card.appendChild(el("p","temoignage-meta",(row.afficher_nom?"Publié par ":"Publié anonymement · ")+who+" · "+date(row.soumis_le)));
  var status={en_attente:"En attente de validation",valide:"Publié",refuse:"Refusé"}[row.statut]||row.statut;
  card.appendChild(el("span","temoignage-status",status));
