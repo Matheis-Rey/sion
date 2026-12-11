@@ -84,7 +84,7 @@
         } else if (actions && donnees.access.admin && o.status === "validated" && !o.reverses_transaction_id) {
           actionsHtml = '<button type="button" class="compta-mini-action danger" data-contrepasser="' + o.id + '">Corriger</button>';
         }
-        return '<tr><td>' + dateFr(o.transaction_date) + '<small>Saisie : ' + dateHeure(o.entered_at) + '</small></td><td><span class="compta-type ' + o.direction + '">' + (o.direction === "income" ? "Recette" : "Dépense") + '</span></td><td><strong>' + esc(o.category && o.category.label || "Catégorie") + '</strong><small>' + esc(o.description) + '</small>' + (o.counterparty ? '<small>Interlocuteur : ' + esc(o.counterparty) + '</small>' : '') + '<small>Par : ' + esc(nomMembre(o.entrant)) + '</small>' + (o.rejection_reason ? '<small class="compta-rejection">Motif : ' + esc(o.rejection_reason) + '</small>' : '') + (o.reverses_transaction_id ? '<small>Contrepassation liée à : ' + esc(o.reverses_transaction_id) + '</small>' : '') + '</td><td>' + esc(o.account && o.account.name || "—") + '</td><td class="compta-montant ' + o.direction + '">' + (o.direction === "income" ? "+" : "−") + fcfa(o.amount) + '</td><td><span class="compta-status ' + statutClasse(o.status) + '">' + statutLabel(o.status) + '</span>' + (o.validateur ? '<small>Par : ' + esc(nomMembre(o.validateur)) + '</small>' : '') + '</td>' + (actions ? '<td class="compta-actions">' + actionsHtml + '</td>' : '') + '</tr>';
+        return '<tr><td>' + dateFr(o.transaction_date) + '<small>Saisie : ' + dateHeure(o.entered_at) + '</small></td><td><span class="compta-type ' + o.direction + '">' + (o.direction === "income" ? "Recette" : "Dépense") + '</span></td><td><strong>' + esc(o.category && o.category.label || "Catégorie") + '</strong><small>' + esc(o.description) + '</small>' + (o.counterparty ? '<small>Interlocuteur : ' + esc(o.counterparty) + '</small>' : '') + (o.receipt_url ? '<small><a class="compta-receipt" href="' + esc(o.receipt_url) + '" target="_blank" rel="noopener noreferrer">Voir le justificatif</a></small>' : '') + '<small>Par : ' + esc(nomMembre(o.entrant)) + '</small>' + (o.rejection_reason ? '<small class="compta-rejection">Motif : ' + esc(o.rejection_reason) + '</small>' : '') + (o.reverses_transaction_id ? '<small>Contrepassation liée à : ' + esc(o.reverses_transaction_id) + '</small>' : '') + '</td><td>' + esc(o.account && o.account.name || "—") + '</td><td class="compta-montant ' + o.direction + '">' + (o.direction === "income" ? "+" : "−") + fcfa(o.amount) + '</td><td><span class="compta-status ' + statutClasse(o.status) + '">' + statutLabel(o.status) + '</span>' + (o.validateur ? '<small>Par : ' + esc(nomMembre(o.validateur)) + '</small>' : '') + '</td>' + (actions ? '<td class="compta-actions">' + actionsHtml + '</td>' : '') + '</tr>';
       }).join("") + '</tbody></table></div>';
   }
   function dashboardHtml() {
@@ -123,6 +123,7 @@
       '<label>Description<input name="description" maxlength="240" required placeholder="Objet de l’opération"></label>' +
       '<label>Personne / organisme (facultatif)<input name="counterparty" maxlength="160" placeholder="Nom du bénéficiaire ou donateur"></label>' +
       '<label>Référence (facultatif)<input name="reference" maxlength="120" placeholder="N° reçu, référence de transfert…"></label>' +
+      '<label>Justificatif (PDF ou image, 10 Mo max)<input name="justificatif" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></label>' +
       '<p class="compta-note full">L’opération sera d’abord enregistrée « En attente ». La comptabilité devra la vérifier et la valider avant son intégration aux soldes.</p>' +
       '<div class="compta-form-actions full"><button class="bouton" type="submit">Enregistrer l’opération</button><span class="compta-form-message" role="status"></span></div></form></section>';
   }
@@ -294,7 +295,7 @@
         transaction_date:d.transaction_date, payment_method:d.payment_method,
         description:d.description.trim(), counterparty:d.counterparty.trim()||null,
         reference:d.reference.trim()||null, status:"pending"
-      });
+      }, d.justificatif);
     } else if (type === "caisse") {
       var scope = d.scope;
       if (scope === "department" && !d.department_id) { setFormMessage(form, "Choisis le département concerné."); return; }
@@ -325,7 +326,7 @@
     }
     if (!action) return;
     action.then(function(){
-      message = "Enregistrement effectué.";
+      message = type === "operation" && d.justificatif && d.justificatif.size ? "Opération et justificatif enregistrés." : "Enregistrement effectué.";
       return recharger();
     }).catch(function(err){
       setFormMessage(form, window.SionApi.messageErreur ? window.SionApi.messageErreur(err) : err.message);
