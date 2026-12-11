@@ -1648,9 +1648,62 @@
       });
   }
 
+
+  /* ---------- Témoignages ---------- */
+  function listerTemoignages() {
+    return client.from("temoignages")
+      .select("id,auteur_id,type_temoignage,contenu_texte,audio_path,afficher_nom,statut,soumis_le,decision_par,decision_le,motif_refus,publie_le")
+      .order("soumis_le", { ascending: false }).limit(300).then(verifier);
+  }
+  function deposerTemoignageEcrit(texte, afficherNom) {
+    return utilisateur().then(function(u) {
+      if (!u) throw new Error("Session absente.");
+      return chargerMaFiche(u.id).then(function(ctx) {
+        if (!ctx.membre || !ctx.membre.id) throw new Error("Compte membre actif nécessaire.");
+        return client.from("temoignages").insert({
+          auteur_id:ctx.membre.id,type_temoignage:"ecrit",
+          contenu_texte:String(texte||"").trim(),afficher_nom:afficherNom===true
+        }).select("id,statut,soumis_le").single().then(verifier);
+      });
+    });
+  }
+  function deposerTemoignageAudio(file, afficherNom) {
+    return utilisateur().then(function(u) {
+      if (!u) throw new Error("Session absente.");
+      return chargerMaFiche(u.id).then(function(ctx) {
+        if (!ctx.membre || !ctx.membre.id) throw new Error("Compte membre actif nécessaire.");
+        var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("audio-"+Date.now());
+        var ext = file.type.indexOf("ogg")>=0 ? "ogg" : file.type.indexOf("mp4")>=0 ? "m4a" : file.type.indexOf("mpeg")>=0 ? "mp3" : "webm";
+        var path = ctx.membre.id + "/" + id + "." + ext;
+        return client.from("temoignages").insert({
+          auteur_id:ctx.membre.id,type_temoignage:"audio",audio_path:path,afficher_nom:afficherNom===true
+        }).select("id,statut,soumis_le").single().then(verifier).then(function(row) {
+          return client.storage.from("temoignages-audio").upload(path,file,{contentType:file.type,upsert:false})
+            .then(verifier).then(function(){return row;});
+        });
+      });
+    });
+  }
+  function urlAudioTemoignage(path) {
+    return client.storage.from("temoignages-audio").createSignedUrl(path,3600)
+      .then(verifier).then(function(r){return r.signedUrl;});
+  }
+  function deciderTemoignage(id, decision, motif) {
+    return client.rpc("decider_temoignage",{p_temoignage_id:id,p_decision:decision,p_motif:motif||null}).then(verifier);
+  }
+  function reagirTemoignage(id, emoji) {
+    return client.rpc("react_temoignage",{p_temoignage_id:id,p_emoji:emoji}).then(verifier);
+  }
+  function listerReactionsTemoignages(ids) {
+    if (!ids || !ids.length) return Promise.resolve([]);
+    return client.from("temoignage_reactions").select("id,temoignage_id,member_id,emoji,created_at")
+      .in("temoignage_id",ids).then(verifier);
+  }
+
   window.SionApi = {
     version: "37",
     listerMediatheque:listerMediatheque, initialiserMediatheque:initialiserMediatheque,
+    listerTemoignages:listerTemoignages, deposerTemoignageEcrit:deposerTemoignageEcrit, deposerTemoignageAudio:deposerTemoignageAudio, urlAudioTemoignage:urlAudioTemoignage, deciderTemoignage:deciderTemoignage, reagirTemoignage:reagirTemoignage, listerReactionsTemoignages:listerReactionsTemoignages,
     publierEnseignementMediatheque:publierEnseignementMediatheque, reagirEnseignementMediatheque:reagirEnseignementMediatheque, commenterEnseignementMediatheque:commenterEnseignementMediatheque,
     creerEvenementMediatheque:creerEvenementMediatheque, modifierEvenementMediatheque:modifierEvenementMediatheque,
     envoyerFichierMediatheque:envoyerFichierMediatheque, supprimerFichierMediatheque:supprimerFichierMediatheque,
