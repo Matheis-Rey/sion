@@ -1,0 +1,29 @@
+name: Vérification du module Comptabilité
+on:
+  push:
+    branches:
+      - feature/comptabilite-generale-v1
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "js/comptabilite.js"
+      - "js/api.js"
+      - "js/app.js"
+      - "css/comptabilite.css"
+      - "index.html"
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Vérifier la syntaxe JavaScript
+        run: |
+          node --check js/comptabilite.js
+          node --check js/api.js
+          node --check js/app.js
