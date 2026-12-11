@@ -3,7 +3,7 @@
   var root = document.getElementById("comptabilite-contenu");
   var menu = document.getElementById("menu-comptabilite");
   var donnees = null;
-  var onglet = "dashboard";
+  var onglet = "accueil";
   var charge = false;
   var chargement = false;
   var message = "";
@@ -67,7 +67,7 @@
     return base;
   }
   function navHtml() {
-    return '<nav class="compta-tabs" aria-label="Rubriques comptabilité">' + tabs().map(function (t) {
+    return '<nav class="compta-tabs' + (onglet === "accueil" ? " compta-tabs-accueil" : "") + '" aria-label="Rubriques comptabilité">' + tabs().map(function (t) {
       return '<button type="button" data-compta-tab="' + t[0] + '" class="' + (onglet === t[0] ? "actif" : "") + '"><span>' + t[2] + '</span>' + t[1] + '</button>';
     }).join("") + '</nav>';
   }
@@ -251,9 +251,15 @@
     return '<section class="compta-card compta-wave-card"><span class="compta-wave-logo">W</span><div><span class="compta-eyebrow">PAIEMENTS EXTERNES</span><h2>Wave · Dîmes et offrandes</h2><p>La zone est réservée. Le lien Wave de l’église sera ajouté lorsqu’il sera récupéré. En attendant, les paiements ne sont pas lancés ni confirmés automatiquement dans SION.</p>' +
       (lien ? '<p class="compta-note">Un lien de réception est configuré, mais le bouton reste désactivé jusqu’à activation manuelle par la comptabilité.</p>' : '<span class="compta-status attente">Configuration en attente</span>') + '</div></section>';
   }
+  function accueilComptaHtml() {
+    return '<section class="compta-accueil"><span class="compta-eyebrow">ESPACE FINANCIER</span><h2>Que souhaitez-vous consulter ?</h2><p>Choisissez une rubrique pour afficher ses informations.</p><div class="compta-accueil-actions">' + tabs().map(function (t) {
+      return '<button type="button" data-compta-tab="' + t[0] + '" class="compta-accueil-action"><span>' + t[2] + '</span><strong>' + esc(t[1]) + '</strong><small>Ouvrir cette rubrique</small></button>';
+    }).join("") + '</div></section>';
+  }
   function render() {
     if (!donnees || !root) return;
-    var content = onglet === "dashboard" ? dashboardHtml() :
+    var content = onglet === "accueil" ? accueilComptaHtml() :
+      onglet === "dashboard" ? dashboardHtml() :
       onglet === "operations" ? operationsHtml() :
       onglet === "caisses" ? caissesHtml() :
       onglet === "budgets" ? budgetsHtml() :
@@ -281,7 +287,7 @@
       donnees = d;
       chargement = false;
       charge = true;
-      if (!tabs().some(function(t){return t[0]===onglet;})) onglet = "dashboard";
+      if (onglet !== "accueil" && !tabs().some(function(t){return t[0]===onglet;})) onglet = "accueil";
       render();
     }).catch(function (e) {
       chargement = false;
@@ -290,6 +296,8 @@
     });
   }
   function ouvrir() {
+    onglet = "accueil";
+    message = "";
     if (!charge || !donnees) {
       root.innerHTML = '<div class="compta-loading">Chargement de la comptabilité…</div>';
       recharger();
