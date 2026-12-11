@@ -44,7 +44,7 @@
   }
   function totalCaisses() {
     return (donnees.comptes || []).reduce(function (n, a) {
-      var net = operationsValidees().filter(function (o) { return o.account_id === a.id; })
+      var net = operationsValidees().filter(function (o) { return o.account_id === a.id && String(o.transaction_date) >= String(a.opening_balance_date); })
         .reduce(function (s, o) { return s + (o.direction === "income" ? 1 : -1) * Number(o.amount); }, 0);
       return n + Number(a.opening_balance || 0) + net;
     }, 0);
@@ -143,7 +143,7 @@
       '<label>Date du solde initial<input name="opening_balance_date" type="date" value="' + new Date().toISOString().slice(0,10) + '" required></label>' +
       '<div class="compta-form-actions full"><button class="bouton" type="submit">Créer la caisse</button><span class="compta-form-message" role="status"></span></div></form></section>' : '';
     return form + '<section class="compta-card"><h2>Caisses et comptes accessibles</h2><div class="compta-account-list">' + donnees.comptes.map(function (a) {
-      var net = operationsValidees().filter(function(o){return o.account_id===a.id;}).reduce(function(s,o){return s+(o.direction==="income"?1:-1)*Number(o.amount);},0);
+      var net = operationsValidees().filter(function(o){return o.account_id===a.id && String(o.transaction_date)>=String(a.opening_balance_date);}).reduce(function(s,o){return s+(o.direction==="income"?1:-1)*Number(o.amount);},0);
       return '<div><span class="compta-account-icon">▣</span><span><strong>' + esc(a.name) + '</strong><small>' + (a.scope === "central" ? "Centrale" : "Département : " + esc(a.department && a.department.nom || "—")) + ' · ' + esc(a.account_type) + '</small><small>Ouverture : ' + fcfa(a.opening_balance) + ' au ' + dateFr(a.opening_balance_date) + '</small></span><b>' + fcfa(Number(a.opening_balance || 0) + net) + '</b></div>';
     }).join("") + '</div></section>';
   }
