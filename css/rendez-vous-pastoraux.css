@@ -1,0 +1,22 @@
+.rdv-card{margin:1rem 0;padding:1.1rem;border-radius:18px;background:#fffdf9;border:1px solid rgba(15,85,43,.14);box-shadow:0 4px 18px rgba(31,42,36,.05)}
+.rdv-section-title{font-size:1.08rem;color:#0F552B;margin:.25rem 0 .9rem}
+.rdv-field{display:flex;flex-direction:column;gap:.35rem;min-width:0;margin:.55rem 0;color:#1F2A24;font-weight:600;font-size:.92rem}
+.rdv-field input,.rdv-field select,.rdv-field textarea,.rdv-grid input,.rdv-grid select{width:100%;min-width:0;padding:.72rem .78rem;border:1px solid #d7dcd5;border-radius:10px;background:#fff;color:#1F2A24;font:inherit}
+.rdv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem .8rem}
+.rdv-consent{display:flex;align-items:flex-start;gap:.65rem;margin:1rem 0;color:#4b554d;font-size:.9rem;line-height:1.45}
+.rdv-consent input{margin-top:.2rem;accent-color:#0F552B}
+.rdv-appointment{margin:.75rem 0;padding:1rem;border:1px solid #e3e8e1;border-radius:14px;background:#fff}
+.rdv-appointment-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+.rdv-appointment h3{margin:.1rem 0;color:#1F2A24;font-size:1rem}
+.rdv-date{font-weight:700;color:#0F552B;margin:.65rem 0 .25rem}
+.rdv-meta,.rdv-private{font-size:.86rem;color:#68736a;margin:.35rem 0}
+.rdv-private{padding:.6rem;background:#fbf4e7;border-radius:8px;color:#765b20}
+.rdv-motif{white-space:pre-wrap;line-height:1.5;margin:.6rem 0}
+.rdv-status{display:inline-flex;align-items:center;padding:.28rem .62rem;border-radius:999px;background:#f0f2ef;color:#435047;font-size:.78rem;font-weight:700}
+.rdv-status-en_attente{background:#fff3d8;color:#765b20}.rdv-status-confirme{background:#e4f3e8;color:#17683a}.rdv-status-refuse,.rdv-status-annule,.rdv-status-non_honore{background:#fae8e6;color:#a12c25}.rdv-status-reporte{background:#e9f0fb;color:#28578b}.rdv-status-termine{background:#ecefe9;color:#435047}
+.rdv-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}
+.rdv-actions button,.rdv-config button{font-size:.86rem}
+.rdv-config{border-top:1px solid #e7eae5;margin-top:1.2rem;padding-top:1rem}
+.rdv-config-line{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.65rem 0;border-bottom:1px solid #edf0eb;font-size:.88rem}
+.rdv-config-line button{flex:none}
+@media(max-width:520px){.rdv-grid{grid-template-columns:1fr}.rdv-card{padding:.9rem}.rdv-actions button{flex:1 1 auto}}
