@@ -63,7 +63,7 @@ function submitForm(){
  return card;
 }
 function item(row){
- var card=el("article","carte temoignage-card");var title=row.type_temoignage==="audio"?"Témoignage audio":"Témoignage écrit";
+ var card=el("article","carte temoignage-card");card.dataset.temoignageId=row.id;var title=row.type_temoignage==="audio"?"Témoignage audio":"Témoignage écrit";
  card.appendChild(el("h3","",title));
  var who=row.afficher_nom?nom(row.auteur_id):(peutValider()||row.auteur_id===ctx.membre.id?"Auteur : "+nom(row.auteur_id):"Anonyme");
  card.appendChild(el("p","temoignage-meta",(row.afficher_nom?"Publié par ":"Publié anonymement · ")+who+" · "+date(row.soumis_le)));
@@ -104,7 +104,7 @@ async function refresh(){
   visible.forEach(function(row){list.appendChild(item(row));});
  }catch(e){note(e.message||"Impossible de charger les témoignages.","erreur");}
 }
-async function open(){
+async function open(event){
  root=document.getElementById("temoignages-contenu");if(!root)return;
  root.textContent="";root.appendChild(el("h1","titre-page","Témoignages"));
  root.appendChild(el("p","aide","Partageons les témoignages de ce que Dieu accomplit. Les témoignages sont vérifiés avant publication."));
@@ -116,6 +116,8 @@ async function open(){
   var u=await api.utilisateur();if(!u)throw new Error("Session absente.");
   ctx=await api.chargerMaFiche(u.id);if(!ctx.membre)throw new Error("Compte membre actif nécessaire.");
   members=await api.listerMembres();await refresh();
+  var target=event&&event.detail&&event.detail.temoignageId;
+  if(target){var targetCard=root.querySelector('[data-temoignage-id="'+target+'"]');if(targetCard){targetCard.scrollIntoView({behavior:"smooth",block:"center"});targetCard.classList.add("temoignage-highlight");}}
  }catch(e){note(e.message||"Impossible d’ouvrir les témoignages.","erreur");}
 }
 document.addEventListener("sion:ouvrir-module-temoignages",open);
