@@ -54,3 +54,29 @@
 
 .media-independent-card{display:flex;flex-direction:column;gap:6px;min-width:0}
 .media-independent-card>.bouton-danger-texte{align-self:flex-start}
+
+
+/* Navigation de la médiathèque en dossiers par date */
+.media-actions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.media-actions-grid>button{min-height:54px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px}
+.media-actions-grid .media-action-primary{grid-column:1/-1;background:var(--sion-green,#0F552B);color:#fff}
+.media-actions-grid .media-action-upload{background:#fff;border:1px solid var(--sion-border,#E5DDD0);color:var(--sion-green,#0F552B)}
+.media-folder-heading{display:flex;flex-direction:column;gap:8px;margin:20px 0 10px}
+.media-folder-heading h2{margin:0;color:var(--sion-green,#0F552B);font-size:1.2rem;text-transform:capitalize}
+.media-folders-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 20px}
+.media-folder-card,.media-date-folder{display:flex;align-items:center;gap:12px;min-width:0;padding:14px;border:1px solid var(--sion-border,#E5DDD0);border-radius:16px;background:#fff;color:var(--sion-ink,#132219);text-align:left;box-shadow:0 4px 14px rgba(19,34,25,.045)}
+.media-folder-card{min-height:112px}
+.media-folder-icon,.media-date-folder-icon{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:13px;background:var(--sion-cream,#FCF4E9);color:var(--sion-gold,#BB9129);font-size:1.7rem;font-weight:800}
+.media-folder-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.media-folder-copy strong{font-size:1rem;color:var(--sion-green,#0F552B)}
+.media-folder-copy small{font-size:.78rem;color:var(--sion-muted,#5B6B61);overflow-wrap:anywhere}
+.media-folder-count{font-weight:700}
+.media-folder-chevron{font-size:1.6rem;color:var(--sion-gold,#BB9129)}
+.media-date-folder{width:100%;min-height:72px;margin:8px 0}
+.media-date-folder-icon{font-size:1.35rem}
+.media-date-search{padding:14px;border:1px solid var(--sion-border,#E5DDD0);border-radius:14px;background:#fff}
+.media-date-search input{flex:1;min-width:140px}
+.media-admin-details{margin:20px 0;padding:12px;border:1px solid var(--sion-border,#E5DDD0);border-radius:14px;background:#fff}
+.media-admin-details>summary{color:var(--sion-green,#0F552B);font-weight:700;cursor:pointer}
+.media-admin-details[hidden]{display:none}
+@media(max-width:390px){.media-actions-grid{grid-template-columns:1fr}.media-actions-grid .media-action-primary{grid-column:auto}.media-folders-grid{grid-template-columns:1fr}.media-folder-card{min-height:86px}}
