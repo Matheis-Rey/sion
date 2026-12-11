@@ -159,7 +159,8 @@ Deno.serve(async (request: Request) => {
 
     const ctx = await contexte(request);
 
-    if (action !== "list" && action !== "init" && !ctx.gerer) {
+    const memberInteraction = action === "teaching_react" || action === "teaching_comment";
+    if (action !== "list" && action !== "init" && !memberInteraction && !ctx.gerer) {
       return json({ error: "Seul le Pasteur ou une personne autorisée peut gérer la médiathèque." }, 403);
     }
     await assurerBucket();
