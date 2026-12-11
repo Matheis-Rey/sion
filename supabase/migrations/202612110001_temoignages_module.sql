@@ -68,16 +68,16 @@ with check(public.is_active_member() and auteur_id=public.current_member_id()
 
 drop policy if exists temoignages_reactions_lecture on public.temoignage_reactions;
 create policy temoignages_reactions_lecture on public.temoignage_reactions for select to authenticated
-using(public.is_active_member() and exists(select 1 from public.temoignages_visibles t where t.id=temoignage_id and t.statut='valide'));
+using(public.is_active_member() and exists(select 1 from public.temoignages t where t.id=temoignage_id and t.statut='valide'));
 drop policy if exists temoignages_reactions_ajout on public.temoignage_reactions;
 create policy temoignages_reactions_ajout on public.temoignage_reactions for insert to authenticated
 with check(public.is_active_member() and member_id=public.current_member_id()
- and exists(select 1 from public.temoignages_visibles t where t.id=temoignage_id and t.statut='valide'));
+ and exists(select 1 from public.temoignages t where t.id=temoignage_id and t.statut='valide'));
 drop policy if exists temoignages_reactions_modif on public.temoignage_reactions;
 create policy temoignages_reactions_modif on public.temoignage_reactions for update to authenticated
 using(member_id=public.current_member_id())
 with check(member_id=public.current_member_id()
- and exists(select 1 from public.temoignages_visibles t where t.id=temoignage_id and t.statut='valide'));
+ and exists(select 1 from public.temoignages t where t.id=temoignage_id and t.statut='valide'));
 drop policy if exists temoignages_reactions_suppr on public.temoignage_reactions;
 create policy temoignages_reactions_suppr on public.temoignage_reactions for delete to authenticated
 using(member_id=public.current_member_id());
@@ -177,6 +177,21 @@ where public.is_active_member() and (t.auteur_id=public.current_member_id() or t
  or (t.statut in('en_attente','refuse') and (public.is_pastor() or public.has_permission('gerer_temoignages'))));
 revoke all on public.temoignages_visibles from authenticated;
 grant select on public.temoignages_visibles to authenticated;
+revoke select on public.temoignages from authenticated;
+
+drop policy if exists temoignages_reactions_lecture on public.temoignage_reactions;
+create policy temoignages_reactions_lecture on public.temoignage_reactions for select to authenticated
+using(public.is_active_member() and exists(select 1 from public.temoignages_visibles t where t.id=temoignage_id and t.statut='valide'));
+drop policy if exists temoignages_reactions_ajout on public.temoignage_reactions;
+create policy temoignages_reactions_ajout on public.temoignage_reactions for insert to authenticated
+with check(public.is_active_member() and member_id=public.current_member_id()
+ and exists(select 1 from public.temoignages_visibles t where t.id=temoignage_id and t.statut='valide'));
+drop policy if exists temoignages_reactions_modif on public.temoignage_reactions;
+create policy temoignages_reactions_modif on public.temoignage_reactions for update to authenticated
+using(member_id=public.current_member_id())
+with check(member_id=public.current_member_id()
+ and exists(select 1 from public.temoignages_visibles t where t.id=temoignage_id and t.statut='valide'));
+
 revoke update,delete on public.temoignages from authenticated;
 revoke insert,update,delete on public.temoignages_visibles from authenticated;
 revoke insert,update,delete on public.temoignage_reactions from authenticated;
