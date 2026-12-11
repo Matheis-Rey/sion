@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/comptabilite-generale-v1
+      - fix/fcm-notifications-v20
   pull_request:
     branches:
       - main
