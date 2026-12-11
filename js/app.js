@@ -2,8 +2,8 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
-  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages"];
+  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -155,7 +155,7 @@
     if ($("accueil-priere-recues")) { $("accueil-priere-recues").hidden = !peutRecevoirPriere(); }
     if ($("accueil-tickets-recus")) { $("accueil-tickets-recus").hidden = !peutSupport(); }
     var cibleActive = {
-      accueil: "nav-home", mediatheque: "menu-mediatheque", fiche: "onglet-fiche", familles: "menu-familles", membres: "onglet-membres",
+      accueil: "nav-home", mediatheque: "menu-mediatheque", temoignages: "menu-temoignages", fiche: "onglet-fiche", familles: "menu-familles", membres: "onglet-membres",
       detail: detailOrigine === "responsables" ? "menu-responsables" : "onglet-membres",
       ajout: "onglet-membres", evenements: "onglet-evenements", evenement: "onglet-evenements",
       "evenement-form": "onglet-evenements", responsables: "menu-responsables",
@@ -267,6 +267,11 @@
       bouton.addEventListener("click", function () {
         var cibleNavigation = this.getAttribute("data-sion-nav");
         fermerNavigation();
+        if (cibleNavigation === "menu-temoignages") {
+          montrer("temoignages");
+          document.dispatchEvent(new CustomEvent("sion:ouvrir-module-temoignages"));
+          return;
+        }
         if (cibleNavigation === "menu-groupe-musical") {
           window.SionOuvrirGroupeMusical();
           return;
@@ -285,6 +290,11 @@
       var nom = bouton.getAttribute("data-sion-departement") || "";
       fermerNavigation();
       var cle = normaliser(nom);
+      if (cle === "témoignages" || cle === "temoignages") {
+        montrer("temoignages");
+        document.dispatchEvent(new CustomEvent("sion:ouvrir-module-temoignages"));
+        return;
+      }
       if (cle === "groupe musical") {
         window.SionOuvrirGroupeMusical();
         return;
