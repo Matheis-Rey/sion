@@ -14,31 +14,31 @@ function localDate(d){var x=new Date(d.getTime()-d.getTimezoneOffset()*60000);re
 function labelStatus(s){return ({en_attente:"En attente",confirme:"Confirmé",refuse:"Refusé",reporte:"Reporté",annule:"Annulé",termine:"Terminé",non_honore:"Non honoré"})[s]||s;}
 function addTitle(parent,t){parent.appendChild(el("h2","rdv-section-title",t));}
 function buildRequest(){
- var card=el("section","carte rdv-card");addTitle(card,"Demander un rendez-vous");
- card.appendChild(el("p","aide","Choisis un créneau disponible au moins 48 heures à l’avance. Les rendez-vous sont proposés en présentiel ou par téléphone."));
- var now=new Date();var start=new Date(now.getTime()+72*3600000);var end=new Date(start.getTime()+27*86400000);
- var d1=input("date",localDate(start)),d2=input("date",localDate(end));d1.min=localDate(start);d2.min=localDate(start);d2.max=localDate(new Date(start.getTime()+30*86400000));
- var dateRow=el("div","rdv-grid");dateRow.appendChild(field("Du",d1));dateRow.appendChild(field("Au",d2));card.appendChild(dateRow);
- var load=btn("Afficher les créneaux",async function(){await loadSlots(d1.value,d2.value,select);});
- card.appendChild(load);
- var select=el("select","");select.appendChild(new Option("Choisir un créneau disponible",""));card.appendChild(field("Créneau disponible",select));
+ var card=el("section","carte rdv-card");addTitle(card,"Prendre un rendez-vous");
+ card.appendChild(el("p","aide","Choisis une date dans l’agenda, puis un créneau horaire libre. Les rendez-vous sont proposés au moins 72 heures à l’avance."));
+ var now=new Date();var start=new Date(now.getTime()+72*3600000);var end=new Date(start.getTime()+30*86400000);
+ var day=input("date",localDate(start));day.min=localDate(start);day.max=localDate(end);
+ card.appendChild(field("Jour du rendez-vous",day));
+ var select=el("select","");select.appendChild(new Option("Choisis d’abord une date",""));card.appendChild(field("Créneau horaire disponible",select));
+ day.addEventListener("change",async function(){select.value="";if(day.value)await loadSlots(day.value,day.value,select);});
  var format=el("select");format.appendChild(new Option("En présentiel","presentiel"));format.appendChild(new Option("Par téléphone","telephone"));card.appendChild(field("Mode du rendez-vous",format));
  var motif=el("textarea");motif.rows=4;motif.maxLength=2000;motif.placeholder="Explique brièvement l’objet de ta demande.";card.appendChild(field("Motif du rendez-vous",motif));
  var consent=el("input");consent.type="checkbox";var consentLabel=el("label","rdv-consent");consentLabel.appendChild(consent);consentLabel.appendChild(el("span","","J’autorise la personne désignée à consulter le motif de ma demande. Sans cet accord, seul le Pasteur pourra le lire."));card.appendChild(consentLabel);
- card.appendChild(btn("Envoyer ma demande",async function(){
-  try{if(!select.value)throw new Error("Sélectionne un créneau disponible.");if(!motif.value.trim())throw new Error("Indique le motif du rendez-vous.");
+ card.appendChild(btn("Valider ma demande",async function(){
+  try{if(!select.value)throw new Error("Sélectionne un créneau horaire disponible.");if(!motif.value.trim())throw new Error("Indique le motif du rendez-vous.");
    await api.demanderRdvPastoral(select.value,format.value,motif.value,consent.checked);
    note("Demande envoyée. Le créneau est réservé temporairement pendant 2 heures, en attendant le traitement.","succes");
-   motif.value="";select.value="";await refresh();await loadSlots(d1.value,d2.value,select);
+   motif.value="";select.value="";await refresh();await loadSlots(day.value,day.value,select);
   }catch(e){note(e.message||"Impossible d’envoyer la demande.","erreur");}
  },"bouton"));
  return card;
 }
 async function loadSlots(debut,fin,select){
- try{if(!debut||!fin)throw new Error("Choisis une période.");slots=await api.listerCreneauxRdvPastoral(debut,fin);
- select.textContent="";select.appendChild(new Option(slots.length?"Sélectionner une heure":"Aucun créneau disponible sur cette période",""));
- slots.forEach(function(s){select.appendChild(new Option(date(s.debut_at)+" – "+date(s.fin_at),s.debut_at));});
- if(!slots.length)note("Aucun créneau disponible. Essaie une autre période.","info");
+ try{if(!debut||!fin)throw new Error("Choisis une date.");
+ slots=await api.listerCreneauxRdvPastoral(debut,fin);
+ select.textContent="";select.appendChild(new Option(slots.length?"Sélectionner un créneau horaire":"Aucun créneau disponible ce jour",""));
+ slots.forEach(function(s){select.appendChild(new Option(new Date(s.debut_at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" – "+new Date(s.fin_at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}),s.debut_at));});
+ if(!slots.length)note("Aucun créneau disponible ce jour. Choisis une autre date.","info");
  }catch(e){note(e.message||"Impossible de charger les créneaux.","erreur");}
 }
 function appointment(row){
@@ -125,4 +125,14 @@ async function open(event){
  }catch(e){note(e.message||"Impossible d’ouvrir les rendez-vous pastoraux.","erreur");}
 }
 document.addEventListener("sion:ouvrir-module-rdv-pastoraux",open);
+window.SionRdvPastorauxAccueil={charger:async function(){
+ var zone=document.getElementById("accueil-rdv-disponibilites");if(!zone||!api)return;
+ try{
+  var data=await api.listerDisponibilitesRdvPastoral();if(!zone.isConnected)return;zone.textContent="";
+  if(!data||!data.length){zone.appendChild(el("p","aide","Aucune disponibilité publiée pour le moment."));return;}
+  data.sort(function(a,b){return Number(a.jour_semaine)-Number(b.jour_semaine)||String(a.heure_debut).localeCompare(String(b.heure_debut));});
+  data.forEach(function(d){var line=el("div","rdv-home-day");line.appendChild(el("strong","",DAYS[d.jour_semaine]||"Jour"));line.appendChild(el("span","",d.heure_debut.slice(0,5)+" – "+d.heure_fin.slice(0,5)));zone.appendChild(line);});
+ }catch(e){if(zone.isConnected){zone.textContent="";zone.appendChild(el("p","aide","Les disponibilités ne peuvent pas être chargées pour le moment."));}}
+}};
+
 })();
