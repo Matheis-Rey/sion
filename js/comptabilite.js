@@ -111,12 +111,14 @@
   function formOperationHtml() {
     var cats = donnees.categories.filter(function (c) { return c.direction === "income"; });
     var accounts = donnees.comptes;
-    var firstAccount = accounts[0];
+    var commitments = donnees.access.admin ? donnees.engagements.filter(function(e){return e.status==="open"||e.status==="partial";}) : [];
+    var commitmentField = donnees.access.admin ? '<label>Dette / créance liée (facultatif)<select name="commitment_id"><option value="">Aucun règlement lié</option>' + commitments.map(function(e){return '<option value="'+e.id+'">'+(e.kind==="payable"?"Dette à payer · ":"Créance à recevoir · ")+esc(e.label)+' · Reste '+fcfa(Number(e.amount)-Number(e.settled_amount))+'</option>';}).join("") + '</select></label>' : '';
     return (accounts.length ? '' : '<p class="compta-note">Aucune caisse n’est encore disponible pour ce compte. La comptabilité doit d’abord créer une caisse pour ton département.</p>') + '<section class="compta-card"><div class="compta-card-head"><div><span class="compta-eyebrow">SAISIE COMPTABLE</span><h2>Enregistrer une opération</h2></div></div>' +
       '<form class="compta-form" data-compta-form="operation">' +
       '<label>Type d’opération<select name="direction" required><option value="income">Recette</option><option value="expense">Dépense</option></select></label>' +
       '<label>Catégorie<select name="category_id" required>' + cats.map(function (c) { return '<option value="' + c.id + '">' + esc(c.label) + '</option>'; }).join("") + '</select></label>' +
       '<label>Caisse / compte<select name="account_id" required>' + accounts.map(function (a) { return '<option value="' + a.id + '">' + esc(a.name) + (a.department && a.department.nom ? " · " + esc(a.department.nom) : "") + '</option>'; }).join("") + '</select></label>' +
+      commitmentField +
       '<label>Montant (FCFA)<input name="amount" type="number" min="1" step="1" inputmode="numeric" required placeholder="Ex. 25000"></label>' +
       '<label>Date de l’opération<input name="transaction_date" type="date" value="' + new Date().toISOString().slice(0,10) + '" required></label>' +
       '<label>Mode de paiement<select name="payment_method"><option value="cash">Espèces</option><option value="wave">Wave (saisie manuelle)</option><option value="orange_money">Orange Money</option><option value="mtn_money">MTN Mobile Money</option><option value="bank_transfer">Virement bancaire</option><option value="check">Chèque</option><option value="other">Autre</option></select></label>' +
@@ -158,7 +160,7 @@
   }
   function engagementsHtml() {
     return '<section class="compta-card"><h2>Ajouter une dette ou une créance</h2><form class="compta-form" data-compta-form="engagement"><label>Nature<select name="kind"><option value="payable">Dette à payer</option><option value="receivable">Créance à recevoir</option></select></label><label>Intitulé<input name="label" required maxlength="160"></label><label>Personne / organisme<input name="counterparty" maxlength="160"></label><label>Montant total (FCFA)<input name="amount" type="number" min="1" required></label><label>Échéance<input name="due_date" type="date"></label><label>Département<select name="department_id"><option value="">Église entière</option>'+donnees.departements.map(function(d){return '<option value="'+d.id+'">'+esc(d.nom)+'</option>';}).join("")+'</select></label><label>Projet lié<select name="project_id"><option value="">Aucun</option>'+donnees.projets.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join("")+'</select></label><label class="full">Note<textarea name="note" rows="2"></textarea></label><div class="compta-form-actions full"><button class="bouton" type="submit">Enregistrer</button><span class="compta-form-message" role="status"></span></div></form></section>' +
-      '<section class="compta-card"><h2>Suivi des dettes et créances</h2>' + (donnees.engagements.length ? '<div class="compta-table-wrap"><table class="compta-table"><thead><tr><th>Nature</th><th>Intitulé</th><th>Échéance</th><th>Montant</th><th>Reste</th><th>État</th><th>Action</th></tr></thead><tbody>'+donnees.engagements.map(function(e){var reste=Number(e.amount)-Number(e.settled_amount);return '<tr><td>'+ (e.kind==="payable"?"Dette":"Créance") +'</td><td><strong>'+esc(e.label)+'</strong><small>'+esc(e.counterparty||"")+'</small></td><td>'+dateFr(e.due_date)+'</td><td>'+fcfa(e.amount)+'</td><td>'+fcfa(reste)+'</td><td>'+esc(e.status)+'</td><td>'+(reste>0&&e.status!=="cancelled"?'<button type="button" class="compta-mini-action" data-regler="'+e.id+'">Ajouter un règlement</button>':'—')+'</td></tr>';}).join("")+'</tbody></table></div>' : '<div class="compta-empty">Aucune dette ou créance enregistrée.</div>') + '</section>';
+      '<section class="compta-card"><h2>Suivi des dettes et créances</h2><p class="compta-note">Pour enregistrer un règlement, crée une recette ou une dépense dans « Opérations » et associe-la à la dette ou créance concernée. Le solde sera actualisé après validation de l’opération.</p>' + (donnees.engagements.length ? '<div class="compta-table-wrap"><table class="compta-table"><thead><tr><th>Nature</th><th>Intitulé</th><th>Échéance</th><th>Montant</th><th>Déjà réglé</th><th>Reste</th><th>État</th></tr></thead><tbody>'+donnees.engagements.map(function(e){var reste=Number(e.amount)-Number(e.settled_amount);return '<tr><td>'+ (e.kind==="payable"?"Dette":"Créance") +'</td><td><strong>'+esc(e.label)+'</strong><small>'+esc(e.counterparty||"")+'</small></td><td>'+dateFr(e.due_date)+'</td><td>'+fcfa(e.amount)+'</td><td>'+fcfa(e.settled_amount)+'</td><td>'+fcfa(reste)+'</td><td>'+esc(e.status)+'</td></tr>';}).join("")+'</tbody></table></div>' : '<div class="compta-empty">Aucune dette ou créance enregistrée.</div>') + '</section>';
   }
   function rapportsHtml() {
     var valides = operationsValidees();
@@ -275,18 +277,6 @@
       if (!motif) return;
       window.SionApi.traiterOperationComptable(rejeter.getAttribute("data-rejeter"),"rejected",motif).then(recharger).catch(function(err){message=err.message;render();}); return;
     }
-    var regler = e.target.closest("[data-regler]");
-    if (regler) {
-      var engagement = donnees.engagements.find(function(x){return x.id===regler.getAttribute("data-regler");});
-      if (!engagement) return;
-      var restant = Number(engagement.amount)-Number(engagement.settled_amount);
-      var montant = window.prompt("Montant du règlement à ajouter (reste : "+fcfa(restant)+") :");
-      if (!montant) return;
-      var valeur = Number(montant);
-      if (!Number.isFinite(valeur) || valeur<=0 || valeur>restant) { window.alert("Montant invalide. Il doit être positif et inférieur ou égal au reste dû."); return; }
-      window.SionApi.enregistrerReglementEngagementComptable(engagement,valeur).then(function(){message="Règlement enregistré.";return recharger();}).catch(function(err){message=err.message;render();});
-      return;
-    }
     var corriger = e.target.closest("[data-contrepasser]");
     if (corriger) {
       if (!window.confirm("Créer une contrepassation complète de cette opération ? L’écriture initiale restera dans l’historique.")) return;
@@ -296,15 +286,33 @@
       if (op) window.SionApi.contrepasserOperationComptable(op,motifCorrection.trim()).then(function(){message="Contrepassation créée et envoyée en attente de validation.";return recharger();}).catch(function(err){message=err.message;render();});
     }
   }
+  function actualiserFormulaireOperation(form, commitment) {
+    var direction = commitment ? (commitment.kind === "payable" ? "expense" : "income") : form.querySelector("[name='direction']").value;
+    form.querySelector("[name='direction']").value = direction;
+    var categories = donnees.categories.filter(function(c){return c.direction===direction;});
+    form.querySelector("[name='category_id']").innerHTML = categories.map(function(c){return '<option value="'+c.id+'">'+esc(c.label)+'</option>';}).join("");
+    var comptes = donnees.comptes;
+    if (commitment) {
+      comptes = comptes.filter(function(a){
+        return commitment.department_id
+          ? a.scope==="department" && Number(a.department_id)===Number(commitment.department_id)
+          : a.scope==="central";
+      });
+      var restant = Number(commitment.amount)-Number(commitment.settled_amount);
+      form.querySelector("[name='amount']").max = String(restant);
+      if (!form.querySelector("[name='description']").value) form.querySelector("[name='description']").value = "Règlement : "+commitment.label;
+    } else {
+      form.querySelector("[name='amount']").removeAttribute("max");
+    }
+    form.querySelector("[name='account_id']").innerHTML = comptes.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+(a.department&&a.department.nom?" · "+esc(a.department.nom):"")+'</option>';}).join("");
+  }
   function onChange(e) {
-    if (e.target.name === "direction") {
+    if (e.target.name === "direction" || e.target.name === "commitment_id") {
       var form = e.target.closest("form[data-compta-form='operation']");
       if (!form) return;
-      var select = form.querySelector("[name='category_id']");
-      var direction = e.target.value;
-      select.innerHTML = donnees.categories.filter(function(c){return c.direction===direction;}).map(function(c){
-        return '<option value="' + c.id + '">' + esc(c.label) + '</option>';
-      }).join("");
+      var id = form.querySelector("[name='commitment_id']");
+      var engagement = id && id.value ? donnees.engagements.find(function(x){return x.id===id.value;}) : null;
+      actualiserFormulaireOperation(form, engagement);
     }
     if (e.target.name === "scope") {
       var formCaisse = e.target.closest("form[data-compta-form='caisse']");
@@ -331,7 +339,7 @@
         department_id:departmentId, amount:Number(d.amount), currency:"XOF",
         transaction_date:d.transaction_date, payment_method:d.payment_method,
         description:d.description.trim(), counterparty:d.counterparty.trim()||null,
-        reference:d.reference.trim()||null, status:"pending"
+        reference:d.reference.trim()||null, commitment_id:d.commitment_id||null, status:"pending"
       }, d.justificatif);
     } else if (type === "caisse") {
       var scope = d.scope;
