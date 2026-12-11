@@ -359,7 +359,7 @@
   function listerEntreesDepartement(departementId) {
     return client
       .from("department_entries")
-      .select("id, department_id, entry_type, title, description, status, starts_at, due_at, assigned_member_id, created_by, updated_by, created_at, updated_at, assigned_member:members!department_entries_assigned_member_id_fkey(prenom, nom)")
+      .select("id, department_id, entry_type, title, description, status, starts_at, due_at, assigned_member_id, created_by, updated_by, created_at, updated_at, assigned_member:members!department_entries_assigned_member_id_fkey(prenom, nom), task_progress:department_task_progress(entry_id, status, assigned_member_id, updated_at, assigned_member:members!department_task_progress_assigned_member_id_fkey(prenom, nom))")
       .eq("department_id", departementId)
       .order("created_at", { ascending: false })
       .limit(100)
@@ -387,12 +387,21 @@
 
   function listerMesTachesDepartement(membreId) {
     return client
-      .from("department_entries")
-      .select("id, department_id, title, description, status, due_at, created_at, departments(nom)")
-      .eq("entry_type", "task")
+      .from("department_task_progress")
+      .select("entry_id, department_id, assigned_member_id, status, updated_at, department_entries!inner(id, title, description, due_at, created_at, departments(nom))")
       .eq("assigned_member_id", membreId)
-      .order("due_at", { ascending: true })
+      .order("updated_at", { ascending: false })
       .limit(100)
+      .then(verifier);
+  }
+
+  function modifierStatutTacheDepartement(entryId, status) {
+    return client
+      .from("department_task_progress")
+      .update({ status: status })
+      .eq("entry_id", entryId)
+      .select("entry_id, status, assigned_member_id, updated_at")
+      .single()
       .then(verifier);
   }
 
@@ -1976,7 +1985,7 @@
     urlsPhotos: urlsPhotos,
     definirDepartements: definirDepartements,
     listerResponsables: listerResponsables,
-    listerEntreesDepartement: listerEntreesDepartement,\n    listerMesTachesDepartement: listerMesTachesDepartement,
+    listerEntreesDepartement: listerEntreesDepartement,\n    listerMesTachesDepartement: listerMesTachesDepartement,\n    modifierStatutTacheDepartement: modifierStatutTacheDepartement,
     creerEntreeDepartement: creerEntreeDepartement,
     modifierEntreeDepartement: modifierEntreeDepartement,
     listerHistoriqueEntreesDepartement: listerHistoriqueEntreesDepartement,
