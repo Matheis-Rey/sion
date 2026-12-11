@@ -80,3 +80,22 @@
 .media-admin-details>summary{color:var(--sion-green,#0F552B);font-weight:700;cursor:pointer}
 .media-admin-details[hidden]{display:none}
 @media(max-width:390px){.media-actions-grid{grid-template-columns:1fr}.media-actions-grid .media-action-primary{grid-column:auto}.media-folders-grid{grid-template-columns:1fr}.media-folder-card{min-height:86px}}
+
+/* Enseignements bibliques */
+.media-action-teaching{grid-column:1/-1;border:1px solid var(--sion-gold,#BB9129);background:#fff;color:var(--sion-green,#0F552B)}
+.media-teaching-refs{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.media-teaching-ref-row{display:flex;gap:8px;align-items:center}
+.media-teaching-ref-row input{flex:1;min-width:0;padding:10px;border:1px solid #b9c5bb;border-radius:8px;font:inherit}
+.media-teaching-card{margin:14px 0}
+.media-teaching-card h3{margin:0 0 6px;color:var(--sion-green,#0F552B)}
+.media-teaching-meta{margin:0 0 10px;color:#626d65;font-size:.88rem}
+.media-teaching-bible-refs{padding:10px;margin:8px 0;background:var(--sion-cream,#FCF4E9);border-radius:8px;overflow-wrap:anywhere}
+.media-teaching-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:12px 0}
+.media-teaching-reactions{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.media-teaching-reaction{min-width:48px;padding:7px 9px;border:1px solid #d9dfd9;border-radius:20px;background:#fff}
+.media-teaching-reaction.is-selected{border-color:var(--sion-gold,#BB9129);background:#fff4d7}
+.media-teaching-comments{border-top:1px solid #e1e6e1;padding-top:10px;margin-top:12px}
+.media-teaching-comment{font-size:.9rem;margin:7px 0;overflow-wrap:anywhere}
+.media-teaching-comment-form{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px}
+.media-teaching-comment-form input{flex:1;min-width:140px;padding:10px;border:1px solid #b9c5bb;border-radius:8px;font:inherit}
+.media-teaching-comment-form small{color:#626d65}
