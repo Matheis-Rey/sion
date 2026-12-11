@@ -1875,6 +1875,20 @@
   function creerEngagementComptable(data) {
     return client.from("accounting_commitments").insert(data).select("*").single().then(verifier);
   }
+
+  function enregistrerReglementEngagementComptable(engagement, montantAjoute) {
+    var nouveau = Number(engagement.settled_amount || 0) + Number(montantAjoute || 0);
+    var total = Number(engagement.amount || 0);
+    if (!Number.isFinite(nouveau) || Number(montantAjoute) <= 0 || nouveau > total) {
+      return Promise.reject(new Error("Le montant doit être positif et ne pas dépasser le solde restant."));
+    }
+    var statut = nouveau === total ? "settled" : nouveau > 0 ? "partial" : "open";
+    return client.from("accounting_commitments")
+      .update({ settled_amount:nouveau, status:statut, updated_at:new Date().toISOString() })
+      .eq("id",engagement.id)
+      .eq("settled_amount",Number(engagement.settled_amount || 0))
+      .select("*").single().then(verifier);
+  }
   function cloturerPeriodeComptable(data) {
     return client.from("accounting_period_closures").insert(data).select("*").single().then(verifier);
   }
@@ -1897,6 +1911,7 @@
     creerBudgetComptable: creerBudgetComptable,
     creerProjetComptable: creerProjetComptable,
     creerEngagementComptable: creerEngagementComptable,
+    enregistrerReglementEngagementComptable: enregistrerReglementEngagementComptable,
     cloturerPeriodeComptable: cloturerPeriodeComptable,
     enregistrerLienWaveComptable: enregistrerLienWaveComptable,
     listerRdvPastoraux:listerRdvPastoraux, listerCreneauxRdvPastoral:listerCreneauxRdvPastoral, demanderRdvPastoral:demanderRdvPastoral, traiterRdvPastoral:traiterRdvPastoral, annulerRdvPastoral:annulerRdvPastoral, reporterRdvPastoral:reporterRdvPastoral, listerEvenementsRdvPastoral:listerEvenementsRdvPastoral, listerDisponibilitesRdvPastoral:listerDisponibilitesRdvPastoral, creerDisponibiliteRdvPastoral:creerDisponibiliteRdvPastoral, supprimerDisponibiliteRdvPastoral:supprimerDisponibiliteRdvPastoral, listerBlocagesRdvPastoral:listerBlocagesRdvPastoral, creerBlocageRdvPastoral:creerBlocageRdvPastoral, supprimerBlocageRdvPastoral:supprimerBlocageRdvPastoral,
