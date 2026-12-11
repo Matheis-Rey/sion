@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "44";
+  var VERSION = "45";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -790,6 +790,15 @@
 
   function chargerTableauPasteur() {
     if (!estPasteur() || !$("accueil-tableau-pasteur")) return Promise.resolve();
+    var boutonActualiser = $("tp-actualiser");
+    if (boutonActualiser && boutonActualiser.getAttribute("data-tp-lie") !== "oui") {
+      boutonActualiser.setAttribute("data-tp-lie", "oui");
+      boutonActualiser.addEventListener("click", function () {
+        if (this.disabled) return;
+        this.disabled = true;
+        chargerTableauPasteur().then(function () { boutonActualiser.disabled = false; });
+      });
+    }
     $("tp-chargement").hidden = false;
     $("tp-contenu").hidden = true;
     $("tp-erreur").hidden = true;
