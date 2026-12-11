@@ -214,7 +214,7 @@
     items.sort(function(a,b){return new Date(b.date)-new Date(a.date);});
     items = items.slice(0,300);
     return '<section class="compta-card"><h2>Journal des actions</h2><p class="compta-muted">Les opérations, validations, rejets, corrections et modifications des paramètres laissent une trace horodatée.</p>' +
-      (items.length ? '<div class="compta-history-list">'+items.map(function(e){return '<article><span class="compta-history-dot"></span><div><strong>'+esc(e.title)+'</strong><small>'+nomMembre(e.actor)+' · '+dateHeure(e.date)+'</small><small>'+esc(e.detail)+'</small>'+(e.reason?'<small class="compta-rejection">Motif : '+esc(e.reason)+'</small>':'')+'</div></article>';}).join("")+'</div>' : '<div class="compta-empty">Aucune action enregistrée.</div>') + '</section>';
+      (items.length ? '<div class="compta-history-list">'+items.map(function(e){return '<article><span class="compta-history-dot"></span><div><strong>'+esc(e.title)+'</strong><small>'+esc(nomMembre(e.actor))+' · '+dateHeure(e.date)+'</small><small>'+esc(e.detail)+'</small>'+(e.reason?'<small class="compta-rejection">Motif : '+esc(e.reason)+'</small>':'')+'</div></article>';}).join("")+'</div>' : '<div class="compta-empty">Aucune action enregistrée.</div>') + '</section>';
   }
   function waveHtml() {
     var lien = donnees.paiement && donnees.paiement.wave_receive_link;
