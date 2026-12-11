@@ -237,7 +237,7 @@
       if (accueilMusique) { accueilMusique.hidden = !raccourciMusique || raccourciMusique.hidden; }
       if (window.SionRdvPastorauxAccueil && typeof window.SionRdvPastorauxAccueil.charger === "function") { window.SionRdvPastorauxAccueil.charger(); }
     }
-  }
+    if (vueActuelle === "accueil" && etat.membre && window.SionTachesPersonnelles) {\n      window.SionTachesPersonnelles.charger(etat.membre.id);\n    }\n  }
 
   function initialiserNavigation() {
     var menuDesktop = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
