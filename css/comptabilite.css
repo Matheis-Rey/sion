@@ -102,3 +102,17 @@
 .compta-form input[type="file"] { padding:8px; font-size:.78rem; }
 
 #menu-comptabilite[hidden] { display:none !important; }
+
+/* Accueil comptabilité : afficher les rubriques comme des choix, sans charger les rapports. */
+.compta-tabs-accueil { flex-wrap:wrap; overflow:visible; }
+.compta-tabs-accueil button { min-height:48px; }
+.compta-accueil { padding:22px; border:1px solid #E6EAE5; border-radius:16px; background:#fff; }
+.compta-accueil h2 { margin:6px 0; color:#183D27; font-size:1.25rem; }
+.compta-accueil p { margin:0 0 18px; color:#66736A; }
+.compta-accueil-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.compta-accueil-action { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:94px; padding:15px; border:1px solid #E4E8E3; border-radius:12px; background:#FFFEFB; color:#1F2A24; text-align:left; cursor:pointer; font:inherit; }
+.compta-accueil-action span { color:#BB9129; font-size:1.25rem; }
+.compta-accueil-action strong { color:#0F552B; }
+.compta-accueil-action small { color:#778279; }
+.compta-accueil-action:focus-visible { outline:3px solid #BB9129; outline-offset:2px; }
+@media(max-width:560px){.compta-accueil-actions{grid-template-columns:1fr}.compta-tabs-accueil button{flex:1 1 auto;justify-content:center}}
