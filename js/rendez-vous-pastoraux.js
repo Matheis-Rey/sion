@@ -103,7 +103,7 @@ async function refresh(){
  }
  }catch(e){note(e.message||"Impossible de charger les rendez-vous.","erreur");}
 }
-async function open(){
+async function open(event){
  root=document.getElementById("rendez-vous-pastoraux-contenu");if(!root)return;
  root.textContent="";root.appendChild(el("h1","titre-page","Rendez-vous pastoraux"));
  var msg=el("p","message");msg.id="rdv-message";msg.hidden=true;msg.setAttribute("role","status");root.appendChild(msg);
@@ -111,6 +111,8 @@ async function open(){
   var u=await api.utilisateur();if(!u)throw new Error("Session absente.");ctx=await api.chargerMaFiche(u.id);if(!ctx.membre)throw new Error("Compte membre actif nécessaire.");
   if(manager()){root.appendChild(buildManager());}else{root.appendChild(buildRequest());var list=el("section","rdv-card");list.id="rdv-mes-liste";root.appendChild(list);}
   await refresh();if(pastor())await loadAvailability();
+  var target=event&&event.detail&&event.detail.rdvId;
+  if(target){var targetCard=root.querySelector('[data-rdv-id="'+target+'"]');if(targetCard){targetCard.scrollIntoView({behavior:"smooth",block:"center"});targetCard.classList.add("rdv-highlight");}}
   if(!manager()){
    var dstart=localDate(new Date(Date.now()+72*3600000)),dend=localDate(new Date(Date.now()+30*86400000));
    var select=root.querySelector("select");if(select)await loadSlots(dstart,dend,select);
