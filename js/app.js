@@ -237,6 +237,9 @@
       if (accueilMusique) { accueilMusique.hidden = !raccourciMusique || raccourciMusique.hidden; }
       if (window.SionRdvPastorauxAccueil && typeof window.SionRdvPastorauxAccueil.charger === "function") { window.SionRdvPastorauxAccueil.charger(); }
     }
+    if (vueActuelle === "accueil" && etat.membre && window.SionTachesPersonnelles) {
+      window.SionTachesPersonnelles.charger(etat.membre.id);
+    }
   }
 
   function initialiserNavigation() {
@@ -2350,7 +2353,7 @@
         departementMembres = actifs;
         rendreMembresDepartement();
         if (window.SionDepartements && typeof window.SionDepartements.charger === "function") {
-          window.SionDepartements.charger(departementCourant.id);
+          window.SionDepartements.charger(departementCourant.id, membres, resultats[1] || []);
         }
         $("dep-chargement").hidden = true;
         $("dep-contenu").hidden = false;

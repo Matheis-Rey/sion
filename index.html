@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="css/mediatheque.css?v=5">
 <link rel="stylesheet" href="css/temoignages.css?v=1"><link rel="stylesheet" href="css/rendez-vous-pastoraux.css?v=2">
 <link rel="stylesheet" href="css/comptabilite.css?v=4">
-<link rel="stylesheet" href="css/tableaux-departements.css?v=1">
+<link rel="stylesheet" href="css/tableaux-departements.css?v=2">
 </head>
 <body>
 
@@ -273,6 +273,11 @@
         <button id="accueil-tickets-recus" type="button" class="accueil-tuile" data-sion-nav="menu-tickets-recus" hidden><span class="accueil-icone">▤</span><strong>Signalements reçus</strong><small>Suivre les demandes adressées au support</small></button>
         <button type="button" class="accueil-tuile" data-sion-nav="onglet-plus"><span class="accueil-icone">⌘</span><strong>Plus et outils</strong><small>Responsables, aide et paramètres</small></button>
       </div>
+    </section>
+    <section id="accueil-section-mes-taches" class="accueil-section" hidden>
+      <h2>Mes tâches</h2>
+      <p class="taches-personnelles-intro">Les missions qui vous ont été confiées par les responsables de vos départements.</p>
+      <div id="accueil-mes-taches" class="taches-personnelles-liste" aria-live="polite"><p class="aide">Chargement de vos tâches…</p></div>
     </section>
     <section id="accueil-section-departements" class="accueil-section" hidden>
       <h2>Mes départements</h2>
@@ -1255,7 +1260,7 @@
       </section>
       <section class="dep-carte dep-espace-gestion">
         <div class="dep-entete"><div><p class="dep-sur-titre">PILOTAGE</p><h2>Annonces, activités et tâches</h2></div></div>
-        <form id="dep-entry-form" class="dep-entry-form" novalidate>
+        <form id="dep-entry-form" class="dep-entry-form" hidden novalidate>
           <label for="dep-entry-type">Type d'élément</label>
           <select id="dep-entry-type" class="dep-recherche">
             <option value="announcement">Annonce</option>
@@ -1269,6 +1274,10 @@
           <div id="dep-entry-date-wrap">
             <label id="dep-entry-date-label" for="dep-entry-date">Date et heure</label>
             <input id="dep-entry-date" class="dep-recherche" type="datetime-local">
+          </div>
+          <div id="dep-entry-assignee-wrap" hidden>
+            <label for="dep-entry-assignee">Attribuer à un membre (facultatif)</label>
+            <select id="dep-entry-assignee" class="dep-recherche"><option value="">Non attribuée</option></select>
           </div>
           <p id="dep-entry-message" class="dep-entry-message" role="status" hidden></p>
           <button id="dep-entry-submit" class="dep-entry-submit" type="submit">Publier l'élément</button>
@@ -1310,10 +1319,11 @@
 <script src="js/config.js?v=19"></script>
 <script src="js/firebase.js?v=22"></script>
 <script src="js/supabase.js?v=19"></script>
-<script src="js/api.js?v=68"></script>
+<script src="js/api.js?v=69"></script>
 <script src="js/photo.js?v=19"></script>
-<script src="js/app.js?v=84"></script>
-<script src="js/departements.js?v=1"></script>
+<script src="js/departements.js?v=3"></script>
+<script src="js/taches-personnelles.js?v=1"></script>
+<script src="js/app.js?v=85"></script>
 <script src="js/comptabilite.js?v=14"></script>
 <script src="js/music-module.js?v=63"></script>
 <script src="js/mediatheque.js?v=9"></script>

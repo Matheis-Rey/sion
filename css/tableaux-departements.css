@@ -57,3 +57,20 @@
 .dep-entry-history{display:grid;gap:8px;padding-top:12px}
 .dep-entry-history-line{margin:0;padding-bottom:8px;border-bottom:1px solid #EEF1EE;color:#59665D;font-size:.73rem;line-height:1.5}
 .dep-entry-history-line:last-child{border-bottom:0}
+
+/* Affectation des tâches et espace personnel du membre */
+.dep-entry-assignee{margin:0;color:#0F552B;font-size:.76rem;font-weight:750}
+.dep-entry-reassign{padding-top:7px;border-top:1px solid #EEF1EE}
+.dep-entry-save-secondaire{background:#7A5C12}
+.taches-personnelles-intro{margin:-4px 0 12px;color:#6B776E;font-size:.78rem;line-height:1.5}
+.taches-personnelles-liste{display:grid;gap:10px}
+.tache-personnelle-carte{display:grid;gap:8px;padding:13px;border:1px solid #E3EAE3;border-radius:13px;background:#fff}
+.tache-personnelle-departement{color:#0F552B;font-size:.68rem;font-weight:850;text-transform:uppercase;letter-spacing:.04em}
+.tache-personnelle-titre{color:#1F2A24;font-size:.92rem}
+.tache-personnelle-description{margin:0;color:#59665D;font-size:.78rem;white-space:pre-wrap}
+.tache-personnelle-echeance{color:#748078;font-size:.7rem}
+.tache-personnelle-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tache-personnelle-statut{flex:1;min-width:130px;min-height:40px;padding:7px 9px;border:1px solid #D8DED8;border-radius:9px;background:#fff;color:#26372B;font:inherit;font-size:.78rem}
+.tache-personnelle-enregistrer{min-height:40px;padding:8px 12px;border:0;border-radius:10px;background:#0F552B;color:#fff;font:inherit;font-size:.76rem;font-weight:800}
+.tache-personnelle-enregistrer:disabled{opacity:.55}
+.tache-personnelle-erreur{margin:0;color:#A52A2A;font-size:.76rem;line-height:1.5}

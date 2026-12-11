@@ -204,8 +204,8 @@
 
   function listerMembres() {
     return Promise.all([
-      client.from("members").select("id, nom, prenom, situation_matrimoniale, commune, quartier, photo_path, statut, compte_actif, mdp_temporaire, visiteur_converti_le, created_at"),
-      client.from("member_departments").select("member_id, principal, departments(nom)")
+      client.from("members").select("id, user_id, nom, prenom, situation_matrimoniale, commune, quartier, photo_path, statut, compte_actif, mdp_temporaire, visiteur_converti_le, created_at"),
+      client.from("member_departments").select("member_id, department_id, principal, departments(nom)")
     ]).then(function (r) {
       var membres = verifier(r[0]);
       var liens = verifier(r[1]);
@@ -213,11 +213,13 @@
 
       liens.forEach(function (l) {
         if (!parMembre[l.member_id]) { parMembre[l.member_id] = []; }
-        parMembre[l.member_id].push({ nom: depNom(l), principal: !!l.principal });
+        parMembre[l.member_id].push({ id: l.department_id, nom: depNom(l), principal: !!l.principal });
       });
 
       return membres.map(function (m) {
         m.departements = parMembre[m.id] || [];
+        m.aCompteConnecte = !!m.user_id && m.compte_actif === true && m.mdp_temporaire !== true && m.statut === "membre";
+        delete m.user_id;
         return m;
       });
     });
@@ -359,7 +361,7 @@
   function listerEntreesDepartement(departementId) {
     return client
       .from("department_entries")
-      .select("id, department_id, entry_type, title, description, status, starts_at, due_at, created_by, updated_by, created_at, updated_at")
+      .select("id, department_id, entry_type, title, description, status, starts_at, due_at, assigned_member_id, created_by, updated_by, created_at, updated_at, assigned_member:members!department_entries_assigned_member_id_fkey(prenom, nom), task_progress:department_task_progress(entry_id, status, assigned_member_id, updated_at, assigned_member:members!department_task_progress_assigned_member_id_fkey(prenom, nom))")
       .eq("department_id", departementId)
       .order("created_at", { ascending: false })
       .limit(100)
@@ -370,7 +372,7 @@
     return client
       .from("department_entries")
       .insert(payload)
-      .select("id, department_id, entry_type, title, description, status, starts_at, due_at, created_by, updated_by, created_at, updated_at")
+      .select("id, department_id, entry_type, title, description, status, starts_at, due_at, assigned_member_id, created_by, updated_by, created_at, updated_at")
       .single()
       .then(verifier);
   }
@@ -380,7 +382,27 @@
       .from("department_entries")
       .update(changements)
       .eq("id", id)
-      .select("id, department_id, entry_type, title, description, status, starts_at, due_at, created_by, updated_by, created_at, updated_at")
+      .select("id, department_id, entry_type, title, description, status, starts_at, due_at, assigned_member_id, created_by, updated_by, created_at, updated_at")
+      .single()
+      .then(verifier);
+  }
+
+  function listerMesTachesDepartement(membreId) {
+    return client
+      .from("department_task_progress")
+      .select("entry_id, department_id, assigned_member_id, status, updated_at, department_entries!inner(id, title, description, due_at, created_at, departments(nom))")
+      .eq("assigned_member_id", membreId)
+      .order("updated_at", { ascending: false })
+      .limit(100)
+      .then(verifier);
+  }
+
+  function modifierStatutTacheDepartement(entryId, status) {
+    return client
+      .from("department_task_progress")
+      .update({ status: status })
+      .eq("entry_id", entryId)
+      .select("entry_id, status, assigned_member_id, updated_at")
       .single()
       .then(verifier);
   }
@@ -1966,6 +1988,8 @@
     definirDepartements: definirDepartements,
     listerResponsables: listerResponsables,
     listerEntreesDepartement: listerEntreesDepartement,
+    listerMesTachesDepartement: listerMesTachesDepartement,
+    modifierStatutTacheDepartement: modifierStatutTacheDepartement,
     creerEntreeDepartement: creerEntreeDepartement,
     modifierEntreeDepartement: modifierEntreeDepartement,
     listerHistoriqueEntreesDepartement: listerHistoriqueEntreesDepartement,

@@ -4,6 +4,11 @@
   var departementId = null;
   var entrees = [];
   var historique = [];
+  var membresAssignables = [];
+  var membresSource = null;
+  var responsablesSource = null;
+  var membreCourantId = null;
+  var estGestionnaire = false;
   var statuts = {
     announcement: { draft: "Brouillon", published: "Publié", archived: "Archivé" },
     activity: { planned: "À venir", completed: "Terminée", cancelled: "Annulée" },
@@ -26,6 +31,9 @@
       hour: "2-digit", minute: "2-digit"
     });
   }
+  function nomMembre(m) {
+    return m ? [m.prenom, m.nom].filter(Boolean).join(" ") : "Membre non disponible";
+  }
   function afficherMessage(message, erreur) {
     var zone = el("dep-entry-message");
     if (!zone) return;
@@ -33,15 +41,64 @@
     zone.hidden = !message;
     zone.classList.toggle("dep-entry-message-erreur", !!erreur);
   }
-  function statutsPour(type) {
-    return statuts[type] || statuts.task;
+  function statutsPour(type) { return statuts[type] || statuts.task; }
+  function remplirSelectAssignation(select, selectedId) {
+    if (!select) return;
+    select.textContent = "";
+    var aucun = document.createElement("option");
+    aucun.value = "";
+    aucun.textContent = "Non attribuée";
+    select.appendChild(aucun);
+    membresAssignables.forEach(function (m) {
+      var option = document.createElement("option");
+      option.value = m.id;
+      option.textContent = nomMembre(m);
+      select.appendChild(option);
+    });
+    select.value = selectedId || "";
   }
   function actualiserChampDate() {
     var type = el("dep-entry-type").value;
     el("dep-entry-date-wrap").hidden = type === "announcement";
     el("dep-entry-date-label").textContent = type === "activity" ? "Date et heure de l'activité" : "Échéance de la tâche";
     el("dep-entry-date").required = type !== "announcement";
+    el("dep-entry-assignee-wrap").hidden = type !== "task";
     el("dep-entry-date").value = "";
+    if (type === "task") remplirSelectAssignation(el("dep-entry-assignee"));
+  }
+  function ajouterStatut(carte, entry) {
+    var progress = Array.isArray(entry.task_progress) ? entry.task_progress[0] : entry.task_progress;
+    var autorise = estGestionnaire || (entry.entry_type === "task" && progress && progress.assigned_member_id === membreCourantId);
+    if (!autorise) return;
+    var actions = creer("div", "dep-entry-actions");
+    var select = document.createElement("select");
+    select.className = "dep-entry-status";
+    select.setAttribute("aria-label", "Statut de " + entry.title);
+    Object.keys(statutsPour(entry.entry_type)).forEach(function (key) {
+      var option = document.createElement("option");
+      option.value = key;
+      option.textContent = statutsPour(entry.entry_type)[key];
+      select.appendChild(option);
+    });
+    select.value = progress ? progress.status : entry.status;
+    var save = creer("button", "dep-entry-save", "Enregistrer le statut");
+    save.type = "button";
+    save.addEventListener("click", function () {
+      var statutActuel = progress ? progress.status : entry.status;
+      if (select.value === statutActuel || save.disabled) return;
+      save.disabled = true;
+      afficherMessage("");
+      var operation = progress
+        ? SionApi.modifierStatutTacheDepartement(entry.id, select.value)
+        : SionApi.modifierEntreeDepartement(entry.id, { status: select.value });
+      operation.then(charger)
+        .then(function () { afficherMessage("Statut mis à jour."); })
+        .catch(function (err) { afficherMessage(SionApi.messageErreur(err), true); })
+        .then(function () { save.disabled = false; });
+    });
+    actions.appendChild(select);
+    actions.appendChild(save);
+    carte.appendChild(actions);
   }
   function rendreEntrees() {
     var zone = el("dep-entries-list");
@@ -54,40 +111,22 @@
     entrees.forEach(function (entry) {
       var carte = creer("article", "dep-entry-card");
       var haut = creer("div", "dep-entry-head");
-      var type = creer("span", "dep-entry-type", libelles[entry.entry_type] || "Élément");
+      haut.appendChild(creer("span", "dep-entry-type", libelles[entry.entry_type] || "Élément"));
       var date = entry.starts_at || entry.due_at;
-      var quand = creer("small", "dep-entry-date", date ? (entry.entry_type === "task" ? "Échéance : " : "Prévu : ") + dateLocale(date) : "");
-      haut.appendChild(type);
-      haut.appendChild(quand);
+      haut.appendChild(creer("small", "dep-entry-date", date ? (entry.entry_type === "task" ? "Échéance : " : "Prévu : ") + dateLocale(date) : ""));
       carte.appendChild(haut);
       carte.appendChild(creer("h3", "dep-entry-title", entry.title));
       if (entry.description) carte.appendChild(creer("p", "dep-entry-description", entry.description));
-      var actions = creer("div", "dep-entry-actions");
-      var select = document.createElement("select");
-      select.className = "dep-entry-status";
-      select.setAttribute("aria-label", "Statut de " + entry.title);
-      Object.keys(statutsPour(entry.entry_type)).forEach(function (key) {
-        var option = document.createElement("option");
-        option.value = key;
-        option.textContent = statutsPour(entry.entry_type)[key];
-        select.appendChild(option);
-      });
-      select.value = entry.status;
-      var save = creer("button", "dep-entry-save", "Enregistrer le statut");
-      save.type = "button";
-      save.addEventListener("click", function () {
-        if (select.value === entry.status || save.disabled) return;
-        save.disabled = true;
-        afficherMessage("");
-        SionApi.modifierEntreeDepartement(entry.id, { status: select.value })
-          .then(charger)
-          .then(function () { afficherMessage("Statut mis à jour."); })
-          .catch(function (err) { afficherMessage(SionApi.messageErreur(err), true); })
-          .then(function () { save.disabled = false; });
-      });
-      actions.appendChild(select);
-      actions.appendChild(save);
-      carte.appendChild(actions);
+      if (entry.entry_type === "task") {
+        var progress = Array.isArray(entry.task_progress) ? entry.task_progress[0] : entry.task_progress;
+        var assignee = progress && progress.assigned_member;
+        if (Array.isArray(assignee)) assignee = assignee[0];
+        if (!assignee) {
+          assignee = Array.isArray(entry.assigned_member) ? entry.assigned_member[0] : entry.assigned_member;
+        }
+        carte.appendChild(creer("p", "dep-entry-assignee", assignee ? "Attribuée à : " + nomMembre(assignee) : "Tâche non attribuée"));
+      }
+      ajouterStatut(carte, entry);
       carte.appendChild(creer("small", "dep-entry-meta", "Créé le " + dateLocale(entry.created_at)));
       zone.appendChild(carte);
     });
@@ -103,20 +142,42 @@
     historique.forEach(function (event) {
       var membre = event.members;
       if (Array.isArray(membre)) membre = membre[0];
-      var nom = membre ? [membre.prenom, membre.nom].filter(Boolean).join(" ") : "Compte non disponible";
       var valeurs = event.new_values || event.old_values || {};
-      var action = event.action === "created" ? "a créé" : (event.action === "status_changed" ? "a changé le statut de" : "a modifié");
-      zone.appendChild(creer("p", "dep-entry-history-line", nom + " " + action + " « " + (valeurs.title || "un élément") + " » · " + dateLocale(event.event_at)));
+      var action = event.action === "created" ? "a créé" :
+        (event.action === "status_changed" ? "a changé le statut de" :
+        (event.action === "assigned" ? "a modifié l'affectation de" : "a modifié"));
+      var ligne = nomMembre(membre) + " " + action + " « " + (valeurs.title || "un élément") + " »";
+      if (event.action === "assigned" && valeurs.assigned_member_id) {
+        var affecte = membresAssignables.find(function (m) { return m.id === valeurs.assigned_member_id; });
+        ligne += " pour " + (affecte ? nomMembre(affecte) : "un membre");
+      }
+      zone.appendChild(creer("p", "dep-entry-history-line", ligne + " · " + dateLocale(event.event_at)));
     });
   }
   function charger() {
     if (!departementId) return Promise.resolve();
     return Promise.all([
       SionApi.listerEntreesDepartement(departementId),
-      SionApi.listerHistoriqueEntreesDepartement(departementId)
+      SionApi.listerHistoriqueEntreesDepartement(departementId),
+      membresSource ? Promise.resolve(membresSource) : SionApi.listerMembres(),
+      responsablesSource ? Promise.resolve(responsablesSource) : SionApi.listerResponsables(),
+      SionApi.utilisateur().then(function (u) { return u ? SionApi.chargerMaFiche(u.id) : null; })
     ]).then(function (resultats) {
       entrees = resultats[0] || [];
       historique = resultats[1] || [];
+      membresAssignables = (resultats[2] || []).filter(function (m) {
+        return m.aCompteConnecte && (m.departements || []).some(function (d) { return d.id === departementId; });
+      }).sort(function (a, b) { return nomMembre(a).localeCompare(nomMembre(b), "fr"); });
+      var profil = resultats[4] || {};
+      membreCourantId = profil.membre ? profil.membre.id : null;
+      estGestionnaire = (profil.fonctions || []).indexOf("Pasteur") !== -1 ||
+        (resultats[3] || []).some(function (r) {
+          return r.deptId === departementId && r.statut === "actif" && r.membreId === membreCourantId;
+        });
+      var formulaire = el("dep-entry-form");
+      if (formulaire) formulaire.hidden = !estGestionnaire;
+      if (el("dep-entry-submit")) el("dep-entry-submit").disabled = !estGestionnaire;
+      remplirSelectAssignation(el("dep-entry-assignee"));
       rendreEntrees();
       rendreHistorique();
     });
@@ -129,7 +190,7 @@
     actualiserChampDate();
     form.addEventListener("submit", function (event) {
       event.preventDefault();
-      if (!departementId) return;
+      if (!departementId || !estGestionnaire) return;
       var type = el("dep-entry-type").value;
       var titre = el("dep-entry-title").value.trim();
       var description = el("dep-entry-description").value.trim();
@@ -145,7 +206,8 @@
         description: description || null,
         status: type === "announcement" ? "published" : (type === "activity" ? "planned" : "open"),
         starts_at: type === "activity" ? new Date(date).toISOString() : null,
-        due_at: type === "task" ? new Date(date).toISOString() : null
+        due_at: type === "task" ? new Date(date).toISOString() : null,
+        assigned_member_id: type === "task" ? (el("dep-entry-assignee").value || null) : null
       };
       var submit = el("dep-entry-submit");
       submit.disabled = true;
@@ -162,8 +224,10 @@
     });
   }
   window.SionDepartements = {
-    charger: function (id) {
+    charger: function (id, membres, responsables) {
       departementId = id;
+      if (Array.isArray(membres)) membresSource = membres;
+      if (Array.isArray(responsables)) responsablesSource = responsables;
       initialiser();
       afficherMessage("");
       return charger().catch(function (err) {
