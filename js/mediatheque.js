@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-var api=window.SionApi,root,events=[],files=[],manager=false,activeMember=false,view="home",activeFolder="",activeDate="",used=0,quota=1073741824,albumTimer=null,albumIndex=0,albumPhotos=[];
+var api=window.SionApi,root,events=[],files=[],teachings=[],teachingReactions=[],teachingComments=[],memberId="",manager=false,activeMember=false,view="home",activeFolder="",activeDate="",used=0,quota=1073741824,albumTimer=null,albumIndex=0,albumPhotos=[];
 function el(t,c,s){var n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n;}
 function fileDateISO(f){return String(f.created_at||f.date_creation||"").slice(0,10);}
 function fileDateFR(f){return dateFR(fileDateISO(f));}
@@ -31,6 +31,7 @@ function build(){
  var q=el("section","mediatheque-quota");q.appendChild(el("strong","","Stockage utilisé"));var bar=el("div","mediatheque-bar"),fill=el("span");fill.id="media-fill";bar.appendChild(fill);q.appendChild(bar);var ql=el("small");ql.id="media-quota-label";q.appendChild(ql);root.appendChild(q);
  var actions=el("section","media-actions-grid");actions.id="media-actions";
  actions.appendChild(button("＋ Ajouter un événement","bouton media-action-primary",function(){if(!manager){msg("Tu n’as pas l’autorisation de créer un événement. Contacte le Pasteur ou un responsable autorisé.","erreur");return;}eventForm();}));
+ actions.appendChild(button("＋ Publier un enseignement","bouton-secondaire media-action-teaching",function(){if(!manager){msg("Seul le Pasteur ou un membre autorisé peut publier un enseignement.","erreur");return;}teachingForm();}));
  [["photo","＋ Upload photo","media-action-photo"],["video","＋ Upload vidéo","media-action-video"],["audio","＋ Upload audio","media-action-audio"]].forEach(function(x){
   actions.appendChild(button(x[1],"bouton-secondaire media-action-upload "+x[2],function(){if(!manager){msg("Tu n’as pas l’autorisation d’ajouter des fichiers. Contacte le Pasteur ou un responsable autorisé.","erreur");return;}directUpload(x[0]);}));
  });
@@ -146,6 +147,54 @@ function eventForm(ev){
  f.appendChild(save);
  f.appendChild(button("Annuler","bouton-texte",function(){f.hidden=true;}));
 }
+function teachingForm(){
+ var f=document.getElementById("media-form");f.textContent="";f.hidden=false;
+ f.appendChild(el("h2","","Publier un enseignement"));
+ var date=el("input");date.type="date";date.value=new Date().toISOString().slice(0,10);
+ var theme=el("input");theme.maxLength=160;theme.placeholder="Ex. : La puissance de la prière";
+ var refs=el("div","media-teaching-refs"),refInputs=[];
+ function addRef(value){var line=el("div","media-teaching-ref-row"),input=el("input");input.type="text";input.maxLength=100;input.placeholder="Ex. : Matthieu 7:7";input.value=value||"";line.appendChild(input);var remove=button("Retirer","bouton-texte",function(){line.remove();refInputs=refInputs.filter(function(x){return x!==input;});});line.appendChild(remove);refs.appendChild(line);refInputs.push(input);}
+ var content=el("textarea");content.rows=12;content.maxLength=30000;content.placeholder="Rédige ici le contenu complet de l’enseignement…";
+ [["Date de l’enseignement",date],["Thème / titre",theme]].forEach(function(p){var l=el("label","mediatheque-field",p[0]);l.appendChild(p[1]);f.appendChild(l);});
+ f.appendChild(el("h3","","Références bibliques"));
+ f.appendChild(el("p","aide","Ajoute une référence à la fois. Tu peux en ajouter jusqu’à 10."));
+ f.appendChild(refs);addRef("");f.appendChild(button("＋ Ajouter une référence","bouton-secondaire",function(){if(refInputs.length>=10){msg("10 références maximum.","erreur");return;}addRef("");}));
+ var bodyLabel=el("label","mediatheque-field","Contenu de l’enseignement");bodyLabel.appendChild(content);f.appendChild(bodyLabel);
+ var save=button("Valider et publier","bouton",function(){
+  var references=refInputs.map(function(x){return x.value.trim();}).filter(Boolean);
+  if(!date.value||!theme.value.trim()||!content.value.trim()||!references.length){msg("La date, le thème, au moins une référence et le contenu sont obligatoires.","erreur");return;}
+  if(refInputs.some(function(x){return x.value.trim().length>100;})){msg("Une référence ne peut pas dépasser 100 caractères.","erreur");return;}
+  save.disabled=true;save.textContent="Publication…";
+  api.publierEnseignementMediatheque({date_enseignement:date.value,theme:theme.value.trim(),references_bibliques:references,contenu:content.value.trim()})
+   .then(function(){f.hidden=true;view="folder-date";activeFolder="teaching";activeDate=date.value;msg("Enseignement publié avec succès.","succes");return refresh();})
+   .catch(function(e){msg(e.message||"Publication impossible.","erreur");})
+   .then(function(){save.disabled=false;save.textContent="Valider et publier";});
+ });
+ f.appendChild(save);f.appendChild(button("Annuler","bouton-texte",function(){f.hidden=true;}));
+}
+function teachingCard(t){
+ var card=el("article","carte media-teaching-card");
+ card.appendChild(el("h3","",t.theme));
+ card.appendChild(el("p","media-teaching-meta",dateFR(t.date_enseignement)+" · "+(t.auteur_nom||"Membre")));
+ var refs=el("div","media-teaching-bible-refs");refs.appendChild(el("strong","","Références bibliques : "));
+ (t.references_bibliques||[]).forEach(function(ref,i){if(i)refs.appendChild(el("span",""," · "));refs.appendChild(el("span","",ref));});card.appendChild(refs);
+ card.appendChild(el("p","media-teaching-content",t.contenu));
+ var reactionBox=el("div","media-teaching-reactions"),counts={};
+ teachingReactions.filter(function(r){return r.enseignement_id===t.id;}).forEach(function(r){counts[r.emoji]=(counts[r.emoji]||0)+1;});
+ ["🙏","🥰","🤗","🤩","❤️","💯","👌","✌️","🤝","💪"].forEach(function(emoji){
+  var mine=teachingReactions.some(function(r){return r.enseignement_id===t.id&&r.member_id===memberId&&r.emoji===emoji;});
+  var b=button(emoji+" "+(counts[emoji]||""),"media-teaching-reaction"+(mine?" is-selected":""),function(){b.disabled=true;api.reagirEnseignementMediatheque(t.id,emoji).then(refresh).catch(function(e){b.disabled=false;msg(e.message||"Réaction impossible.","erreur");});});
+  b.setAttribute("aria-pressed",mine?"true":"false");reactionBox.appendChild(b);
+ });
+ card.appendChild(reactionBox);
+ var comments=teachingComments.filter(function(c){return c.enseignement_id===t.id;}).slice().sort(function(a,b){return String(a.created_at).localeCompare(String(b.created_at));});
+ var commentArea=el("div","media-teaching-comments");commentArea.appendChild(el("strong","","Commentaires ("+comments.length+")"));
+ comments.forEach(function(c){var line=el("p","media-teaching-comment");line.appendChild(el("b","",c.auteur_nom||"Membre"));line.appendChild(el("span",""," : "+c.contenu));commentArea.appendChild(line);});
+ var form=el("div","media-teaching-comment-form"),input=el("input");input.type="text";input.maxLength=30;input.placeholder="Ton commentaire (30 caractères max)";var counter=el("small","","0/30");input.addEventListener("input",function(){counter.textContent=input.value.length+"/30";});
+ var send=button("Envoyer","bouton-secondaire",function(){var value=input.value.trim();if(!value||value.length>30){msg("Le commentaire doit contenir entre 1 et 30 caractères.","erreur");return;}send.disabled=true;api.commenterEnseignementMediatheque(t.id,value).then(refresh).catch(function(e){send.disabled=false;msg(e.message||"Commentaire impossible.","erreur");});});
+ form.appendChild(input);form.appendChild(counter);form.appendChild(send);commentArea.appendChild(form);card.appendChild(commentArea);
+ return card;
+}
 function deleteButton(f){return manager?button("Supprimer","bouton-texte bouton-danger-texte",function(){if(confirm("Supprimer définitivement ce fichier ?"))api.supprimerFichierMediatheque(f.id).then(refresh).catch(function(e){msg(e.message,"erreur");});}):null;}
 function openVideo(f){var p=viewerBase(f.nom_fichier),v=el("video","media-video-player");v.controls=true;v.autoplay=true;v.playsInline=true;v.preload="auto";v.src=f.url;p.appendChild(v);}
 function openAlbum(ev,photos){
@@ -190,18 +239,19 @@ function renderDateResults(rows,list){
  });
  return count;
 }
-function folderLabel(type){return type==="photo"?"Photos":type==="video"?"Vidéos":type==="audio"?"Audios":"Résumés";}
-function folderIcon(type){return type==="photo"?"▧":type==="video"?"▶":type==="audio"?"♫":"▤";}
+function folderLabel(type){return type==="photo"?"Photos":type==="video"?"Vidéos":type==="audio"?"Audios":type==="teaching"?"Enseignements":"Résumés";}
+function folderIcon(type){return type==="photo"?"▧":type==="video"?"▶":type==="audio"?"♫":type==="teaching"?"📖":"▤";}
 function filesForEvent(ev,type){return type==="summary"?((ev.resume_culte||"").trim()?1:0):eventFiles(ev,type).length;}
 function dateGroups(type){
  var map={};
+ if(type==="teaching"){teachings.forEach(function(t){var d=t.date_enseignement;if(!d)return;if(!map[d])map[d]={date:d,count:0,events:[]};map[d].count++;});return Object.keys(map).sort().reverse().map(function(d){return map[d];});}
  events.forEach(function(ev){var d=eventDate(ev);if(!d||!filesForEvent(ev,type))return;if(!map[d])map[d]={date:d,count:0,events:[]};map[d].count+=filesForEvent(ev,type);map[d].events.push(ev);});
  if(type!=="summary")files.forEach(function(f){if(f.evenement_id||f.type_fichier!==type||!f.url)return;var d=fileDateISO(f);if(!d)return;if(!map[d])map[d]={date:d,count:0,events:[]};map[d].count++;});
  return Object.keys(map).sort().reverse().map(function(d){return map[d];});
 }
 function renderFolderHome(){
  var host=document.getElementById("media-folders-grid");host.textContent="";
- var types=[["photo","Photos","Images des cultes et activités"],["video","Vidéos","Enregistrements vidéo"],["audio","Audios","Prédications et enregistrements"],["summary","Résumés","Notes et résumés des activités"]];
+ var types=[["photo","Photos","Images des cultes et activités"],["video","Vidéos","Enregistrements vidéo"],["audio","Audios","Prédications et enregistrements"],["summary","Résumés","Notes et résumés des activités"],["teaching","Enseignements","Études et enseignements bibliques"]];
  types.forEach(function(t){
   var groups=dateGroups(t[0]),total=groups.reduce(function(n,g){return n+g.count;},0);
   var card=button("","media-folder-card",function(){view="folder";activeFolder=t[0];activeDate="";draw();});
@@ -237,6 +287,8 @@ function renderFolderDate(){
   if(count)list.appendChild(gridVideo);
  } else if(activeFolder==="audio"){
   rows.forEach(function(ev){eventFiles(ev,"audio").forEach(function(f){list.appendChild(audioCard(f,ev));count++;});});
+ } else if(activeFolder==="teaching"){
+  teachings.filter(function(t){return t.date_enseignement===activeDate;}).forEach(function(t){list.appendChild(teachingCard(t));count++;});
  } else {
   rows.forEach(function(ev){if((ev.resume_culte||"").trim()){var c=el("article","carte mediatheque-event");c.appendChild(el("h3","",ev.titre));c.appendChild(el("p","mediatheque-summary",ev.resume_culte));list.appendChild(c);count++;}});
  }
@@ -274,6 +326,7 @@ function draw(){
   heading.appendChild(button("‹ Retour à la médiathèque","bouton-texte",function(){view="home";activeDate="";draw();}));
   heading.appendChild(el("h2","", "Résultats du "+dateFR(activeDate)));
   var rows=events.filter(function(e){return e.date_evenement===activeDate;}).sort(sortEvents),count=renderDateResults(rows,list);
+  teachings.filter(function(t){return t.date_enseignement===activeDate;}).forEach(function(t){list.appendChild(teachingCard(t));count++;});
   files.filter(function(f){return !f.evenement_id&&fileDateISO(f)===activeDate&&f.url;}).forEach(function(f){
    if(f.type_fichier==="photo")list.appendChild(standalonePhotoCard(f));
    else if(f.type_fichier==="video")list.appendChild(videoCard(f,null));
@@ -284,7 +337,7 @@ function draw(){
  }
  var pct=Math.min(100,Math.round(used/quota*100));document.getElementById("media-fill").style.width=pct+"%";document.getElementById("media-quota-label").textContent=bytes(used)+" utilisés sur "+bytes(quota)+" ("+pct+"%).";
 }
-function refresh(){return api.listerMediatheque().then(function(d){events=(d.events||[]).slice().sort(sortEvents);files=(d.files||[]).slice().sort(sortFiles);used=Number(d.used_bytes||0);quota=Number(d.quota_bytes||quota);manager=!!d.can_manage;draw();}).catch(function(e){msg(e.message||"Chargement impossible.","erreur");});}
+function refresh(){return api.listerMediatheque().then(function(d){events=(d.events||[]).slice().sort(sortEvents);files=(d.files||[]).slice().sort(sortFiles);teachings=(d.teachings||[]).slice();teachingReactions=(d.teaching_reactions||[]).slice();teachingComments=(d.teaching_comments||[]).slice();memberId=d.member_id||"";used=Number(d.used_bytes||0);quota=Number(d.quota_bytes||quota);manager=!!d.can_manage;draw();}).catch(function(e){msg(e.message||"Chargement impossible.","erreur");});}
 function open(){view="home";activeFolder="";activeDate="";if(window.SionAfficherVueMediatheque)window.SionAfficherVueMediatheque();refresh();}
 function access(){return api.utilisateur().then(function(u){if(!u){activeMember=false;manager=false;return;}return api.chargerMaFiche(u.id).then(function(f){activeMember=!!(f&&f.membre&&f.membre.compte_actif&&f.membre.statut==="membre");manager=activeMember&&((f.fonctions||[]).indexOf("Pasteur")!==-1||(f.permissions||[]).indexOf("gerer_mediatheque")!==-1);});}).catch(function(){activeMember=false;manager=false;});}
 function init(){if(!api)return;initMenu();build();document.addEventListener("sion:ouvrir-module-mediatheque",open);api.surChangementSession(function(e){if(["SIGNED_IN","SIGNED_OUT","INITIAL_SESSION"].indexOf(e)!==-1)access().then(function(){if(activeMember)refresh();});});access().then(function(){if(activeMember)api.initialiserMediatheque().then(function(){if(!document.getElementById("vue-mediatheque").hidden)refresh();}).catch(function(e){msg(e.message,"erreur");});});}
