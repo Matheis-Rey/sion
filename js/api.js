@@ -1890,7 +1890,7 @@
   }
 
   window.SionApi = {
-    version: "47",
+    version: "48",
     accesComptabilite: accesComptabilite,
     listerComptabilite: listerComptabilite,
     creerOperationComptable: creerOperationComptable,
