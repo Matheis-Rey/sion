@@ -1760,11 +1760,13 @@
       if (r.data) return { admin: true, departements: [] };
       return client.rpc("current_member_id").then(function (m) {
         verifier(m);
+        if (!m.data) throw new Error("Accès comptable réservé aux personnes autorisées.");
         return client.from("department_leaders")
           .select("department_id, department:departments(id,nom)")
           .eq("member_id", m.data).eq("statut", "actif")
           .then(function (d) {
             verifier(d);
+            if (!d.data || !d.data.length) throw new Error("Accès comptable réservé aux personnes autorisées.");
             return { admin: false, departements: d.data || [] };
           });
       });
