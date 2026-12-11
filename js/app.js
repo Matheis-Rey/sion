@@ -792,6 +792,23 @@
     }).join("");
   }
 
+  function tpRendreAgendaRdv(rendezVous, indisponible) {
+    var conteneur = $("tp-agenda-rdv");
+    if (!conteneur) return;
+    if (indisponible) { conteneur.innerHTML = '<p class="tp-vide">Agenda pastoral indisponible pour le moment.</p>'; return; }
+    var actifs = (rendezVous || []).filter(function (r) {
+      return ["en_attente", "confirme", "reporte"].indexOf(r.statut) >= 0 && r.debut_at && new Date(r.debut_at) >= new Date();
+    }).sort(function (a,b) { return new Date(a.debut_at) - new Date(b.debut_at); }).slice(0,4);
+    if (!actifs.length) { conteneur.innerHTML = '<p class="tp-vide">Aucun rendez-vous pastoral à venir.</p>'; return; }
+    conteneur.innerHTML = actifs.map(function (r) {
+      var statut = ({en_attente:"En attente",confirme:"Confirmé",reporte:"Reporté"})[r.statut] || r.statut;
+      var demandeur = [r.demandeur_prenom, r.demandeur_nom].filter(Boolean).join(" ");
+      var date = new Date(r.debut_at);
+      var quand = isNaN(date.getTime()) ? "Date à préciser" : date.toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"short"}) + " · " + date.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+      return '<div class="tp-agenda-ligne"><span class="tp-agenda-date">' + tpEchapper(quand) + '</span><div><strong>' + tpEchapper(demandeur || "Rendez-vous") + '</strong><small>' + tpEchapper(statut) + " · " + (r.format === "telephone" ? "Téléphone" : "Présentiel") + '</small></div></div>';
+    }).join("");
+  }
+
   function tpRendreDepartements(membres, departements, responsables, effectifsIndisponibles) {
     var conteneur = $("tp-liste-departements");
     if (!conteneur) return;
@@ -829,13 +846,15 @@
       tpDonnees(SionApi.listerMembres()),
       tpDonnees(SionApi.listerResponsables()),
       tpDonnees(SionApi.listerEvenements()),
-      tpDonnees(SionApi.listerSujetsRecus())
+      tpDonnees(SionApi.listerSujetsRecus()),
+      tpDonnees(SionApi.listerRdvPastoraux())
     ];
     return Promise.all(requetes).then(function(resultats) {
       var membres = resultats[0].data || [];
       var responsables = resultats[1].data || [];
       var evenements = resultats[2].data || [];
       var sujets = resultats[3].data || [];
+      var rendezVous = resultats[4].data || [];
       var erreurs = resultats.filter(function(r){return !!r.error;});
       var actifs = membres.filter(function(m){return m.statut==="membre" && m.compte_actif===true && m.mdp_temporaire!==true;});
       var visiteurs = membres.filter(function(m){return m.statut==="visiteur";});
@@ -847,6 +866,7 @@
       tpRendreRepartition(membres, reference.departements || [], !!resultats[0].error);
       tpRendreEvolution(membres, !!resultats[0].error);
       tpRendreAgenda(evenements, !!resultats[2].error);
+      tpRendreAgendaRdv(rendezVous, !!resultats[4].error);
       tpRendreDepartements(membres, reference.departements || [], responsables, !!resultats[0].error);
       var prieresEnCours = sujets.filter(function(s){return s.statut!=="effectuee";}).length;
       $("tp-prieres").textContent = resultats[3].error ? "—" : prieresEnCours.toLocaleString("fr-FR");
