@@ -2272,8 +2272,12 @@
       var responsableActif = (responsables || []).some(function (r) {
         return r.deptId === departement.id && r.membreId === etat.membre.id && r.statut === "actif";
       });
-      if (!estPasteur() && !responsableActif) {
-        window.alert("L'accès au tableau de bord est réservé au responsable de ce département et au Pasteur.");
+      var membreDuDepartement = (etat.departements || []).some(function (d) {
+        return d.nom && normaliser(d.nom) === normaliser(departement.nom);
+      });
+      var lecturePointageAutorisee = departement.pointage === true && membreDuDepartement;
+      if (!estPasteur() && !responsableActif && !lecturePointageAutorisee) {
+        window.alert("L'accès au tableau de bord est réservé au responsable, au Pasteur et aux membres autorisés à consulter cet espace.");
         return;
       }
       departementCourant = departement;
@@ -2354,6 +2358,13 @@
         rendreMembresDepartement();
         if (window.SionDepartements && typeof window.SionDepartements.charger === "function") {
           window.SionDepartements.charger(departementCourant.id, membres, resultats[1] || []);
+        }
+        if (window.SionPointageGeneral && departementCourant.pointage === true) {
+          var estResponsablePointage = responsables.some(function (r) { return r.membreId === etat.membre.id; });
+          window.SionPointageGeneral.charger(departementCourant.id, membres, etat.membre.id, estResponsablePointage);
+        } else {
+          var pointageExistant = $("dep-pointage-general");
+          if (pointageExistant) pointageExistant.remove();
         }
         $("dep-chargement").hidden = true;
         $("dep-contenu").hidden = false;
