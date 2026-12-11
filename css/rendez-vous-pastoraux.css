@@ -20,3 +20,5 @@
 .rdv-config-line{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.65rem 0;border-bottom:1px solid #edf0eb;font-size:.88rem}
 .rdv-config-line button{flex:none}
 @media(max-width:520px){.rdv-grid{grid-template-columns:1fr}.rdv-card{padding:.9rem}.rdv-actions button{flex:1 1 auto}}
+
+.rdv-highlight{outline:3px solid #BB9129;box-shadow:0 0 0 5px rgba(187,145,41,.13)}
