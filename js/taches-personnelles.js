@@ -45,7 +45,7 @@
       var actions = creer("div", "tache-personnelle-actions");
       var select = document.createElement("select");
       select.className = "tache-personnelle-statut";
-      select.setAttribute("aria-label", "Statut de la tâche " + tache.title);
+      select.setAttribute("aria-label", "Statut de la tâche " + entry.title);
       Object.keys(statuts).forEach(function (key) {
         var option = document.createElement("option");
         option.value = key;
