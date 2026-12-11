@@ -89,3 +89,10 @@
   .compta-project-list { grid-template-columns:1fr; }
   .compta-report-total { grid-template-columns:1fr; }
 }
+
+.compta-budget-line { display:grid; grid-template-columns:1fr auto; gap:7px 12px; padding:12px 0; border-bottom:1px solid #EDF0EC; }
+.compta-budget-line span strong,.compta-budget-line span small { display:block; }
+.compta-budget-line span small { margin-top:4px; color:#718076; font-size:.78rem; }
+.compta-budget-line b { color:#0F552B; }
+.compta-budget-line > div { grid-column:1/-1; height:8px; border-radius:99px; overflow:hidden; background:#EDF1EC; }
+.compta-budget-line i { display:block; height:100%; border-radius:99px; background:#BB9129; }
