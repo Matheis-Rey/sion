@@ -84,7 +84,7 @@
         } else if (actions && donnees.access.admin && o.status === "validated" && !o.reverses_transaction_id) {
           actionsHtml = '<button type="button" class="compta-mini-action danger" data-contrepasser="' + o.id + '">Corriger</button>';
         }
-        return '<tr><td>' + dateFr(o.transaction_date) + '</td><td><span class="compta-type ' + o.direction + '">' + (o.direction === "income" ? "Recette" : "Dépense") + '</span></td><td><strong>' + esc(o.category && o.category.label || "Catégorie") + '</strong><small>' + esc(o.description) + '</small>' + (o.counterparty ? '<small>Interlocuteur : ' + esc(o.counterparty) + '</small>' : '') + '</td><td>' + esc(o.account && o.account.name || "—") + '</td><td class="compta-montant ' + o.direction + '">' + (o.direction === "income" ? "+" : "−") + fcfa(o.amount) + '</td><td><span class="compta-status ' + statutClasse(o.status) + '">' + statutLabel(o.status) + '</span></td>' + (actions ? '<td class="compta-actions">' + actionsHtml + '</td>' : '') + '</tr>';
+        return '<tr><td>' + dateFr(o.transaction_date) + '<small>Saisie : ' + dateHeure(o.entered_at) + '</small></td><td><span class="compta-type ' + o.direction + '">' + (o.direction === "income" ? "Recette" : "Dépense") + '</span></td><td><strong>' + esc(o.category && o.category.label || "Catégorie") + '</strong><small>' + esc(o.description) + '</small>' + (o.counterparty ? '<small>Interlocuteur : ' + esc(o.counterparty) + '</small>' : '') + '<small>Par : ' + esc(nomMembre(o.entrant)) + '</small>' + (o.rejection_reason ? '<small class="compta-rejection">Motif : ' + esc(o.rejection_reason) + '</small>' : '') + (o.reverses_transaction_id ? '<small>Contrepassation liée à : ' + esc(o.reverses_transaction_id) + '</small>' : '') + '</td><td>' + esc(o.account && o.account.name || "—") + '</td><td class="compta-montant ' + o.direction + '">' + (o.direction === "income" ? "+" : "−") + fcfa(o.amount) + '</td><td><span class="compta-status ' + statutClasse(o.status) + '">' + statutLabel(o.status) + '</span>' + (o.validateur ? '<small>Par : ' + esc(nomMembre(o.validateur)) + '</small>' : '') + '</td>' + (actions ? '<td class="compta-actions">' + actionsHtml + '</td>' : '') + '</tr>';
       }).join("") + '</tbody></table></div>';
   }
   function dashboardHtml() {
@@ -112,7 +112,7 @@
     var cats = donnees.categories.filter(function (c) { return c.direction === "income"; });
     var accounts = donnees.comptes;
     var firstAccount = accounts[0];
-    return '<section class="compta-card"><div class="compta-card-head"><div><span class="compta-eyebrow">SAISIE COMPTABLE</span><h2>Enregistrer une opération</h2></div></div>' +
+    return (accounts.length ? '' : '<p class="compta-note">Aucune caisse n’est encore disponible pour ce compte. La comptabilité doit d’abord créer une caisse pour ton département.</p>') + '<section class="compta-card"><div class="compta-card-head"><div><span class="compta-eyebrow">SAISIE COMPTABLE</span><h2>Enregistrer une opération</h2></div></div>' +
       '<form class="compta-form" data-compta-form="operation">' +
       '<label>Type d’opération<select name="direction" required><option value="income">Recette</option><option value="expense">Dépense</option></select></label>' +
       '<label>Catégorie<select name="category_id" required>' + cats.map(function (c) { return '<option value="' + c.id + '">' + esc(c.label) + '</option>'; }).join("") + '</select></label>' +
