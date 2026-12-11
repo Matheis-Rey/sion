@@ -218,6 +218,8 @@
 
       return membres.map(function (m) {
         m.departements = parMembre[m.id] || [];
+        m.aCompteConnecte = !!m.user_id && m.compte_actif === true && m.mdp_temporaire !== true && m.statut === "membre";
+        delete m.user_id;
         return m;
       });
     });
