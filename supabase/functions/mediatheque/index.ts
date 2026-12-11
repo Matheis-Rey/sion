@@ -219,7 +219,7 @@ Deno.serve(async (request: Request) => {
       const refs = Array.isArray(input.references_bibliques)
         ? input.references_bibliques.map((value: unknown) => String(value || "").trim()).filter(Boolean)
         : [];
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !theme || theme.length > 160 ||
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !theme || theme.length > 160 ||
           !contenu || contenu.length > 30000 || refs.length < 1 || refs.length > 10 ||
           refs.some((value: string) => value.length > 100)) {
         return json({ error: "Vérifie la date, le thème, le contenu et les références bibliques (1 à 10)." }, 400);
