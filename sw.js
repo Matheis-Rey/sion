@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v101-compta-home-departments-uppercase";
+var VERSION = "sion-v102-department-leader-dashboards";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -40,6 +40,7 @@ var FICHIERS = [
   "css/temoignages.css",
   "css/rendez-vous-pastoraux.css",
   "css/comptabilite.css",
+  "css/tableaux-departements.css",
   "js/config.js",
   "js/firebase.js",
   "js/supabase.js",
