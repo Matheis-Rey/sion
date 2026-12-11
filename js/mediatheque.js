@@ -227,11 +227,14 @@ function renderFolderDate(){
  heading.appendChild(button("‹ Retour à "+folderLabel(activeFolder),"bouton-texte",function(){view="folder";activeDate="";draw();}));
  heading.appendChild(el("h2","",new Date(activeDate+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})));
  var list=rootList(),rows=events.filter(function(ev){return eventDate(ev)===activeDate;}).sort(sortEvents),count=0;
- if(activeFolder==="photo"){count=renderPhotos(rows.filter(function(ev){return filesForEvent(ev,"photo")>0;}));}
- else if(activeFolder==="video"){
+ if(activeFolder==="photo"){
   var grid=el("div","media-gallery-grid");
-  rows.forEach(function(ev){eventFiles(ev,"video").forEach(function(f){grid.appendChild(videoCard(f,ev));count++;});});
+  rows.forEach(function(ev){var photos=eventFiles(ev,"photo");if(photos.length){grid.appendChild(photoAlbumCard(ev,photos));count+=photos.length;}});
   if(count)list.appendChild(grid);
+ } else if(activeFolder==="video"){
+  var gridVideo=el("div","media-gallery-grid");
+  rows.forEach(function(ev){eventFiles(ev,"video").forEach(function(f){gridVideo.appendChild(videoCard(f,ev));count++;});});
+  if(count)list.appendChild(gridVideo);
  } else if(activeFolder==="audio"){
   rows.forEach(function(ev){eventFiles(ev,"audio").forEach(function(f){list.appendChild(audioCard(f,ev));count++;});});
  } else {
