@@ -31,7 +31,7 @@ function build(){
  var q=el("section","mediatheque-quota");q.appendChild(el("strong","","Stockage utilisé"));var bar=el("div","mediatheque-bar"),fill=el("span");fill.id="media-fill";bar.appendChild(fill);q.appendChild(bar);var ql=el("small");ql.id="media-quota-label";q.appendChild(ql);root.appendChild(q);
  var actions=el("section","media-actions-grid");actions.id="media-actions";
  actions.appendChild(button("＋ Ajouter un événement","bouton media-action-primary",function(){if(!manager){msg("Tu n’as pas l’autorisation de créer un événement. Contacte le Pasteur ou un responsable autorisé.","erreur");return;}eventForm();}));
- actions.appendChild(button("＋ Publier un enseignement","bouton-secondaire media-action-teaching",function(){if(!manager){msg("Seul le Pasteur ou un membre autorisé peut publier un enseignement.","erreur");return;}teachingForm();}));
+ var teachingPublish=button("＋ Publier un enseignement","bouton-secondaire media-action-teaching",function(){if(!manager)return;teachingForm();});teachingPublish.id="media-teaching-publish";actions.appendChild(teachingPublish);
  [["photo","＋ Upload photo","media-action-photo"],["video","＋ Upload vidéo","media-action-video"],["audio","＋ Upload audio","media-action-audio"]].forEach(function(x){
   actions.appendChild(button(x[1],"bouton-secondaire media-action-upload "+x[2],function(){if(!manager){msg("Tu n’as pas l’autorisation d’ajouter des fichiers. Contacte le Pasteur ou un responsable autorisé.","erreur");return;}directUpload(x[0]);}));
  });
@@ -306,6 +306,7 @@ function draw(){
  var list=rootList();if(!list)return;list.textContent="";
  var admin=document.getElementById("media-admin-events");admin.textContent="";
  var adminDetails=document.getElementById("media-admin-details");adminDetails.hidden=!manager;
+ var publishButton=document.getElementById("media-teaching-publish");if(publishButton)publishButton.hidden=!manager;
  if(manager){
   events.slice().sort(sortEvents).forEach(function(ev){
    var box=el("article","carte mediatheque-event");box.appendChild(el("strong","",ev.titre+" · "+dateFR(ev.date_evenement)));
