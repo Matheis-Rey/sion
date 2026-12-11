@@ -196,7 +196,7 @@
   function listerDepartements() {
     return client
       .from("departments")
-      .select("id, nom")
+      .select("id, nom, pointage")
       .then(verifier);
   }
 
@@ -356,6 +356,52 @@
           };
         });
       });
+  }
+
+
+  /* ---------- Pointage général par département ---------- */
+  function listerSessionsPointageGeneral(departementId) {
+    return client.from("department_attendance_sessions")
+      .select("id, department_id, title, service_date, start_time, created_at, attendance:department_attendance(id, member_id, status, marked_at, updated_at, marked_by, member:members!department_attendance_member_id_fkey(prenom, nom), actor:members!department_attendance_marked_by_fkey(prenom, nom))")
+      .eq("department_id", departementId)
+      .order("service_date", { ascending: false })
+      .order("start_time", { ascending: false })
+      .limit(40).then(verifier);
+  }
+  function creerSessionPointageGeneral(payload) {
+    return client.from("department_attendance_sessions").insert(payload)
+      .select("id, department_id, title, service_date, start_time, created_at").single().then(verifier);
+  }
+  function enregistrerPointageGeneral(payload) {
+    return client.from("department_attendance")
+      .upsert(payload, { onConflict: "session_id,member_id" })
+      .select("id, session_id, department_id, member_id, status, marked_at, updated_at, marked_by")
+      .single().then(verifier);
+  }
+  function listerAutorisationsPointageGeneral(departementId) {
+    return client.from("department_attendance_authorizations")
+      .select("id, department_id, member_id, granted_at, revoked_at, member:members!department_attendance_authorizations_member_id_fkey(prenom, nom), grantor:members!department_attendance_authorizations_granted_by_fkey(prenom, nom), revoker:members!department_attendance_authorizations_revoked_by_fkey(prenom, nom)")
+      .eq("department_id", departementId).order("granted_at", { ascending: false }).limit(200).then(verifier);
+  }
+  function autoriserPointageGeneral(departementId, membreId) {
+    return client.from("department_attendance_authorizations")
+      .insert({ department_id: departementId, member_id: membreId })
+      .select("id").single().then(verifier);
+  }
+  function retirerAutorisationPointageGeneral(id) {
+    return client.from("department_attendance_authorizations")
+      .update({ revoked_at: new Date().toISOString() }).eq("id", id)
+      .is("revoked_at", null).select("id").single().then(verifier);
+  }
+  function listerHistoriquePointageGeneral(sessionId) {
+    return client.from("department_attendance_events")
+      .select("id, old_status, new_status, action, event_at, member:members!department_attendance_events_member_id_fkey(prenom, nom), actor:members!department_attendance_events_actor_id_fkey(prenom, nom)")
+      .eq("session_id", sessionId).order("event_at", { ascending: false }).limit(500).then(verifier);
+  }
+  function listerHistoriqueAutorisationsPointageGeneral(departementId) {
+    return client.from("department_attendance_authorization_events")
+      .select("id, action, event_at, member:members!department_attendance_authorization_events_member_id_fkey(prenom, nom), actor:members!department_attendance_authorization_events_actor_id_fkey(prenom, nom)")
+      .eq("department_id", departementId).order("event_at", { ascending: false }).limit(200).then(verifier);
   }
 
   function listerEntreesDepartement(departementId) {
@@ -1987,6 +2033,14 @@
     urlsPhotos: urlsPhotos,
     definirDepartements: definirDepartements,
     listerResponsables: listerResponsables,
+    listerSessionsPointageGeneral: listerSessionsPointageGeneral,
+    creerSessionPointageGeneral: creerSessionPointageGeneral,
+    enregistrerPointageGeneral: enregistrerPointageGeneral,
+    listerAutorisationsPointageGeneral: listerAutorisationsPointageGeneral,
+    autoriserPointageGeneral: autoriserPointageGeneral,
+    retirerAutorisationPointageGeneral: retirerAutorisationPointageGeneral,
+    listerHistoriquePointageGeneral: listerHistoriquePointageGeneral,
+    listerHistoriqueAutorisationsPointageGeneral: listerHistoriqueAutorisationsPointageGeneral,
     listerEntreesDepartement: listerEntreesDepartement,
     listerMesTachesDepartement: listerMesTachesDepartement,
     modifierStatutTacheDepartement: modifierStatutTacheDepartement,
