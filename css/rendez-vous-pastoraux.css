@@ -22,3 +22,14 @@
 @media(max-width:520px){.rdv-grid{grid-template-columns:1fr}.rdv-card{padding:.9rem}.rdv-actions button{flex:1 1 auto}}
 
 .rdv-highlight{outline:3px solid #BB9129;box-shadow:0 0 0 5px rgba(187,145,41,.13)}
+
+.rdv-home-card{padding:1.05rem;border:1px solid rgba(15,85,43,.16);border-radius:18px;background:#fffdf9;box-shadow:0 4px 18px rgba(31,42,36,.05)}
+.rdv-home-heading{display:flex;align-items:center;gap:.8rem;margin-bottom:.8rem}
+.rdv-home-heading h2{margin:0;color:#0F552B;font-size:1.08rem}
+.rdv-home-heading p{margin:.2rem 0 0;color:#68736a;font-size:.82rem}
+.rdv-home-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:13px;background:#eaf3ec;color:#0F552B;font-size:1.35rem}
+.rdv-home-days{display:grid;gap:0;margin:.5rem 0 1rem}
+.rdv-home-day{display:flex;justify-content:space-between;gap:.8rem;padding:.68rem .1rem;border-bottom:1px solid #edf0eb;color:#1F2A24;font-size:.92rem}
+.rdv-home-day strong{font-weight:650}
+.rdv-home-day span{color:#17683a;font-weight:650;text-align:right}
+.rdv-home-cta{width:100%;display:flex;justify-content:center;align-items:center;gap:.55rem}
