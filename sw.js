@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v102-department-leader-dashboards";
+var VERSION = "sion-v103-department-workspace";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -47,6 +47,7 @@ var FICHIERS = [
   "js/api.js",
   "js/photo.js",
   "js/app.js",
+  "js/departements.js",
   "js/music-notifications.js",
   "js/music-module.js",
   "js/mediatheque.js",

@@ -2349,6 +2349,9 @@
         }
         departementMembres = actifs;
         rendreMembresDepartement();
+        if (window.SionDepartements && typeof window.SionDepartements.charger === "function") {
+          window.SionDepartements.charger(departementCourant.id);
+        }
         $("dep-chargement").hidden = true;
         $("dep-contenu").hidden = false;
       })

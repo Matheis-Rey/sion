@@ -356,6 +356,45 @@
       });
   }
 
+  function listerEntreesDepartement(departementId) {
+    return client
+      .from("department_entries")
+      .select("id, department_id, entry_type, title, description, status, starts_at, due_at, created_by, updated_by, created_at, updated_at")
+      .eq("department_id", departementId)
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .then(verifier);
+  }
+
+  function creerEntreeDepartement(payload) {
+    return client
+      .from("department_entries")
+      .insert(payload)
+      .select("id, department_id, entry_type, title, description, status, starts_at, due_at, created_by, updated_by, created_at, updated_at")
+      .single()
+      .then(verifier);
+  }
+
+  function modifierEntreeDepartement(id, changements) {
+    return client
+      .from("department_entries")
+      .update(changements)
+      .eq("id", id)
+      .select("id, department_id, entry_type, title, description, status, starts_at, due_at, created_by, updated_by, created_at, updated_at")
+      .single()
+      .then(verifier);
+  }
+
+  function listerHistoriqueEntreesDepartement(departementId) {
+    return client
+      .from("department_entry_events")
+      .select("id, entry_id, department_id, action, actor_id, event_at, old_values, new_values, members!department_entry_events_actor_id_fkey(prenom, nom)")
+      .eq("department_id", departementId)
+      .order("event_at", { ascending: false })
+      .limit(50)
+      .then(verifier);
+  }
+
   function listerPasteurs() {
     return client.rpc("liste_pasteurs").then(verifier);
   }
@@ -1926,6 +1965,10 @@
     urlsPhotos: urlsPhotos,
     definirDepartements: definirDepartements,
     listerResponsables: listerResponsables,
+    listerEntreesDepartement: listerEntreesDepartement,
+    creerEntreeDepartement: creerEntreeDepartement,
+    modifierEntreeDepartement: modifierEntreeDepartement,
+    listerHistoriqueEntreesDepartement: listerHistoriqueEntreesDepartement,
     listerPasteurs: listerPasteurs,
     nommerResponsable: nommerResponsable,
     retirerResponsable: retirerResponsable,
