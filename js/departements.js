@@ -5,6 +5,8 @@
   var entrees = [];
   var historique = [];
   var membresAssignables = [];
+  var membresSource = null;
+  var responsablesSource = null;
   var membreCourantId = null;
   var estGestionnaire = false;
   var statuts = {
@@ -157,8 +159,8 @@
     return Promise.all([
       SionApi.listerEntreesDepartement(departementId),
       SionApi.listerHistoriqueEntreesDepartement(departementId),
-      SionApi.listerMembres(),
-      SionApi.listerResponsables(),
+      membresSource ? Promise.resolve(membresSource) : SionApi.listerMembres(),
+      responsablesSource ? Promise.resolve(responsablesSource) : SionApi.listerResponsables(),
       SionApi.utilisateur().then(function (u) { return u ? SionApi.chargerMaFiche(u.id) : null; })
     ]).then(function (resultats) {
       entrees = resultats[0] || [];
@@ -219,8 +221,10 @@
     });
   }
   window.SionDepartements = {
-    charger: function (id) {
+    charger: function (id, membres, responsables) {
       departementId = id;
+      if (Array.isArray(membres)) membresSource = membres;
+      if (Array.isArray(responsables)) responsablesSource = responsables;
       initialiser();
       afficherMessage("");
       return charger().catch(function (err) {
