@@ -188,7 +188,30 @@
       '<section class="compta-card"><h2>Périodes clôturées</h2>' + (donnees.clotures.length ? '<div class="compta-history-list">'+donnees.clotures.map(function(c){return '<article><span class="compta-history-dot"></span><div><strong>'+dateFr(c.period_start)+' au '+dateFr(c.period_end)+'</strong><small>Clôturée le '+dateHeure(c.closed_at)+'</small><small>'+esc(c.note||"Aucune note")+'</small></div></article>';}).join("")+'</div>' : '<div class="compta-empty">Aucune période clôturée.</div>') + '</section>';
   }
   function historiqueHtml() {
-    return '<section class="compta-card"><h2>Journal des actions</h2><p class="compta-muted">Chaque création, validation et rejet laisse une trace non modifiable.</p>' + (donnees.historique.length ? '<div class="compta-history-list">'+donnees.historique.map(function(e){return '<article><span class="compta-history-dot"></span><div><strong>'+(e.event_type==="created"?"Opération enregistrée":e.event_type==="validated"?"Opération validée":"Opération rejetée")+'</strong><small>'+nomMembre(e.actor)+' · '+dateHeure(e.event_at)+'</small><small>Référence : '+esc(e.transaction_id)+'</small></div></article>';}).join("")+'</div>' : '<div class="compta-empty">Aucune action enregistrée.</div>') + '</section>';
+    var items = (donnees.historique || []).map(function(e){
+      return {
+        date:e.event_at, actor:e.actor, title:e.event_type==="created"?"Opération enregistrée":e.event_type==="validated"?"Opération validée":"Opération rejetée",
+        detail:"Opération · "+e.transaction_id, reason:e.new_data && e.new_data.rejection_reason || ""
+      };
+    });
+    (donnees.auditAdmin || []).forEach(function(e){
+      var labels = {
+        accounting_accounts:"Caisse ou compte", accounting_categories:"Catégorie",
+        accounting_budgets:"Budget", accounting_projects:"Projet",
+        accounting_commitments:"Dette ou créance", accounting_period_closures:"Clôture de période",
+        accounting_payment_settings:"Paramètres de paiement"
+      };
+      var action = e.action==="created"?"créé(e)":e.action==="updated"?"modifié(e)":"supprimé(e)";
+      items.push({
+        date:e.event_at, actor:e.actor,
+        title:(labels[e.entity_type]||"Paramètre comptable")+" "+action,
+        detail:"Référence : "+e.entity_id
+      });
+    });
+    items.sort(function(a,b){return new Date(b.date)-new Date(a.date);});
+    items = items.slice(0,300);
+    return '<section class="compta-card"><h2>Journal des actions</h2><p class="compta-muted">Les opérations, validations, rejets, corrections et modifications des paramètres laissent une trace horodatée.</p>' +
+      (items.length ? '<div class="compta-history-list">'+items.map(function(e){return '<article><span class="compta-history-dot"></span><div><strong>'+esc(e.title)+'</strong><small>'+nomMembre(e.actor)+' · '+dateHeure(e.date)+'</small><small>'+esc(e.detail)+'</small>'+(e.reason?'<small class="compta-rejection">Motif : '+esc(e.reason)+'</small>':'')+'</div></article>';}).join("")+'</div>' : '<div class="compta-empty">Aucune action enregistrée.</div>') + '</section>';
   }
   function waveHtml() {
     var lien = donnees.paiement && donnees.paiement.wave_receive_link;
