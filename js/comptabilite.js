@@ -104,7 +104,7 @@
       tableOperations(donnees.operations.slice(0,7), true) + '</section>' +
       '<section class="compta-card"><div class="compta-card-head"><div><span class="compta-eyebrow">RÉPARTITION</span><h2>État des caisses</h2></div></div>' +
       (donnees.comptes.length ? '<div class="compta-account-list">' + donnees.comptes.map(function (a) {
-        var net = operationsValidees().filter(function (o) { return o.account_id === a.id; }).reduce(function (s,o) { return s + (o.direction === "income" ? 1 : -1) * Number(o.amount); },0);
+        var net = operationsValidees().filter(function (o) { return o.account_id === a.id && String(o.transaction_date) >= String(a.opening_balance_date); }).reduce(function (s,o) { return s + (o.direction === "income" ? 1 : -1) * Number(o.amount); },0);
         return '<div><span class="compta-account-icon">▣</span><span><strong>' + esc(a.name) + '</strong><small>' + (a.scope === "central" ? "Caisse centrale" : "Caisse · " + esc(a.department && a.department.nom || "Département")) + '</small></span><b>' + fcfa(Number(a.opening_balance || 0) + net) + '</b></div>';
       }).join("") + '</div>' : '<div class="compta-empty">Aucune caisse accessible.</div>') + '</section>';
   }
