@@ -240,6 +240,24 @@
       if (op) window.SionApi.contrepasserOperationComptable(op).then(function(){message="Contrepassation créée et envoyée en attente de validation.";return recharger();}).catch(function(err){message=err.message;render();});
     }
   }
+  function onChange(e) {
+    if (e.target.name === "direction") {
+      var form = e.target.closest("form[data-compta-form='operation']");
+      if (!form) return;
+      var select = form.querySelector("[name='category_id']");
+      var direction = e.target.value;
+      select.innerHTML = donnees.categories.filter(function(c){return c.direction===direction;}).map(function(c){
+        return '<option value="' + c.id + '">' + esc(c.label) + '</option>';
+      }).join("");
+    }
+    if (e.target.name === "scope") {
+      var formCaisse = e.target.closest("form[data-compta-form='caisse']");
+      if (!formCaisse) return;
+      var dep = formCaisse.querySelector("[name='department_id']");
+      dep.required = e.target.value === "department";
+      if (e.target.value === "central") dep.value = "";
+    }
+  }
   function onSubmit(e) {
     var form = e.target.closest("form[data-compta-form]");
     if (!form) return;
@@ -249,6 +267,7 @@
     setFormMessage(form, "Enregistrement…");
     var action;
     if (type === "operation") {
+      if (!donnees.comptes.length) { setFormMessage(form, "Aucune caisse n’est encore disponible. Demande à la comptabilité d’en créer une."); return; }
       var account = donnees.comptes.find(function(a){return a.id===d.account_id;});
       var departmentId = account && account.scope === "department" ? account.department_id : null;
       action = window.SionApi.creerOperationComptable({
@@ -260,6 +279,7 @@
       });
     } else if (type === "caisse") {
       var scope = d.scope;
+      if (scope === "department" && !d.department_id) { setFormMessage(form, "Choisis le département concerné."); return; }
       action = window.SionApi.creerCaisseComptable({
         code:d.code.trim().toUpperCase().replace(/\s+/g,"_"), name:d.name.trim(),
         account_type:d.account_type, scope:scope,
@@ -298,6 +318,7 @@
   document.addEventListener("sion:ouvrir-module-comptabilite", ouvrir);
   if (root) {
     root.addEventListener("click", onClick);
+    root.addEventListener("change", onChange);
     root.addEventListener("submit", onSubmit);
   }
   if (window.SionApi && window.SionApi.surChangementSession) {
