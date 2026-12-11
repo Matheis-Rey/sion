@@ -15,8 +15,8 @@ function labelStatus(s){return ({en_attente:"En attente",confirme:"Confirmé",re
 function addTitle(parent,t){parent.appendChild(el("h2","rdv-section-title",t));}
 function buildRequest(){
  var card=el("section","carte rdv-card");addTitle(card,"Prendre un rendez-vous");
- card.appendChild(el("p","aide","Choisis une date dans l’agenda, puis un créneau horaire libre. Les rendez-vous sont proposés au moins 72 heures à l’avance."));
- var now=new Date();var start=new Date(now.getTime()+72*3600000);var end=new Date(start.getTime()+30*86400000);
+ card.appendChild(el("p","aide","Choisis une date dans l’agenda, puis un créneau horaire libre. Les rendez-vous sont proposés au moins 48 heures à l’avance."));
+ var now=new Date();var start=new Date(now.getTime()+48*3600000);var end=new Date(start.getTime()+30*86400000);
  var day=input("date",localDate(start));day.min=localDate(start);day.max=localDate(end);
  card.appendChild(field("Jour du rendez-vous",day));
  var select=el("select","");select.appendChild(new Option("Choisis d’abord une date",""));card.appendChild(field("Créneau horaire disponible",select));
