@@ -1678,7 +1678,7 @@
         return client.from("temoignages").insert({
           auteur_id:ctx.membre.id,type_temoignage:"audio",audio_path:path,afficher_nom:afficherNom===true
         }).select("id,statut,soumis_le").single().then(verifier).then(function(row) {
-          return client.storage.from("temoignages-audio").upload(path,file,{contentType:file.type,upsert:false})
+          return client.storage.from("temoignages-audio").upload(path,file,{contentType:(file.type||"audio/webm").split(";")[0],upsert:false})
             .then(verifier).then(function(){return row;});
         });
       });
