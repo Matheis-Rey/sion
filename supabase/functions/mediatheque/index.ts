@@ -43,7 +43,7 @@ async function contexte(request: Request) {
   }
   const { data: member, error: memberError } = await admin
     .from("members")
-    .select("id, statut, compte_actif")
+    .select("id, nom, prenom, statut, compte_actif")
     .eq("user_id", auth.user.id)
     .maybeSingle();
   if (memberError || !member || !member.compte_actif || member.statut !== "membre") {
