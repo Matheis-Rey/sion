@@ -2,8 +2,8 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
-  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "departement", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
+  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "departement", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -35,7 +35,7 @@
   var retourNavigationEnCours = false;
   var STATUTS_TICKET = { nouveau: "Nouveau", en_cours: "En cours", resolu: "Résolu" };
   var NOMS_VUES = {
-    accueil: "Accueil", musique: "Groupe musical", comptabilite: "Comptabilité", mediatheque: "Médiathèque", temoignages: "Témoignages", fiche: "Ma fiche", familles: "Familles", ecodim: "ÉCODIM", "ordre-accueil": "Ordre et Accueil", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
+    accueil: "Accueil", musique: "Groupe musical", comptabilite: "Comptabilité", mediatheque: "Médiathèque", temoignages: "Témoignages", fiche: "Ma fiche", familles: "Familles", ecodim: "ÉCODIM", "ordre-accueil": "Ordre et Accueil", departement: "Tableau de bord départemental", membres: "Membres", detail: "Fiche d'un membre", ajout: "Formulaire d'une fiche",
     responsables: "Responsables", plus: "Plus", notifications: "Notifications", "notification-detail": "Détail d’une notification", evenements: "Événements", evenement: "Détail d'un événement",
     "evenement-form": "Formulaire d'un événement", priere: "Mes sujets de prière", "priere-recues": "Sujets de prière reçus",
     "priere-detail": "Détail d'un sujet de prière", parametres: "Paramètres", contacts: "Contacts et réseaux sociaux",
@@ -58,6 +58,8 @@
   var boiteNotifications = { lignes: [], filtre: "nouvelles", charge: false };
   var notificationCourante = null;
   var familleCourante = { profil: null, enfants: [], membres: [] };
+  var departementCourant = null;
+  var departementMembres = [];
 
   function vide() {
     return { membre: null, prive: null, fonctions: [], departements: [], departements_accessibles: [], permissions: [] };
@@ -331,7 +333,7 @@
         document.dispatchEvent(new CustomEvent("sion:ouvrir-module-mediatheque"));
         return;
       }
-      window.alert("L'espace « " + nom + " » n'a pas encore de module dédié dans cette version de SION.");
+      ouvrirTableauDepartement(nom);
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") { fermerNavigation(); } });
   }
@@ -2251,6 +2253,143 @@
         zone.appendChild(ligne);
       });
     }).catch(function(err){afficherMessage($("msg-ecodim"),SionApi.messageErreur(err));});
+  }
+
+
+  /* ---------- Tableau de bord des responsables départementaux ---------- */
+  function ouvrirTableauDepartement(nom) {
+    var departement = (reference.departements || []).filter(function (d) {
+      return normaliser(d.nom) === normaliser(nom);
+    })[0];
+    if (!departement) {
+      window.alert("Ce département n'est pas disponible.");
+      return;
+    }
+    SionApi.listerResponsables().then(function (responsables) {
+      var responsableActif = (responsables || []).some(function (r) {
+        return r.deptId === departement.id && r.membreId === etat.membre.id && r.statut === "actif";
+      });
+      if (!estPasteur() && !responsableActif) {
+        window.alert("L'accès au tableau de bord est réservé au responsable de ce département et au Pasteur.");
+        return;
+      }
+      departementCourant = departement;
+      montrer("departement");
+      chargerTableauDepartement();
+    }).catch(function (err) {
+      window.alert("Impossible de vérifier vos autorisations. Réessayez lorsque la connexion sera rétablie.");
+      console.error("[SION] Autorisation département :", err);
+    });
+  }
+
+  function chargerTableauDepartement() {
+    if (!departementCourant) return Promise.resolve();
+    var nom = departementCourant.nom;
+    $("dep-titre").textContent = nom;
+    $("dep-date").textContent = new Date().toLocaleDateString("fr-FR", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric"
+    });
+    $("dep-chargement").hidden = false;
+    $("dep-contenu").hidden = true;
+    $("dep-erreur").hidden = true;
+    var bouton = $("dep-actualiser");
+    if (bouton && bouton.getAttribute("data-dep-lie") !== "oui") {
+      bouton.setAttribute("data-dep-lie", "oui");
+      bouton.addEventListener("click", function () {
+        if (!this.disabled) {
+          this.disabled = true;
+          chargerTableauDepartement().then(function () { bouton.disabled = false; });
+        }
+      });
+    }
+    var recherche = $("dep-recherche");
+    if (recherche && recherche.getAttribute("data-dep-lie") !== "oui") {
+      recherche.setAttribute("data-dep-lie", "oui");
+      recherche.addEventListener("input", rendreMembresDepartement);
+    }
+    return Promise.all([SionApi.listerMembres(), SionApi.listerResponsables()])
+      .then(function (resultats) {
+        var membres = resultats[0] || [];
+        var responsables = (resultats[1] || []).filter(function (r) {
+          return r.deptId === departementCourant.id && r.statut === "actif";
+        });
+        var actifs = membres.filter(function (m) {
+          return m.statut === "membre" && m.compte_actif === true && m.mdp_temporaire !== true &&
+            (m.departements || []).some(function (d) { return normaliser(d.nom) === normaliser(nom); });
+        }).sort(function (a, b) { return comparer(nomComplet(a), nomComplet(b)); });
+        var debutMois = new Date();
+        debutMois.setDate(1);
+        debutMois.setHours(0, 0, 0, 0);
+        var nouveaux = actifs.filter(function (m) {
+          var date = m.created_at ? new Date(m.created_at) : null;
+          return date && !isNaN(date.getTime()) && date >= debutMois;
+        });
+        $("dep-total").textContent = String(actifs.length);
+        $("dep-responsables").textContent = String(responsables.length);
+        $("dep-nouveaux").textContent = String(nouveaux.length);
+        var zoneResponsables = $("dep-responsables-liste");
+        zoneResponsables.textContent = "";
+        if (!responsables.length) {
+          zoneResponsables.appendChild(creer("p", "dep-vide", "Aucun responsable actif enregistré."));
+        } else {
+          responsables.forEach(function (r) {
+            var carte = creer("article", "dep-responsable");
+            var avatar = creer("span", "dep-avatar");
+            remplirAvatar(avatar, { prenom: r.prenom, nom: r.nom, photo_path: r.photo_path });
+            carte.appendChild(avatar);
+            carte.appendChild(creer("strong", "", [r.prenom, r.nom].filter(Boolean).join(" ")));
+            carte.appendChild(creer("small", "", "Responsable du département"));
+            if (r.photo_path) chargerPhotos([r.photo_path]).then(function () {
+              if (photos.urls[r.photo_path] && avatar.isConnected) {
+                remplirAvatar(avatar, { prenom: r.prenom, nom: r.nom, photo_path: r.photo_path });
+              }
+            });
+            zoneResponsables.appendChild(carte);
+          });
+        }
+        departementMembres = actifs;
+        rendreMembresDepartement();
+        $("dep-chargement").hidden = true;
+        $("dep-contenu").hidden = false;
+      })
+      .catch(function (err) {
+        console.error("[SION] Tableau de bord départemental :", err);
+        $("dep-chargement").hidden = true;
+        $("dep-erreur").textContent = "Les informations de ce département n'ont pas pu être chargées. Vérifiez la connexion puis actualisez.";
+        $("dep-erreur").hidden = false;
+      });
+  }
+
+  function rendreMembresDepartement() {
+    var zone = $("dep-membres-liste");
+    if (!zone) return;
+    var membres = departementMembres || [];
+    var terme = ($("dep-recherche") ? $("dep-recherche").value : "").trim().toLocaleLowerCase("fr-FR");
+    membres = membres.filter(function (m) {
+      return !terme || nomComplet(m).toLocaleLowerCase("fr-FR").indexOf(terme) !== -1;
+    });
+    zone.textContent = "";
+    if (!membres.length) {
+      zone.appendChild(creer("p", "dep-vide", "Aucun membre ne correspond à cette recherche."));
+      return;
+    }
+    membres.forEach(function (m) {
+      var ligne = creer("article", "dep-membre");
+      var avatar = creer("span", "dep-avatar");
+      remplirAvatar(avatar, m);
+      ligne.appendChild(avatar);
+      var texteMembre = creer("span", "dep-membre-texte");
+      texteMembre.appendChild(creer("strong", "", nomComplet(m)));
+      var affectation = (m.departements || []).filter(function (d) {
+        return normaliser(d.nom) === normaliser(departementCourant.nom);
+      })[0];
+      texteMembre.appendChild(creer("small", "", affectation && affectation.principal ? "Département principal" : "Département secondaire"));
+      ligne.appendChild(texteMembre);
+      if (m.photo_path) chargerPhotos([m.photo_path]).then(function () {
+        if (photos.urls[m.photo_path] && avatar.isConnected) remplirAvatar(avatar, m);
+      });
+      zone.appendChild(ligne);
+    });
   }
 
   /* ---------- Module Ordre et Accueil : équipe ---------- */
