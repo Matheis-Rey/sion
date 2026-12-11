@@ -232,6 +232,7 @@
       var raccourciMusique = $("menu-groupe-musical");
       var accueilMusique = $("accueil-musique");
       if (accueilMusique) { accueilMusique.hidden = !raccourciMusique || raccourciMusique.hidden; }
+      if (window.SionRdvPastorauxAccueil && typeof window.SionRdvPastorauxAccueil.charger === "function") { window.SionRdvPastorauxAccueil.charger(); }
     }
   }
 
