@@ -1704,8 +1704,53 @@
       .in("temoignage_id",ids).then(verifier);
   }
 
+
+  /* ---------- Rendez-vous pastoraux ---------- */
+  function listerRdvPastoraux() {
+    return client.rpc("lister_rdv_pastoraux").then(verifier);
+  }
+  function listerCreneauxRdvPastoral(debut, fin) {
+    return client.rpc("lister_creneaux_rdv_pastoral",{p_debut:debut,p_fin:fin}).then(verifier);
+  }
+  function demanderRdvPastoral(debutAt, format, motif, motifVisibleAssistant) {
+    return client.rpc("demander_rdv_pastoral",{
+      p_debut_at:debutAt,p_format:format,p_motif:motif,
+      p_motif_visible_assistant:motifVisibleAssistant===true
+    }).then(verifier);
+  }
+  function traiterRdvPastoral(id, action, nouveauDebut, motif) {
+    return client.rpc("traiter_rdv_pastoral",{
+      p_rdv_id:id,p_action:action,p_nouveau_debut:nouveauDebut||null,p_motif:motif||null
+    }).then(verifier);
+  }
+  function annulerRdvPastoral(id) {
+    return client.rpc("annuler_rdv_pastoral",{p_rdv_id:id}).then(verifier);
+  }
+  function listerEvenementsRdvPastoral(id) {
+    return client.rpc("lister_evenements_rdv_pastoral",{p_rdv_id:id}).then(verifier);
+  }
+  function listerDisponibilitesRdvPastoral() {
+    return client.from("rdv_pastoraux_disponibilites").select("*")
+      .order("jour_semaine").order("heure_debut").then(verifier);
+  }
+  function creerDisponibiliteRdvPastoral(data) {
+    return client.from("rdv_pastoraux_disponibilites").insert(data).select("*").single().then(verifier);
+  }
+  function supprimerDisponibiliteRdvPastoral(id) {
+    return client.from("rdv_pastoraux_disponibilites").delete().eq("id",id).then(verifier);
+  }
+  function listerBlocagesRdvPastoral() {
+    return client.from("rdv_pastoraux_blocages").select("*").order("debut_at").then(verifier);
+  }
+  function creerBlocageRdvPastoral(data) {
+    return client.from("rdv_pastoraux_blocages").insert(data).select("*").single().then(verifier);
+  }
+  function supprimerBlocageRdvPastoral(id) {
+    return client.from("rdv_pastoraux_blocages").delete().eq("id",id).then(verifier);
+  }
+
   window.SionApi = {
-    version: "37",
+    version: "38",\n    listerRdvPastoraux:listerRdvPastoraux, listerCreneauxRdvPastoral:listerCreneauxRdvPastoral, demanderRdvPastoral:demanderRdvPastoral, traiterRdvPastoral:traiterRdvPastoral, annulerRdvPastoral:annulerRdvPastoral, listerEvenementsRdvPastoral:listerEvenementsRdvPastoral, listerDisponibilitesRdvPastoral:listerDisponibilitesRdvPastoral, creerDisponibiliteRdvPastoral:creerDisponibiliteRdvPastoral, supprimerDisponibiliteRdvPastoral:supprimerDisponibiliteRdvPastoral, listerBlocagesRdvPastoral:listerBlocagesRdvPastoral, creerBlocageRdvPastoral:creerBlocageRdvPastoral, supprimerBlocageRdvPastoral:supprimerBlocageRdvPastoral,
     listerMediatheque:listerMediatheque, initialiserMediatheque:initialiserMediatheque,
     listerTemoignages:listerTemoignages, deposerTemoignageEcrit:deposerTemoignageEcrit, deposerTemoignageAudio:deposerTemoignageAudio, urlAudioTemoignage:urlAudioTemoignage, deciderTemoignage:deciderTemoignage, reagirTemoignage:reagirTemoignage, listerReactionsTemoignages:listerReactionsTemoignages,
     publierEnseignementMediatheque:publierEnseignementMediatheque, reagirEnseignementMediatheque:reagirEnseignementMediatheque, commenterEnseignementMediatheque:commenterEnseignementMediatheque,
