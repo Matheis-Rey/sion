@@ -796,3 +796,58 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
 .carte-equipe-oa{display:flex;align-items:center;gap:12px;margin:10px 0}.avatar-equipe-oa{display:flex;align-items:center;justify-content:center;flex:0 0 52px;width:52px;height:52px;border-radius:50%;overflow:hidden;background:#FCF4E9;color:#0F552B;font-weight:700}.avatar-equipe-oa img{width:100%;height:100%;object-fit:cover}.badge-responsable-oa{display:inline-block;padding:4px 8px;border-radius:20px;background:#FCF4E9;color:#0F552B;font-size:12px}
 
 .action-whatsapp{display:inline-flex;align-items:center;gap:5px}.whatsapp-logo{width:17px;height:17px;flex:0 0 17px}
+
+
+/* Pointage général des départements */
+.pg-section { margin-top: 18px; }
+.pg-aide { color: #5f6c63; font-size: .9rem; line-height: 1.5; }
+.pg-form { display: grid; gap: 10px; margin: 14px 0 18px; padding: 14px; background: #FCF4E9; border-radius: 12px; }
+.pg-form label { display: grid; gap: 6px; font-weight: 650; }
+.pg-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.pg-create { width: 100%; }
+.pg-inline-message { margin: 0; color: #12643D; }
+.pg-sessions { display: grid; gap: 12px; }
+.pg-session-card { padding: 14px; border: 1px solid #dfe6e1; border-radius: 14px; background: #fff; }
+.pg-session-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.pg-session-head h3 { margin: 0 0 4px; color: #1F2A24; }
+.pg-session-meta { margin: 0; color: #68746c; font-size: .9rem; }
+.pg-count { white-space: nowrap; padding: 5px 8px; border-radius: 99px; background: #eef3ef; color: #315440; font-size: .78rem; }
+.pg-session-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pg-session-actions .bouton { margin: 0; }
+.pg-attendance-list { display: grid; gap: 9px; margin-top: 14px; }
+.pg-member-row { padding: 11px; border: 1px solid #e0e5e1; border-radius: 11px; background: #fff; }
+.pg-member-identity { display: grid; gap: 3px; margin-bottom: 9px; }
+.pg-member-identity strong { color: #1F2A24; }
+.pg-status-label { font-size: .83rem; font-weight: 700; }
+.pg-time { color: #647168; font-size: .76rem; }
+.pg-actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+.pg-actions .pointage-action { min-height: 42px; border: 2px solid transparent; border-radius: 9px; color: #fff; font-weight: 700; padding: 7px 3px; }
+.pg-actions .pointage-present { background: #198754; }
+.pg-actions .pointage-absent { background: #DC3545; }
+.pg-actions .pointage-retard { background: #E58A00; }
+.pg-actions .pointage-selectionne { outline: 3px solid #1F2A24; outline-offset: 2px; }
+.pg-actions button:disabled { opacity: .45; }
+.pg-member-row.pg-present { background: #E2F3E9; border: 2px solid #198754; }
+.pg-member-row.pg-absent { background: #FCE4E6; border: 2px solid #DC3545; }
+.pg-member-row.pg-retard { background: #FFF0D6; border: 2px solid #E58A00; }
+.pg-member-row.pg-present .pg-status-label { color: #12643D; }
+.pg-member-row.pg-absent .pg-status-label { color: #A91F2C; }
+.pg-member-row.pg-retard .pg-status-label { color: #925600; }
+.pg-history { margin-top: 12px; padding: 12px; border-radius: 10px; background: #f5f7f5; }
+.pg-history h4 { margin: 0 0 8px; }
+.pg-history-line { margin: 7px 0; font-size: .84rem; line-height: 1.45; }
+.pg-authorizations { margin-top: 18px; padding-top: 15px; border-top: 1px solid #e2e8e3; }
+.pg-authorizations h3 { margin: 0 0 6px; }
+.pg-auth-form { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; margin: 12px 0; }
+.pg-auth-form button { margin: 0; }
+.pg-auth-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #edf0ed; }
+.pg-auth-row button { margin: 0; }
+.pg-auth-history { margin-top: 12px; }
+.pg-message { padding: 10px; border-radius: 9px; background: #f2f5f2; }
+.pg-message.erreur { color: #a12828; }
+@media(max-width:520px) {
+  .pg-form-grid { grid-template-columns: 1fr; }
+  .pg-session-head { flex-direction: column; }
+  .pg-auth-form { grid-template-columns: 1fr; }
+  .pg-auth-row { align-items: flex-start; }
+}
