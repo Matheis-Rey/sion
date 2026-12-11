@@ -116,6 +116,7 @@ grant select, insert on public.department_task_progress to authenticated;
 revoke update on public.department_task_progress from authenticated;
 grant update(status) on public.department_task_progress to authenticated;
 
+drop policy if exists department_task_progress_read_department on public.department_task_progress;
 create policy department_task_progress_read_department
 on public.department_task_progress for select to authenticated
 using (
@@ -128,6 +129,7 @@ using (
   )
 );
 
+drop policy if exists department_task_progress_insert_leader on public.department_task_progress;
 create policy department_task_progress_insert_leader
 on public.department_task_progress for insert to authenticated
 with check (
@@ -141,6 +143,7 @@ with check (
   )
 );
 
+drop policy if exists department_task_progress_update_leader_or_assignee on public.department_task_progress;
 create policy department_task_progress_update_leader_or_assignee
 on public.department_task_progress for update to authenticated
 using (
