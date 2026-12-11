@@ -424,7 +424,7 @@ input:focus, select:focus, textarea:focus {
 
 /* Navigation des départements : liste complète du profil connecté */
 .nav-departements-liste{display:flex;flex-direction:column;gap:5px;padding:2px 0 8px}
-.nav-departements-liste .nav-departement-etiquette{display:block;width:100%;min-height:44px;padding:9px 12px 9px 39px;border-radius:9px;color:var(--sion-ink);font-size:1rem;font-weight:750;line-height:1.35}
+.nav-departements-liste .nav-departement-etiquette{display:block;width:100%;min-height:48px;padding:10px 12px 10px 39px;border-radius:9px;color:var(--sion-ink);font-size:1.125rem!important;font-weight:800!important;line-height:1.35}
 #nav-musique{margin-top:3px}
 
 
