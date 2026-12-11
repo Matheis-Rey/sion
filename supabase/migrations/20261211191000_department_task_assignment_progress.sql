@@ -32,6 +32,18 @@ begin
   end if;
 end $$;
 
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'department_entries_id_department_id_key'
+      and conrelid = 'public.department_entries'::regclass
+  ) then
+    alter table public.department_entries
+      add constraint department_entries_id_department_id_key unique (id, department_id);
+  end if;
+end $;
+
 alter table public.department_entry_events
   drop constraint if exists department_entry_events_action_check;
 alter table public.department_entry_events
@@ -69,7 +81,7 @@ grant update (title, description, status, starts_at, due_at)
   on public.department_entries to authenticated;
 
 create table if not exists public.department_task_progress (
-  entry_id uuid primary key references public.department_entries(id) on delete cascade,
+  entry_id uuid primary key,
   department_id smallint not null references public.departments(id) on delete restrict,
   assigned_member_id uuid not null references public.members(id) on delete restrict,
   status text not null default 'open' check (status in ('open','in_progress','completed','cancelled')),
@@ -79,7 +91,11 @@ create table if not exists public.department_task_progress (
   constraint department_task_progress_member_department_fkey
     foreign key (assigned_member_id, department_id)
     references public.member_departments(member_id, department_id)
-    on delete restrict
+    on delete restrict,
+  constraint department_task_progress_entry_department_fkey
+    foreign key (entry_id, department_id)
+    references public.department_entries(id, department_id)
+    on delete cascade
 );
 
 insert into public.department_task_progress (
