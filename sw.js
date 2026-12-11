@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v81-pastor-dashboard-refresh";
+var VERSION = "sion-v82-pastor-dashboard-safe-data";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
