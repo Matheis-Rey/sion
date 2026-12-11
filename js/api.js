@@ -1777,7 +1777,7 @@
       var jobs = [
         client.from("accounting_accounts").select("*, department:departments(nom)").order("name"),
         client.from("accounting_categories").select("*").eq("active", true).order("direction").order("label"),
-        client.from("accounting_transactions").select("*, category:accounting_categories(label,code), account:accounting_accounts(name), department:departments(nom), entrant:members!accounting_transactions_entered_by_fkey(prenom,nom), validateur:members!accounting_transactions_validated_by_fkey(prenom,nom)").order("transaction_date", { ascending: false }).order("entered_at", { ascending: false }),
+        client.from("accounting_transactions").select("*, category:accounting_categories(label,code), account:accounting_accounts(name), department:departments(nom), commitment:accounting_commitments(label,kind), entrant:members!accounting_transactions_entered_by_fkey(prenom,nom), validateur:members!accounting_transactions_validated_by_fkey(prenom,nom)").order("transaction_date", { ascending: false }).order("entered_at", { ascending: false }),
         client.from("accounting_transaction_events").select("*, actor:members!accounting_transaction_events_actor_id_fkey(prenom,nom)").order("event_at", { ascending: false }).limit(300),
         client.from("departments").select("id,nom").order("nom")
       ];
