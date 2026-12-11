@@ -84,7 +84,7 @@
         } else if (actions && donnees.access.admin && o.status === "validated" && !o.reverses_transaction_id) {
           actionsHtml = '<button type="button" class="compta-mini-action danger" data-contrepasser="' + o.id + '">Corriger</button>';
         }
-        return '<tr><td>' + dateFr(o.transaction_date) + '<small>Saisie : ' + dateHeure(o.entered_at) + '</small></td><td><span class="compta-type ' + o.direction + '">' + (o.direction === "income" ? "Recette" : "Dépense") + '</span></td><td><strong>' + esc(o.category && o.category.label || "Catégorie") + '</strong><small>' + esc(o.description) + '</small>' + (o.counterparty ? '<small>Interlocuteur : ' + esc(o.counterparty) + '</small>' : '') + (o.commitment ? '<small>Lié à : ' + (o.commitment.kind==="payable"?"Dette · ":"Créance · ") + esc(o.commitment.label) + '</small>' : '') + (o.receipt_url ? '<small><a class="compta-receipt" href="' + esc(o.receipt_url) + '" target="_blank" rel="noopener noreferrer">Voir le justificatif</a></small>' : '') + '<small>Par : ' + esc(nomMembre(o.entrant)) + '</small>' + (o.rejection_reason ? '<small class="compta-rejection">Motif : ' + esc(o.rejection_reason) + '</small>' : '') + (o.reverses_transaction_id ? '<small>Contrepassation liée à : ' + esc(o.reverses_transaction_id) + '</small>' : '') + '</td><td>' + esc(o.account && o.account.name || "—") + '</td><td class="compta-montant ' + o.direction + '">' + (o.direction === "income" ? "+" : "−") + fcfa(o.amount) + '</td><td><span class="compta-status ' + statutClasse(o.status) + '">' + statutLabel(o.status) + '</span>' + (o.validateur ? '<small>Par : ' + esc(nomMembre(o.validateur)) + '</small>' : '') + '</td>' + (actions ? '<td class="compta-actions">' + actionsHtml + '</td>' : '') + '</tr>';
+        return '<tr><td>' + dateFr(o.transaction_date) + '<small>Saisie : ' + dateHeure(o.entered_at) + '</small></td><td><span class="compta-type ' + o.direction + '">' + (o.direction === "income" ? "Recette" : "Dépense") + '</span></td><td><strong>' + esc(o.category && o.category.label || "Catégorie") + '</strong><small>' + esc(o.description) + '</small>' + (o.counterparty ? '<small>Interlocuteur : ' + esc(o.counterparty) + '</small>' : '') + (o.commitment ? '<small>Lié à : ' + (o.commitment.kind==="payable"?"Dette · ":"Créance · ") + esc(o.commitment.label) + '</small>' : '') + (o.project ? '<small>Projet : ' + esc(o.project.name) + '</small>' : '') + (o.receipt_url ? '<small><a class="compta-receipt" href="' + esc(o.receipt_url) + '" target="_blank" rel="noopener noreferrer">Voir le justificatif</a></small>' : '') + '<small>Par : ' + esc(nomMembre(o.entrant)) + '</small>' + (o.rejection_reason ? '<small class="compta-rejection">Motif : ' + esc(o.rejection_reason) + '</small>' : '') + (o.reverses_transaction_id ? '<small>Contrepassation liée à : ' + esc(o.reverses_transaction_id) + '</small>' : '') + '</td><td>' + esc(o.account && o.account.name || "—") + '</td><td class="compta-montant ' + o.direction + '">' + (o.direction === "income" ? "+" : "−") + fcfa(o.amount) + '</td><td><span class="compta-status ' + statutClasse(o.status) + '">' + statutLabel(o.status) + '</span>' + (o.validateur ? '<small>Par : ' + esc(nomMembre(o.validateur)) + '</small>' : '') + '</td>' + (actions ? '<td class="compta-actions">' + actionsHtml + '</td>' : '') + '</tr>';
       }).join("") + '</tbody></table></div>';
   }
   function dashboardHtml() {
@@ -113,12 +113,13 @@
     var accounts = donnees.comptes;
     var commitments = donnees.access.admin ? donnees.engagements.filter(function(e){return e.status==="open"||e.status==="partial";}) : [];
     var commitmentField = donnees.access.admin ? '<label>Dette / créance liée (facultatif)<select name="commitment_id"><option value="">Aucun règlement lié</option>' + commitments.map(function(e){return '<option value="'+e.id+'">'+(e.kind==="payable"?"Dette à payer · ":"Créance à recevoir · ")+esc(e.label)+' · Reste '+fcfa(Number(e.amount)-Number(e.settled_amount))+'</option>';}).join("") + '</select></label>' : '';
+    var projectField = donnees.access.admin ? '<label>Projet lié (facultatif)<select name="project_id"><option value="">Aucun projet lié</option>' + donnees.projets.filter(function(p){return p.status!=="completed"&&p.status!=="cancelled";}).map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join("") + '</select></label>' : '';
     return (accounts.length ? '' : '<p class="compta-note">Aucune caisse n’est encore disponible pour ce compte. La comptabilité doit d’abord créer une caisse pour ton département.</p>') + '<section class="compta-card"><div class="compta-card-head"><div><span class="compta-eyebrow">SAISIE COMPTABLE</span><h2>Enregistrer une opération</h2></div></div>' +
       '<form class="compta-form" data-compta-form="operation">' +
       '<label>Type d’opération<select name="direction" required><option value="income">Recette</option><option value="expense">Dépense</option></select></label>' +
       '<label>Catégorie<select name="category_id" required>' + cats.map(function (c) { return '<option value="' + c.id + '">' + esc(c.label) + '</option>'; }).join("") + '</select></label>' +
       '<label>Caisse / compte<select name="account_id" required>' + accounts.map(function (a) { return '<option value="' + a.id + '">' + esc(a.name) + (a.department && a.department.nom ? " · " + esc(a.department.nom) : "") + '</option>'; }).join("") + '</select></label>' +
-      commitmentField +
+      commitmentField + projectField +
       '<label>Montant (FCFA)<input name="amount" type="number" min="1" step="1" inputmode="numeric" required placeholder="Ex. 25000"></label>' +
       '<label>Date de l’opération<input name="transaction_date" type="date" value="' + new Date().toISOString().slice(0,10) + '" required></label>' +
       '<label>Mode de paiement<select name="payment_method"><option value="cash">Espèces</option><option value="wave">Wave (saisie manuelle)</option><option value="orange_money">Orange Money</option><option value="mtn_money">MTN Mobile Money</option><option value="bank_transfer">Virement bancaire</option><option value="check">Chèque</option><option value="other">Autre</option></select></label>' +
@@ -156,7 +157,7 @@
   }
   function projetsHtml() {
     return '<section class="compta-card"><h2>Créer un projet</h2><form class="compta-form" data-compta-form="projet"><label>Nom du projet<input name="name" required maxlength="140" placeholder="Ex. Réhabilitation du bâtiment"></label><label>Budget cible (FCFA)<input name="target_amount" type="number" min="0"></label><label>Département<select name="department_id"><option value="">Église entière</option>'+donnees.departements.map(function(d){return '<option value="'+d.id+'">'+esc(d.nom)+'</option>';}).join("")+'</select></label><label>Date de début<input name="start_date" type="date"></label><label>Date de fin<input name="end_date" type="date"></label><label>État<select name="status"><option value="planned">Prévu</option><option value="active">En cours</option><option value="paused">En pause</option><option value="completed">Terminé</option></select></label><label class="full">Description<textarea name="description" rows="3" maxlength="1000"></textarea></label><div class="compta-form-actions full"><button class="bouton" type="submit">Créer le projet</button><span class="compta-form-message" role="status"></span></div></form></section>' +
-      '<section class="compta-card"><h2>Projets</h2>' + (donnees.projets.length ? '<div class="compta-project-list">' + donnees.projets.map(function(p){return '<article><span class="compta-status '+(p.status==="completed"?"ok":"attente")+'">'+esc(p.status)+'</span><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||"")+'</p><strong>'+(p.target_amount?fcfa(p.target_amount):"Budget non défini")+'</strong><small>'+(p.department&&p.department.nom?esc(p.department.nom):"Projet de l’église")+'</small></article>';}).join("")+'</div>' : '<div class="compta-empty">Aucun projet enregistré.</div>') + '</section>';
+      '<section class="compta-card"><h2>Projets</h2>' + (donnees.projets.length ? '<div class="compta-project-list">' + donnees.projets.map(function(p){var ops=operationsValidees().filter(function(o){return o.project_id===p.id;});var recettes=total(ops,"income"),depenses=total(ops,"expense");return '<article><span class="compta-status '+(p.status==="completed"?"ok":"attente")+'">'+esc(p.status)+'</span><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||"")+'</p><strong>'+(p.target_amount?fcfa(p.target_amount):"Budget non défini")+'</strong><div class="compta-project-finance"><small>Recettes liées : '+fcfa(recettes)+'</small><small>Dépenses liées : '+fcfa(depenses)+'</small><small>Solde net : '+fcfa(recettes-depenses)+'</small></div><small>'+(p.department&&p.department.nom?esc(p.department.nom):"Projet de l’église")+'</small></article>';}).join("")+'</div>' : '<div class="compta-empty">Aucun projet enregistré.</div>') + '</section>';
   }
   function engagementsHtml() {
     return '<section class="compta-card"><h2>Ajouter une dette ou une créance</h2><form class="compta-form" data-compta-form="engagement"><label>Nature<select name="kind"><option value="payable">Dette à payer</option><option value="receivable">Créance à recevoir</option></select></label><label>Intitulé<input name="label" required maxlength="160"></label><label>Personne / organisme<input name="counterparty" maxlength="160"></label><label>Montant total (FCFA)<input name="amount" type="number" min="1" required></label><label>Échéance<input name="due_date" type="date"></label><label>Département<select name="department_id"><option value="">Église entière</option>'+donnees.departements.map(function(d){return '<option value="'+d.id+'">'+esc(d.nom)+'</option>';}).join("")+'</select></label><label>Projet lié<select name="project_id"><option value="">Aucun</option>'+donnees.projets.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join("")+'</select></label><label class="full">Note<textarea name="note" rows="2"></textarea></label><div class="compta-form-actions full"><button class="bouton" type="submit">Enregistrer</button><span class="compta-form-message" role="status"></span></div></form></section>' +
@@ -287,27 +288,35 @@
     }
   }
   function actualiserFormulaireOperation(form, commitment) {
+    var projectSelect = form.querySelector("[name='project_id']");
+    var project = projectSelect && projectSelect.value ? donnees.projets.find(function(p){return p.id===projectSelect.value;}) : null;
     var direction = commitment ? (commitment.kind === "payable" ? "expense" : "income") : form.querySelector("[name='direction']").value;
     form.querySelector("[name='direction']").value = direction;
     var categories = donnees.categories.filter(function(c){return c.direction===direction;});
     form.querySelector("[name='category_id']").innerHTML = categories.map(function(c){return '<option value="'+c.id+'">'+esc(c.label)+'</option>';}).join("");
     var comptes = donnees.comptes;
-    if (commitment) {
+    var departmentCible = commitment ? commitment.department_id : project ? project.department_id : null;
+    if (commitment && project && commitment.department_id !== project.department_id) {
+      comptes = [];
+    } else if (commitment || project) {
       comptes = comptes.filter(function(a){
-        return commitment.department_id
-          ? a.scope==="department" && Number(a.department_id)===Number(commitment.department_id)
+        return departmentCible
+          ? a.scope==="department" && Number(a.department_id)===Number(departmentCible)
           : a.scope==="central";
       });
+    }
+    if (commitment) {
       var restant = Number(commitment.amount)-Number(commitment.settled_amount);
       form.querySelector("[name='amount']").max = String(restant);
       if (!form.querySelector("[name='description']").value) form.querySelector("[name='description']").value = "Règlement : "+commitment.label;
     } else {
       form.querySelector("[name='amount']").removeAttribute("max");
+      if (project && !form.querySelector("[name='description']").value) form.querySelector("[name='description']").value = "Opération projet : "+project.name;
     }
     form.querySelector("[name='account_id']").innerHTML = comptes.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+(a.department&&a.department.nom?" · "+esc(a.department.nom):"")+'</option>';}).join("");
   }
   function onChange(e) {
-    if (e.target.name === "direction" || e.target.name === "commitment_id") {
+    if (e.target.name === "direction" || e.target.name === "commitment_id" || e.target.name === "project_id") {
       var form = e.target.closest("form[data-compta-form='operation']");
       if (!form) return;
       var id = form.querySelector("[name='commitment_id']");
@@ -339,7 +348,7 @@
         department_id:departmentId, amount:Number(d.amount), currency:"XOF",
         transaction_date:d.transaction_date, payment_method:d.payment_method,
         description:d.description.trim(), counterparty:d.counterparty.trim()||null,
-        reference:d.reference.trim()||null, commitment_id:d.commitment_id||null, status:"pending"
+        reference:d.reference.trim()||null, commitment_id:d.commitment_id||null, project_id:d.project_id||null, status:"pending"
       }, d.justificatif);
     } else if (type === "caisse") {
       var scope = d.scope;
