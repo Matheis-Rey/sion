@@ -1790,7 +1790,7 @@
       }
       return Promise.all(jobs).then(function (results) {
         results.forEach(verifier);
-        return {
+        var result = {
           access: access,
           comptes: results[0].data || [],
           categories: results[1].data || [],
@@ -1803,11 +1803,39 @@
           clotures: access.admin ? (results[8].data || []) : [],
           paiement: access.admin ? results[9].data : null
         };
+        var paths = result.operations.map(function(o){return o.receipt_path;}).filter(Boolean);
+        if (!paths.length) return result;
+        return client.storage.from("accounting-receipts").createSignedUrls(paths, 3600)
+          .then(verifier)
+          .then(function(urls){
+            var byPath = {};
+            (urls || []).forEach(function(u){byPath[u.path]=u.signedUrl;});
+            result.operations.forEach(function(o){o.receipt_url=byPath[o.receipt_path]||null;});
+            return result;
+          }).catch(function(){return result;});
       });
     });
   }
-  function creerOperationComptable(data) {
-    return client.from("accounting_transactions").insert(data).select("*").single().then(verifier);
+  function creerOperationComptable(data, file) {
+    var piece = file && file.size ? file : null;
+    var mimeAutorises = ["application/pdf","image/jpeg","image/png","image/webp"];
+    if (piece && (!mimeAutorises.includes(piece.type) || piece.size > 10485760)) {
+      return Promise.reject(new Error("Le justificatif doit être un PDF ou une image JPG, PNG ou WEBP de 10 Mo maximum."));
+    }
+    var cheminPromise = piece ? client.rpc("current_member_id").then(verifier).then(function(memberId){
+      if (!memberId) throw new Error("Session membre introuvable.");
+      var extension = piece.type === "application/pdf" ? "pdf" : piece.type === "image/png" ? "png" : piece.type === "image/webp" ? "webp" : "jpg";
+      var chemin = "temp/" + memberId + "/" + Date.now() + "-" + Math.random().toString(36).slice(2,10) + "." + extension;
+      return client.storage.from("accounting-receipts").upload(chemin,piece,{contentType:piece.type,upsert:false})
+        .then(verifier).then(function(){return chemin;});
+    }) : Promise.resolve(null);
+    return cheminPromise.then(function(chemin){
+      if (chemin) data.receipt_path = chemin;
+      return client.from("accounting_transactions").insert(data).select("*").single().then(verifier).catch(function(err){
+        if (chemin) client.storage.from("accounting-receipts").remove([chemin]);
+        throw err;
+      });
+    });
   }
   function traiterOperationComptable(id, decision, motif) {
     var data = { status: decision };
