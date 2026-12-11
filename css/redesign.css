@@ -424,7 +424,7 @@ input:focus, select:focus, textarea:focus {
 
 /* Navigation des départements : liste complète du profil connecté */
 .nav-departements-liste{display:flex;flex-direction:column;gap:5px;padding:2px 0 8px}
-.nav-departements-liste .nav-departement-etiquette{display:block;width:100%;min-height:44px;padding:9px 12px 9px 39px;border-radius:9px;color:var(--sion-ink);font-size:inherit;font-weight:700;line-height:1.3;text-transform:uppercase}
+.nav-departements-liste .nav-departement-etiquette{display:block;width:100%;min-height:44px;padding:9px 12px 9px 39px;border-radius:9px;color:var(--sion-ink);font-size:inherit;font-weight:700;line-height:1.3;text-transform:uppercase !important}
 #nav-musique{margin-top:3px}
 
 
@@ -638,3 +638,5 @@ input:focus, select:focus, textarea:focus {
 @media(min-width:620px){.tp-indicateurs{grid-template-columns:repeat(4,minmax(0,1fr))}.tp-graphiques,.tp-grille-infos{grid-template-columns:repeat(2,minmax(0,1fr))}.tp-carte-graphique{min-height:285px}.tp-departements-carte{padding:20px}.tp-liste-departements{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}.tp-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:390px){.tp-bienvenue{align-items:flex-start;padding:18px 15px}.tp-actualiser{width:40px;justify-content:center;padding:0}.tp-actualiser span{display:none}.tp-indicateur{padding:11px 9px}.tp-indicateur-libelle{font-size:.68rem}.tp-indicateur-valeur{font-size:1.35rem}.tp-carte{padding:14px}}
 
+
+#nav-member-departments,.nav-departements-liste .nav-departement-etiquette,#accueil-departements { text-transform:uppercase !important; }
