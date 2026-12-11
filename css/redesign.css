@@ -571,3 +571,70 @@ input:focus, select:focus, textarea:focus {
   .musique-navigation-icon { width: 42px; height: 42px; }
   .musique-navigation-label { font-size: .84rem; }
 }
+
+
+
+/* Tableau de bord général du Pasteur — identité visuelle SION */
+.tableau-pasteur{display:grid;gap:18px;padding-bottom:36px}
+.tp-bienvenue{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:23px 22px;border:1px solid rgba(187,145,41,.28);border-radius:20px;background:linear-gradient(125deg,#fff 0%,#FCF4E9 100%);box-shadow:0 5px 18px rgba(19,34,25,.045)}
+.tp-sur-titre{margin:0 0 7px;color:#9A7723;font-size:.68rem;font-weight:850;letter-spacing:.14em}
+.tp-bienvenue h1{margin:0;color:#0F552B;font-size:clamp(1.35rem,4vw,1.9rem);line-height:1.18}
+.tp-bonjour{margin:7px 0 2px;color:#355A43;font-weight:700}
+.tp-date{margin:0;color:var(--sion-muted);font-size:.82rem;text-transform:capitalize}
+.tp-actualiser{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:42px;padding:8px 12px;border:1px solid rgba(15,85,43,.18);border-radius:12px;background:#fff;color:#0F552B;font-weight:750}
+.tp-chargement{padding:22px;border:1px dashed var(--sion-border);border-radius:15px;background:#fff;color:var(--sion-muted);text-align:center}
+.tp-indicateurs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tp-indicateur{display:grid;grid-template-columns:35px 1fr;align-items:center;column-gap:9px;row-gap:3px;min-width:0;padding:14px;border:1px solid var(--sion-border);border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(19,34,25,.035)}
+.tp-indicateur-icone{grid-row:span 2;display:grid;width:34px;height:34px;place-items:center;border-radius:11px;background:#EAF2EC;color:#0F552B;font-size:1.12rem}
+.tp-icone-or{background:#F7F0DE;color:#92701E}
+.tp-indicateur-libelle{color:var(--sion-muted);font-size:.73rem;line-height:1.25}
+.tp-indicateur-valeur{color:#0F552B;font-size:1.5rem;font-weight:850;line-height:1.2;font-variant-numeric:tabular-nums}
+.tp-indicateur small{grid-column:2;color:#89938B;font-size:.68rem}
+.tp-graphiques,.tp-grille-infos{display:grid;grid-template-columns:1fr;gap:13px}
+.tp-carte{min-width:0;padding:17px;border:1px solid var(--sion-border);border-radius:17px;background:#fff;box-shadow:0 3px 13px rgba(19,34,25,.035)}
+.tp-carte-entete{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}
+.tp-carte-entete h2{margin:0;color:#0F552B;font-size:1rem;font-weight:820}
+.tp-aide{margin:5px 0 0;color:var(--sion-muted);font-size:.76rem;line-height:1.45}
+.tp-lien{flex:none;padding:6px 0;border:0;background:transparent;color:#0F552B;font-size:.76rem;font-weight:800}
+.tp-barres-departements{display:grid;gap:11px}
+.tp-barre-ligne{display:grid;gap:5px}
+.tp-barre-libelle{display:flex;justify-content:space-between;gap:10px;color:#46564B;font-size:.78rem}
+.tp-barre-libelle strong{color:#0F552B;font-variant-numeric:tabular-nums}
+.tp-barre-fond{height:8px;overflow:hidden;border-radius:99px;background:#EDF1ED}
+.tp-barre-fond span{display:block;height:100%;min-width:0;border-radius:99px;background:#0F552B}
+.tp-barre-fond span.tp-barre-or{background:#BB9129}
+.tp-graphique-mois{min-height:170px}
+.tp-colonnes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:8px;height:150px;padding-top:8px}
+.tp-colonne{display:grid;grid-template-rows:17px 1fr 20px;align-items:end;gap:5px;min-width:0;text-align:center}
+.tp-colonne strong{color:#536257;font-size:.7rem;font-variant-numeric:tabular-nums}
+.tp-colonne-fond{display:flex;align-items:end;justify-content:center;height:100%;overflow:hidden;border-radius:7px 7px 3px 3px;background:#F1F4F1}
+.tp-colonne-fond span{display:block;width:70%;min-height:4px;border-radius:6px 6px 2px 2px;background:#0F552B}
+.tp-colonne-fond span.tp-colonne-or{background:#BB9129}
+.tp-colonne small{color:var(--sion-muted);font-size:.68rem;text-transform:capitalize}
+.tp-legende{text-align:center}
+.tp-liste{display:grid;gap:0}
+.tp-agenda-ligne{display:grid;grid-template-columns:58px 1fr;gap:11px;padding:11px 0;border-bottom:1px solid #EEF1EE}
+.tp-agenda-ligne:last-child{border-bottom:0}
+.tp-agenda-date{align-self:start;padding:7px 5px;border-radius:9px;background:#F5F0E3;color:#80621A;font-size:.72rem;font-weight:850;text-align:center;text-transform:capitalize}
+.tp-agenda-ligne div{display:grid;gap:4px;min-width:0}
+.tp-agenda-ligne strong{color:#304A38;font-size:.83rem}
+.tp-agenda-ligne small{color:var(--sion-muted);font-size:.73rem}
+.tp-vide{margin:0;padding:14px 8px;color:var(--sion-muted);font-size:.8rem;text-align:center}
+.tp-suivi-priere{display:flex;align-items:center;gap:13px;padding:13px;border-radius:13px;background:#F8F6EF}
+.tp-suivi-icone{display:grid;width:42px;height:42px;place-items:center;border-radius:13px;background:#F0E8D1;color:#85671C;font-size:1.35rem}
+.tp-suivi-priere strong{color:#0F552B;font-size:1.55rem;font-weight:850;font-variant-numeric:tabular-nums}
+.tp-suivi-priere p{margin:2px 0 0;color:var(--sion-muted);font-size:.75rem}
+.tp-liste-departements{display:grid;gap:0}
+.tp-departement-ligne{display:grid;grid-template-columns:13px minmax(0,1fr) auto;align-items:center;gap:5px 9px;padding:11px 0;border-bottom:1px solid #EEF1EE}
+.tp-departement-ligne:last-child{border-bottom:0}
+.tp-departement-puce{color:#BB9129;font-size:1.15rem;line-height:1}
+.tp-departement-ligne strong{color:#304A38;font-size:.82rem}
+.tp-departement-effectif{color:#0F552B;font-size:.75rem;font-weight:800;white-space:nowrap}
+.tp-departement-ligne small{grid-column:2/4;color:var(--sion-muted);font-size:.72rem}
+.tp-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tp-actions button{display:flex;align-items:center;gap:9px;min-height:52px;padding:10px 12px;border:1px solid var(--sion-border);border-radius:13px;background:#fff;color:#0F552B;font-weight:800;text-align:left}
+.tp-actions button span{font-size:.78rem}
+.tp-erreur{margin:0;padding:11px 13px;border:1px solid rgba(187,145,41,.3);border-radius:12px;background:#FCF8EE;color:#71591C;font-size:.78rem}
+@media(min-width:620px){.tp-indicateurs{grid-template-columns:repeat(4,minmax(0,1fr))}.tp-graphiques,.tp-grille-infos{grid-template-columns:repeat(2,minmax(0,1fr))}.tp-carte-graphique{min-height:285px}.tp-departements-carte{padding:20px}.tp-liste-departements{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}.tp-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:390px){.tp-bienvenue{align-items:flex-start;padding:18px 15px}.tp-actualiser{width:40px;justify-content:center;padding:0}.tp-actualiser span{display:none}.tp-indicateur{padding:11px 9px}.tp-indicateur-libelle{font-size:.68rem}.tp-indicateur-valeur{font-size:1.35rem}.tp-carte{padding:14px}}
+
