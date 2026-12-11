@@ -3214,6 +3214,20 @@
   }
 
   function ouvrirNotificationCentral(notification) {
+    if (notification.module === "temoignages" && notification.payload && notification.payload.temoignage_id) {
+      montrer("temoignages");
+      document.dispatchEvent(new CustomEvent("sion:ouvrir-module-temoignages", {
+        detail: { temoignageId: notification.payload.temoignage_id }
+      }));
+      if (!notification.read_at) {
+        SionApi.marquerNotificationLue(notification.id).then(function(resultat) {
+          notification.read_at = resultat.read_at;
+          actualiserBadgeNotifications();
+          afficherListeNotifications();
+        }).catch(function(){});
+      }
+      return;
+    }
     if (notification.read_at) {
       afficherDetailNotification(notification);
       return;
