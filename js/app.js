@@ -2295,7 +2295,7 @@
         afficherMessage(zone, "Une adresse e-mail valide est nécessaire pour envoyer l'accès à l'application.");
         return;
       }
-      if (modeFiche.type === "creation" && (passage || $("a-invite").value === "oui") && !$("a-inviteur").value) {
+      if (modeFiche.type === "creation" && !passage && $("a-invite").value === "oui" && !$("a-inviteur").value) {
         afficherMessage(zone, "Sélectionnez le membre qui a invité cette personne.");
         return;
       }
@@ -2333,9 +2333,8 @@
         deptPrincipal: (!passage && $("a-dept").value) ? Number($("a-dept").value) : null,
         deptSecondaires: passage ? [] : departementsChoisis(),
         telephoneWhatsapp: $("a-whatsapp").checked,
-        aEteInvite: passage || $("a-invite").value === "oui",
-        invitePar: passage ? $("a-inviteur").value :
-          ($("a-invite").value === "oui" ? $("a-inviteur").value : null)
+        aEteInvite: passage ? !!$("a-inviteur").value : $("a-invite").value === "oui",
+        invitePar: $("a-inviteur").value || null
       })
         .then(function (membreId) {
           if (passage) return { membreId: membreId, invitationEnvoyee: false, erreurInvitation: null };
