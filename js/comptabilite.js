@@ -278,8 +278,10 @@
     var corriger = e.target.closest("[data-contrepasser]");
     if (corriger) {
       if (!window.confirm("Créer une contrepassation complète de cette opération ? L’écriture initiale restera dans l’historique.")) return;
+      var motifCorrection = window.prompt("Indique le motif de la correction :");
+      if (!motifCorrection || !motifCorrection.trim()) return;
       var op = donnees.operations.find(function(o){return o.id===corriger.getAttribute("data-contrepasser");});
-      if (op) window.SionApi.contrepasserOperationComptable(op).then(function(){message="Contrepassation créée et envoyée en attente de validation.";return recharger();}).catch(function(err){message=err.message;render();});
+      if (op) window.SionApi.contrepasserOperationComptable(op,motifCorrection.trim()).then(function(){message="Contrepassation créée et envoyée en attente de validation.";return recharger();}).catch(function(err){message=err.message;render();});
     }
   }
   function onChange(e) {
