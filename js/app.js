@@ -3208,6 +3208,7 @@
     $("notification-detail-corps").textContent = notification.body || "";
     $("notification-detail-date").textContent = dateNotification(notification.created_at);
     $("btn-notification-ouvrir-programme").hidden = !notification.programme_id;
+    $("btn-notification-ouvrir-temoignage").hidden = !(notification.module === "temoignages" && notification.payload && notification.payload.temoignage_id);
     afficherMessage($("msg-notification-detail"), "");
     montrer("notification-detail");
   }
@@ -3248,6 +3249,11 @@
     $("btn-notifications-historique").addEventListener("click", function () {
       boiteNotifications.filtre = "historique";
       afficherListeNotifications();
+    });
+    $("btn-notification-ouvrir-temoignage").addEventListener("click", function () {
+      if (!notificationCourante || !notificationCourante.payload || !notificationCourante.payload.temoignage_id) return;
+      montrer("temoignages");
+      document.dispatchEvent(new CustomEvent("sion:ouvrir-module-temoignages", { detail: { temoignageId: notificationCourante.payload.temoignage_id } }));
     });
     $("btn-notification-ouvrir-programme").addEventListener("click", function () {
       if (!notificationCourante || !notificationCourante.programme_id) return;
