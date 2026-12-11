@@ -35,11 +35,13 @@
     if (!taches.length) return;
     taches.forEach(function (tache) {
       var carte = creer("article", "tache-personnelle-carte");
-      var dept = Array.isArray(tache.departments) ? tache.departments[0] : tache.departments;
+      var entry = Array.isArray(tache.department_entries) ? tache.department_entries[0] : tache.department_entries;
+      if (!entry) return;
+      var dept = Array.isArray(entry.departments) ? entry.departments[0] : entry.departments;
       carte.appendChild(creer("small", "tache-personnelle-departement", dept ? dept.nom : "Département"));
-      carte.appendChild(creer("strong", "tache-personnelle-titre", tache.title));
-      if (tache.description) carte.appendChild(creer("p", "tache-personnelle-description", tache.description));
-      carte.appendChild(creer("small", "tache-personnelle-echeance", "Échéance : " + dateLocale(tache.due_at)));
+      carte.appendChild(creer("strong", "tache-personnelle-titre", entry.title));
+      if (entry.description) carte.appendChild(creer("p", "tache-personnelle-description", entry.description));
+      carte.appendChild(creer("small", "tache-personnelle-echeance", "Échéance : " + dateLocale(entry.due_at)));
       var actions = creer("div", "tache-personnelle-actions");
       var select = document.createElement("select");
       select.className = "tache-personnelle-statut";
@@ -56,7 +58,7 @@
       save.addEventListener("click", function () {
         if (select.value === tache.status || save.disabled) return;
         save.disabled = true;
-        SionApi.modifierEntreeDepartement(tache.id, { status: select.value })
+        SionApi.modifierStatutTacheDepartement(tache.entry_id, select.value)
           .then(function () { return charger(dernierMembre, true); })
           .catch(function (err) {
             var message = SionApi.messageErreur(err);
