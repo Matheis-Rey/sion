@@ -1773,16 +1773,16 @@
   function listerComptabilite() {
     return accesComptabilite().then(function (access) {
       var jobs = [
-        client.from("accounting_accounts").select("*").order("name"),
+        client.from("accounting_accounts").select("*, department:departments(nom)").order("name"),
         client.from("accounting_categories").select("*").eq("active", true).order("direction").order("label"),
-        client.from("accounting_transactions").select("*").order("transaction_date", { ascending: false }).order("entered_at", { ascending: false }),
-        client.from("accounting_transaction_events").select("*").order("event_at", { ascending: false }).limit(300),
+        client.from("accounting_transactions").select("*, category:accounting_categories(label,code), account:accounting_accounts(name), department:departments(nom), entrant:members!accounting_transactions_entered_by_fkey(prenom,nom), validateur:members!accounting_transactions_validated_by_fkey(prenom,nom)").order("transaction_date", { ascending: false }).order("entered_at", { ascending: false }),
+        client.from("accounting_transaction_events").select("*, actor:members!accounting_transaction_events_actor_id_fkey(prenom,nom)").order("event_at", { ascending: false }).limit(300),
         client.from("departments").select("id,nom").order("nom")
       ];
       if (access.admin) {
-        jobs.push(client.from("accounting_budgets").select("*").order("start_date", { ascending: false }));
-        jobs.push(client.from("accounting_projects").select("*").order("created_at", { ascending: false }));
-        jobs.push(client.from("accounting_commitments").select("*").order("due_date"));
+        jobs.push(client.from("accounting_budgets").select("*, category:accounting_categories(label), department:departments(nom)").order("start_date", { ascending: false }));
+        jobs.push(client.from("accounting_projects").select("*, department:departments(nom)").order("created_at", { ascending: false }));
+        jobs.push(client.from("accounting_commitments").select("*, department:departments(nom), project:accounting_projects(name)").order("due_date"));
         jobs.push(client.from("accounting_period_closures").select("*").order("period_start", { ascending: false }));
         jobs.push(client.from("accounting_payment_settings").select("*").eq("id", 1).maybeSingle());
       }
@@ -1813,20 +1813,23 @@
     return client.from("accounting_transactions").update(data).eq("id", id).select("*").single().then(verifier);
   }
   function contrepasserOperationComptable(original) {
-    return client.from("accounting_transactions").insert({
-      direction: original.direction === "income" ? "expense" : "income",
-      category_id: original.category_id,
-      account_id: original.account_id,
-      department_id: original.department_id,
-      amount: original.amount,
-      currency: "XOF",
-      transaction_date: new Date().toISOString().slice(0,10),
-      payment_method: original.payment_method,
-      reference: original.reference || null,
-      description: "Contrepassation de l’opération " + original.id,
-      counterparty: original.counterparty || null,
-      reverses_transaction_id: original.id
-    }).select("*").single().then(verifier);
+    var codeCategorie = original.direction === "income" ? "OTHER_EXPENSE" : "OTHER_INCOME";
+    return client.from("accounting_categories").select("id").eq("code", codeCategorie).single().then(verifier).then(function (categorie) {
+      return client.from("accounting_transactions").insert({
+        direction: original.direction === "income" ? "expense" : "income",
+        category_id: categorie.id,
+        account_id: original.account_id,
+        department_id: original.department_id,
+        amount: original.amount,
+        currency: "XOF",
+        transaction_date: new Date().toISOString().slice(0,10),
+        payment_method: original.payment_method,
+        reference: original.reference || null,
+        description: "Contrepassation de l’opération " + original.id,
+        counterparty: original.counterparty || null,
+        reverses_transaction_id: original.id
+      }).select("*").single().then(verifier);
+    });
   }
   function creerCaisseComptable(data) {
     return client.from("accounting_accounts").insert(data).select("*").single().then(verifier);
