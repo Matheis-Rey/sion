@@ -2353,7 +2353,7 @@
         departementMembres = actifs;
         rendreMembresDepartement();
         if (window.SionDepartements && typeof window.SionDepartements.charger === "function") {
-          window.SionDepartements.charger(departementCourant.id);
+          window.SionDepartements.charger(departementCourant.id, membres, resultats[1] || []);
         }
         $("dep-chargement").hidden = true;
         $("dep-contenu").hidden = false;
