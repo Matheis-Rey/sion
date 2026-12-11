@@ -59,7 +59,7 @@
       base = base.concat([
         ["budgets","Budgets","▤"],["projets","Projets","◇"],
         ["engagements","Dettes et créances","⇄"],["rapports","Rapports","▥"],
-        ["historique","Historique","◷"],["wave","Paiement Wave","↗"]
+        ["clotures","Clôtures","▣"],["historique","Historique","◷"],["wave","Paiement Wave","↗"]
       ]);
     } else {
       base.push(["historique","Historique","◷"]);
@@ -161,13 +161,30 @@
   }
   function rapportsHtml() {
     var valides = operationsValidees();
-    var year = String(new Date().getFullYear());
-    var liste = valides.filter(function(o){return String(o.transaction_date).slice(0,4)===year;});
-    var revenus = total(liste,"income"), sorties = total(liste,"expense");
+    var now = new Date();
+    var today = now.toISOString().slice(0,10);
+    var month = today.slice(0,7);
+    var year = today.slice(0,4);
+    var jour = valides.filter(function(o){return String(o.transaction_date)===today;});
+    var mois = valides.filter(function(o){return String(o.transaction_date).slice(0,7)===month;});
+    var annee = valides.filter(function(o){return String(o.transaction_date).slice(0,4)===year;});
     var parCat = {};
-    liste.forEach(function(o){var key=(o.direction==="income"?"Recettes · ":"Dépenses · ")+(o.category&&o.category.label||"Autre");parCat[key]=(parCat[key]||0)+Number(o.amount);});
-    return '<section class="compta-card"><span class="compta-eyebrow">RAPPORT ANNUEL · '+year+'</span><h2>Synthèse comptable</h2><div class="compta-report-total"><div><small>Recettes validées</small><strong class="positif">'+fcfa(revenus)+'</strong></div><div><small>Dépenses validées</small><strong class="negatif">'+fcfa(sorties)+'</strong></div><div><small>Résultat net</small><strong>'+fcfa(revenus-sorties)+'</strong></div></div></section>' +
-      '<section class="compta-card"><h2>Détail par catégorie</h2>' + (Object.keys(parCat).length ? '<div class="compta-report-list">'+Object.keys(parCat).sort().map(function(k){return '<div><span>'+esc(k)+'</span><strong>'+fcfa(parCat[k])+'</strong></div>';}).join("")+'</div>' : '<div class="compta-empty">Aucune opération validée cette année.</div>') + '</section>';
+    annee.forEach(function(o){var key=(o.direction==="income"?"Recettes · ":"Dépenses · ")+(o.category&&o.category.label||"Autre");parCat[key]=(parCat[key]||0)+Number(o.amount);});
+    var parMois = {};
+    annee.forEach(function(o){var m=String(o.transaction_date).slice(0,7);if(!parMois[m])parMois[m]={income:0,expense:0};parMois[m][o.direction]+=Number(o.amount);});
+    var budgetHtml = donnees.budgets.filter(function(b){return b.start_date<=today && b.end_date>=today;}).map(function(b){
+      var depenses=valides.filter(function(o){return o.direction==="expense" && o.transaction_date>=b.start_date && o.transaction_date<=b.end_date && (!b.category_id || o.category_id===b.category_id) && (!b.department_id || o.department_id===b.department_id);}).reduce(function(s,o){return s+Number(o.amount);},0);
+      var pct=Math.min(100,Math.round(depenses/Number(b.amount)*100));
+      return '<div class="compta-budget-line"><span><strong>'+esc(b.name)+'</strong><small>'+fcfa(depenses)+' consommés sur '+fcfa(b.amount)+'</small></span><b>'+pct+'%</b><div><i style="width:'+pct+'%"></i></div></div>';
+    }).join("");
+    return '<section class="compta-card"><span class="compta-eyebrow">RAPPORTS · '+year+'</span><h2>Synthèse financière</h2><div class="compta-report-total"><div><small>Recettes du jour</small><strong class="positif">'+fcfa(total(jour,"income"))+'</strong></div><div><small>Dépenses du jour</small><strong class="negatif">'+fcfa(total(jour,"expense"))+'</strong></div><div><small>Résultat du jour</small><strong>'+fcfa(total(jour,"income")-total(jour,"expense"))+'</strong></div><div><small>Recettes du mois</small><strong class="positif">'+fcfa(total(mois,"income"))+'</strong></div><div><small>Dépenses du mois</small><strong class="negatif">'+fcfa(total(mois,"expense"))+'</strong></div><div><small>Résultat annuel</small><strong>'+fcfa(total(annee,"income")-total(annee,"expense"))+'</strong></div></div></section>' +
+      '<section class="compta-card"><h2>Évolution mensuelle</h2>' + (Object.keys(parMois).length ? '<div class="compta-table-wrap"><table class="compta-table"><thead><tr><th>Mois</th><th>Recettes</th><th>Dépenses</th><th>Solde</th></tr></thead><tbody>'+Object.keys(parMois).sort().map(function(m){var x=parMois[m];return '<tr><td>'+esc(m)+'</td><td class="positif">'+fcfa(x.income)+'</td><td class="negatif">'+fcfa(x.expense)+'</td><td>'+fcfa(x.income-x.expense)+'</td></tr>';}).join("")+'</tbody></table></div>' : '<div class="compta-empty">Aucune opération validée cette année.</div>') + '</section>' +
+      '<section class="compta-card"><h2>Détail par catégorie</h2>' + (Object.keys(parCat).length ? '<div class="compta-report-list">'+Object.keys(parCat).sort().map(function(k){return '<div><span>'+esc(k)+'</span><strong>'+fcfa(parCat[k])+'</strong></div>';}).join("")+'</div>' : '<div class="compta-empty">Aucune opération validée cette année.</div>') + '</section>' +
+      '<section class="compta-card"><h2>Suivi de consommation des budgets en cours</h2>' + (budgetHtml || '<div class="compta-empty">Aucun budget actif à ce jour.</div>') + '</section>';
+  }
+  function cloturesHtml() {
+    return '<section class="compta-card"><h2>Clôturer une période</h2><p class="compta-note">Une période clôturée devient non modifiable : aucune nouvelle opération ne pourra être enregistrée sur ses dates.</p><form class="compta-form" data-compta-form="cloture"><label>Début de période<input name="period_start" type="date" required></label><label>Fin de période<input name="period_end" type="date" required></label><label class="full">Note / motif (facultatif)<textarea name="note" rows="2" maxlength="500"></textarea></label><div class="compta-form-actions full"><button class="bouton" type="submit">Clôturer la période</button><span class="compta-form-message" role="status"></span></div></form></section>' +
+      '<section class="compta-card"><h2>Périodes clôturées</h2>' + (donnees.clotures.length ? '<div class="compta-history-list">'+donnees.clotures.map(function(c){return '<article><span class="compta-history-dot"></span><div><strong>'+dateFr(c.period_start)+' au '+dateFr(c.period_end)+'</strong><small>Clôturée le '+dateHeure(c.closed_at)+'</small><small>'+esc(c.note||"Aucune note")+'</small></div></article>';}).join("")+'</div>' : '<div class="compta-empty">Aucune période clôturée.</div>') + '</section>';
   }
   function historiqueHtml() {
     return '<section class="compta-card"><h2>Journal des actions</h2><p class="compta-muted">Chaque création, validation et rejet laisse une trace non modifiable.</p>' + (donnees.historique.length ? '<div class="compta-history-list">'+donnees.historique.map(function(e){return '<article><span class="compta-history-dot"></span><div><strong>'+(e.event_type==="created"?"Opération enregistrée":e.event_type==="validated"?"Opération validée":"Opération rejetée")+'</strong><small>'+nomMembre(e.actor)+' · '+dateHeure(e.event_at)+'</small><small>Référence : '+esc(e.transaction_id)+'</small></div></article>';}).join("")+'</div>' : '<div class="compta-empty">Aucune action enregistrée.</div>') + '</section>';
@@ -186,6 +203,7 @@
       onglet === "projets" ? projetsHtml() :
       onglet === "engagements" ? engagementsHtml() :
       onglet === "rapports" ? rapportsHtml() :
+      onglet === "clotures" ? cloturesHtml() :
       onglet === "historique" ? historiqueHtml() : waveHtml();
     root.innerHTML = '<header class="compta-header"><div><span class="compta-eyebrow">SION · GESTION FINANCIÈRE</span><h1>Comptabilité</h1><p>Suivi des recettes, dépenses et ressources de l’église.</p></div><span class="compta-currency">FCFA · XOF</span></header>' +
       navHtml() + (message ? '<p class="compta-alert" role="status">' + esc(message) + '</p>' : '') + content;
@@ -296,6 +314,8 @@
         name:d.name.trim(), target_amount:numOrNull(d.target_amount), department_id:numOrNull(d.department_id),
         start_date:d.start_date||null, end_date:d.end_date||null, status:d.status, description:d.description||null
       });
+    } else if (type === "cloture") {
+      action = window.SionApi.cloturerPeriodeComptable({ period_start:d.period_start, period_end:d.period_end, note:d.note||null });
     } else if (type === "engagement") {
       action = window.SionApi.creerEngagementComptable({
         kind:d.kind, label:d.label.trim(), counterparty:d.counterparty.trim()||null,
