@@ -1660,10 +1660,13 @@
       if (!u) throw new Error("Session absente.");
       return chargerMaFiche(u.id).then(function(ctx) {
         if (!ctx.membre || !ctx.membre.id) throw new Error("Compte membre actif nécessaire.");
+        var id = window.crypto && crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(ch){var r=Math.random()*16|0;return (ch==="x"?r:(r&3|8)).toString(16);});
         return client.from("temoignages").insert({
-          auteur_id:ctx.membre.id,type_temoignage:"ecrit",
+          id:id,auteur_id:ctx.membre.id,type_temoignage:"ecrit",
           contenu_texte:String(texte||"").trim(),afficher_nom:afficherNom===true
-        }).select("id,statut,soumis_le").single().then(verifier);
+        }).then(verifier).then(function(){
+          return client.from("temoignages_visibles").select("id,statut,soumis_le").eq("id",id).single().then(verifier);
+        });
       });
     });
   }
@@ -1672,14 +1675,15 @@
       if (!u) throw new Error("Session absente.");
       return chargerMaFiche(u.id).then(function(ctx) {
         if (!ctx.membre || !ctx.membre.id) throw new Error("Compte membre actif nécessaire.");
-        var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("audio-"+Date.now());
+        var id = window.crypto && crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(ch){var r=Math.random()*16|0;return (ch==="x"?r:(r&3|8)).toString(16);});
         var ext = file.type.indexOf("ogg")>=0 ? "ogg" : file.type.indexOf("mp4")>=0 ? "m4a" : file.type.indexOf("mpeg")>=0 ? "mp3" : "webm";
         var path = ctx.membre.id + "/" + id + "." + ext;
         return client.from("temoignages").insert({
-          auteur_id:ctx.membre.id,type_temoignage:"audio",audio_path:path,afficher_nom:afficherNom===true
-        }).select("id,statut,soumis_le").single().then(verifier).then(function(row) {
-          return client.storage.from("temoignages-audio").upload(path,file,{contentType:(file.type||"audio/webm").split(";")[0],upsert:false})
-            .then(verifier).then(function(){return row;});
+          id:id,auteur_id:ctx.membre.id,type_temoignage:"audio",audio_path:path,afficher_nom:afficherNom===true
+        }).then(verifier).then(function() {
+          return client.storage.from("temoignages-audio").upload(path,file,{contentType:(file.type||"audio/webm").split(";")[0],upsert:false});
+        }).then(verifier).then(function(){
+          return client.from("temoignages_visibles").select("id,statut,soumis_le").eq("id",id).single().then(verifier);
         });
       });
     });
