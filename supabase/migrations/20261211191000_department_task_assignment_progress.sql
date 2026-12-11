@@ -289,3 +289,80 @@ begin
   return new;
 end;
 $$;
+
+-- Les responsables actifs ont accès à l'espace opérationnel même si leur affectation
+-- de membre n'est pas présente dans member_departments.
+drop policy if exists department_entries_read_department on public.department_entries;
+create policy department_entries_read_department
+on public.department_entries for select to authenticated
+using (
+  (select public.session_ok()) and (
+    (select public.is_pastor()) or exists (
+      select 1 from public.member_departments md
+      where md.member_id = (select public.current_member_id())
+        and md.department_id = department_entries.department_id
+    ) or exists (
+      select 1 from public.department_leaders dl
+      where dl.member_id = (select public.current_member_id())
+        and dl.department_id = department_entries.department_id
+        and dl.statut = 'actif'
+    )
+  )
+);
+
+drop policy if exists department_task_progress_read_department on public.department_task_progress;
+create policy department_task_progress_read_department
+on public.department_task_progress for select to authenticated
+using (
+  (select public.session_ok()) and (
+    (select public.is_pastor()) or exists (
+      select 1 from public.member_departments md
+      where md.member_id = (select public.current_member_id())
+        and md.department_id = department_task_progress.department_id
+    ) or exists (
+      select 1 from public.department_leaders dl
+      where dl.member_id = (select public.current_member_id())
+        and dl.department_id = department_task_progress.department_id
+        and dl.statut = 'actif'
+    )
+  )
+);
+
+drop policy if exists department_task_progress_insert_leader on public.department_task_progress;
+create policy department_task_progress_insert_leader
+on public.department_task_progress for insert to authenticated
+with check (
+  (select public.session_ok()) and (
+    (select public.is_pastor()) or (
+      exists (
+        select 1 from public.department_leaders dl
+        where dl.member_id = (select public.current_member_id())
+          and dl.department_id = department_task_progress.department_id
+          and dl.statut = 'actif'
+      ) and exists (
+        select 1 from public.department_entries de
+        where de.id = department_task_progress.entry_id
+          and de.department_id = department_task_progress.department_id
+          and de.entry_type = 'task'
+      )
+    )
+  )
+);
+
+drop policy if exists department_entry_events_read_department on public.department_entry_events;
+create policy department_entry_events_read_department
+on public.department_entry_events for select to authenticated
+using (
+  (select public.session_ok()) and (
+    (select public.is_pastor()) or exists (
+      select 1 from public.member_departments md
+      where md.member_id = (select public.current_member_id())
+        and md.department_id = department_entry_events.department_id
+    ) or exists (
+      select 1 from public.department_leaders dl
+      where dl.member_id = (select public.current_member_id())
+        and dl.department_id = department_entry_events.department_id
+        and dl.statut = 'actif'
+    )
+  )
+);
