@@ -9,7 +9,7 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/style.css?v=10">
-<link rel="stylesheet" href="css/redesign.css?v=17">
+<link rel="stylesheet" href="css/redesign.css?v=18">
 <link rel="stylesheet" href="css/mediatheque.css?v=3">
 </head>
 <body>
@@ -248,7 +248,7 @@
 
 <!-- Accueil membre -->
 <div id="vue-accueil" class="vue" hidden>
-  <main class="contenu accueil-contenu">
+  <main id="accueil-espace-membre" class="contenu accueil-contenu">
     <section class="accueil-bienvenue carte">
       <p class="accueil-sur-titre">ÉGLISE SION</p>
       <h1 id="accueil-salutation">Bienvenue dans votre espace</h1>
@@ -276,6 +276,58 @@
       <h2>Besoin d'aide ?</h2>
       <button type="button" class="accueil-aide" data-sion-nav="menu-aide"><span class="accueil-icone">?</span><span><strong>Aide et support</strong><small>Consulter le guide ou contacter le support</small></span><span aria-hidden="true">›</span></button>
     </section>
+  </main>
+
+  <main id="accueil-tableau-pasteur" class="contenu tableau-pasteur" hidden>
+    <section class="tp-bienvenue">
+      <div>
+        <p class="tp-sur-titre">ÉGLISE SION · ESPACE PASTORAL</p>
+        <h1>Vue générale de l'Église</h1>
+        <p id="tp-bonjour" class="tp-bonjour">Bienvenue</p>
+        <p id="tp-date" class="tp-date"></p>
+      </div>
+      <button id="tp-actualiser" class="tp-actualiser" type="button" aria-label="Actualiser les données du tableau de bord">↻ <span>Actualiser</span></button>
+    </section>
+    <div id="tp-chargement" class="tp-chargement" role="status">Chargement des données de l'Église…</div>
+    <div id="tp-contenu" hidden>
+      <section class="tp-indicateurs" aria-label="Indicateurs généraux">
+        <article class="tp-indicateur"><span class="tp-indicateur-icone">♧</span><span class="tp-indicateur-libelle">Membres actifs</span><strong id="tp-membres" class="tp-indicateur-valeur">—</strong><small>Comptes actifs</small></article>
+        <article class="tp-indicateur"><span class="tp-indicateur-icone tp-icone-or">◎</span><span class="tp-indicateur-libelle">Personnes de passage</span><strong id="tp-visiteurs" class="tp-indicateur-valeur">—</strong><small>Visiteurs enregistrés</small></article>
+        <article class="tp-indicateur"><span class="tp-indicateur-icone">▦</span><span class="tp-indicateur-libelle">Départements</span><strong id="tp-departements" class="tp-indicateur-valeur">—</strong><small>Espaces de service</small></article>
+        <article class="tp-indicateur"><span class="tp-indicateur-icone tp-icone-or">◷</span><span class="tp-indicateur-libelle">Activités à venir</span><strong id="tp-evenements" class="tp-indicateur-valeur">—</strong><small>Événements programmés</small></article>
+      </section>
+      <section class="tp-graphiques">
+        <article class="tp-carte tp-carte-graphique">
+          <div class="tp-carte-entete"><div><p class="tp-sur-titre">RÉPARTITION</p><h2>Effectifs par département</h2></div></div>
+          <div id="tp-repartition" class="tp-barres-departements"></div>
+        </article>
+        <article class="tp-carte tp-carte-graphique">
+          <div class="tp-carte-entete"><div><p class="tp-sur-titre">ÉVOLUTION</p><h2>Nouveaux membres</h2><p class="tp-aide">Inscriptions des six derniers mois</p></div></div>
+          <div id="tp-evolution" class="tp-graphique-mois"></div>
+        </article>
+      </section>
+      <section class="tp-grille-infos">
+        <article class="tp-carte">
+          <div class="tp-carte-entete"><div><p class="tp-sur-titre">AGENDA</p><h2>Prochaines activités</h2></div><button type="button" class="tp-lien" data-tp-page="onglet-evenements">Tout voir ›</button></div>
+          <div id="tp-agenda" class="tp-liste"></div>
+        </article>
+        <article class="tp-carte">
+          <div class="tp-carte-entete"><div><p class="tp-sur-titre">ACCOMPAGNEMENT</p><h2>Suivi pastoral</h2></div><button type="button" class="tp-lien" data-tp-page="menu-priere-recues">Ouvrir ›</button></div>
+          <div class="tp-suivi-priere"><span class="tp-suivi-icone">♡</span><div><strong id="tp-prieres">—</strong><p>Sujets de prière en attente ou en cours</p></div></div>
+          <p id="tp-prieres-note" class="tp-aide">Les informations sont visibles selon vos autorisations.</p>
+        </article>
+      </section>
+      <section class="tp-carte tp-departements-carte">
+        <div class="tp-carte-entete"><div><p class="tp-sur-titre">ORGANISATION</p><h2>Les 9 départements</h2><p class="tp-aide">Effectifs et responsables enregistrés</p></div><button type="button" class="tp-lien" data-tp-page="menu-responsables">Responsables ›</button></div>
+        <div id="tp-liste-departements" class="tp-liste-departements"></div>
+      </section>
+      <section class="tp-actions">
+        <button type="button" data-tp-page="onglet-membres">♧ <span>Annuaire des membres</span></button>
+        <button type="button" data-tp-page="menu-responsables">◇ <span>Responsables</span></button>
+        <button type="button" data-tp-page="onglet-evenements">▦ <span>Événements</span></button>
+      </section>
+      <p id="tp-erreur" class="tp-erreur" role="status" hidden></p>
+    </div>
   </main>
 </div>
 
@@ -1175,9 +1227,9 @@
 <script src="js/config.js?v=19"></script>
 <script src="js/firebase.js?v=22"></script>
 <script src="js/supabase.js?v=19"></script>
-<script src="js/api.js?v=53"></script>
+<script src="js/api.js?v=54"></script>
 <script src="js/photo.js?v=19"></script>
-<script src="js/app.js?v=70"></script>
+<script src="js/app.js?v=71"></script>
 <script src="js/music-module.js?v=63"></script>
 <script src="js/mediatheque.js?v=7"></script>
 </body>
