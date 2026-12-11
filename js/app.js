@@ -239,7 +239,8 @@
     }
     if (vueActuelle === "accueil" && etat.membre && window.SionTachesPersonnelles) {
       window.SionTachesPersonnelles.charger(etat.membre.id);
-    }\n  }
+    }
+  }
 
   function initialiserNavigation() {
     var menuDesktop = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
