@@ -102,11 +102,11 @@ begin
       if v_commitment.department_id is distinct from new.department_id then
         raise exception 'Le département de l’opération doit correspondre à celui de la dette ou créance.';
       end if;
-      if (v_commitment.kind = 'payable' and new.direction <> 'expense')
-         or (v_commitment.kind = 'receivable' and new.direction <> 'income') then
-        raise exception 'Le sens de l’opération ne correspond pas à la dette ou créance liée.';
-      end if;
       if new.reverses_transaction_id is null then
+        if (v_commitment.kind = 'payable' and new.direction <> 'expense')
+           or (v_commitment.kind = 'receivable' and new.direction <> 'income') then
+          raise exception 'Le sens de l’opération ne correspond pas à la dette ou créance liée.';
+        end if;
         if v_commitment.status not in ('open','partial')
            or new.amount > (v_commitment.amount - v_commitment.settled_amount) then
           raise exception 'Le montant dépasse le reste dû ou cette dette/créance est déjà soldée.';
