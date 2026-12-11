@@ -310,6 +310,13 @@
         window.SionOuvrirGroupeMusical();
         return;
       }
+      // La Comptabilité est aussi listée parmi les départements du Pasteur :
+      // son étiquette doit ouvrir le module dédié, pas l'alerte générique.
+      if (cle === "comptabilité" || cle === "comptabilite") {
+        montrer("comptabilite");
+        document.dispatchEvent(new CustomEvent("sion:ouvrir-module-comptabilite"));
+        return;
+      }
       if (cle === "écodim" || cle === "ecodim") {
         ouvrirEcodim();
         return;
