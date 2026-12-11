@@ -904,7 +904,20 @@
           return referencesPromise.then(function () {
             etat = donnees;
             afficherFiche();
-            montrer("accueil");
+            var notificationParams = new URLSearchParams(window.location.search);
+            var rdvDeepLink = notificationParams.get("rdvId");
+            var temoignageDeepLink = notificationParams.get("temoignageId");
+            if (rdvDeepLink) {
+              montrer("rendez-vous-pastoraux");
+              document.dispatchEvent(new CustomEvent("sion:ouvrir-module-rdv-pastoraux", { detail: { rdvId: rdvDeepLink } }));
+              window.history.replaceState({}, document.title, window.location.pathname);
+            } else if (temoignageDeepLink) {
+              montrer("temoignages");
+              document.dispatchEvent(new CustomEvent("sion:ouvrir-module-temoignages", { detail: { temoignageId: temoignageDeepLink } }));
+              window.history.replaceState({}, document.title, window.location.pathname);
+            } else {
+              montrer("accueil");
+            }
             if (estPasteur()) { chargerTableauPasteur(); }
             chargerParametres();
           });
