@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v89-pastoral-home-availability";
+var VERSION = "sion-v96-accounting-access-restrictions";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -39,6 +39,7 @@ var FICHIERS = [
   "css/mediatheque.css",
   "css/temoignages.css",
   "css/rendez-vous-pastoraux.css",
+  "css/comptabilite.css",
   "js/config.js",
   "js/firebase.js",
   "js/supabase.js",
@@ -50,6 +51,7 @@ var FICHIERS = [
   "js/mediatheque.js",
   "js/temoignages.js",
   "js/rendez-vous-pastoraux.js",
+  "js/comptabilite.js",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/logo.webp"

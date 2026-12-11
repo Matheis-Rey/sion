@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/redesign.css?v=18">
 <link rel="stylesheet" href="css/mediatheque.css?v=5">
 <link rel="stylesheet" href="css/temoignages.css?v=1"><link rel="stylesheet" href="css/rendez-vous-pastoraux.css?v=2">
+<link rel="stylesheet" href="css/comptabilite.css?v=4">
 </head>
 <body>
 
@@ -47,6 +48,7 @@
   </section>
   <section class="nav-section">
     <h2>GESTION ET ASSISTANCE</h2>
+    <button id="menu-comptabilite" type="button" data-sion-nav="menu-comptabilite" hidden><span class="nav-symbol">▤</span>Comptabilité</button>
     <button type="button" data-sion-nav="onglet-plus"><span class="nav-symbol">⌘</span>Plus et outils</button>
     <button type="button" data-sion-nav="menu-aide"><span class="nav-symbol">?</span>Aide et support</button>
     <button type="button" data-sion-nav="menu-parametres"><span class="nav-symbol">⚙</span>Paramètres</button>
@@ -154,9 +156,11 @@
         <li>Les informations familiales facultatives : conjoint, enfants, dates de naissance et photos des enfants.</li>
         <li>Votre rôle dans l'Église : fonctions, départements, responsabilités et autorisations.</li>
         <li>Les informations de connexion et un journal des actions importantes (création de compte, modification d'une fiche, nomination, etc.).</li>
+        <li>Les opérations de comptabilité générale : recettes, dépenses, caisses, budgets, projets, dettes et créances, références de paiement et justificatifs transmis.</li>
+        <li>Les traces comptables de saisie, validation, rejet et contrepassation, avec l'identité de l'auteur et la date de l'action.</li>
       </ul>
       <p>Les personnes de passage sont enregistrées sans compte : nom, prénom, téléphone, situation matrimoniale, baptêmes, commune ou localité et quartier.</p>
-      <p>Quand de nouvelles fonctions seront ouvertes (par exemple sujets de prière, rendez-vous pastoraux, témoignages, présences, comptabilité), cette politique sera mise à jour pour les décrire.</p>
+      <p>Les données comptables sont accessibles uniquement au Pasteur et aux personnes autorisées par lui. Les responsables de département ne peuvent consulter que les opérations et la caisse de leur propre département. Les justificatifs comptables sont conservés dans un espace privé.</p>
 
       <h2>3. Pourquoi ces informations ?</h2>
       <p>Pour gérer la vie de l'Église : enregistrer les membres et les personnes de passage, organiser les départements et les responsables, vous joindre, administrer l'application et vous envoyer les messages liés à votre compte (accès, code de vérification).</p>
@@ -1170,6 +1174,8 @@
   </main>
 </div>
 
+<div id="vue-comptabilite" class="vue" hidden><main class="contenu"><div id="comptabilite-contenu"></div></main></div>
+
 <!-- Événements : détail -->
 <div id="vue-evenement" class="vue" hidden>
   <main class="contenu">
@@ -1243,9 +1249,10 @@
 <script src="js/config.js?v=19"></script>
 <script src="js/firebase.js?v=22"></script>
 <script src="js/supabase.js?v=19"></script>
-<script src="js/api.js?v=57"></script>
+<script src="js/api.js?v=67"></script>
 <script src="js/photo.js?v=19"></script>
-<script src="js/app.js?v=78"></script>
+<script src="js/app.js?v=79"></script>
+<script src="js/comptabilite.js?v=13"></script>
 <script src="js/music-module.js?v=63"></script>
 <script src="js/mediatheque.js?v=9"></script>
 <script src="js/temoignages.js?v=1"></script><script src="js/rendez-vous-pastoraux.js?v=2"></script>
