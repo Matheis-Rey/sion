@@ -180,7 +180,7 @@
     if ($("accueil-tableau-pasteur")) { $("accueil-tableau-pasteur").hidden = !estPasteur(); }
     if (etat.membre) {
       $("nav-member-name").textContent = nomComplet(etat.membre) || "Mon espace SION";
-      $("nav-member-departments").textContent = (etat.departements_accessibles || etat.departements || []).map(function (d) { return d.nom; }).join(" · ") || "Aucun département";
+      $("nav-member-departments").textContent = ((etat.departements_accessibles || etat.departements || []).map(function (d) { return String(d.nom || "").toLocaleUpperCase("fr-FR"); }).join(" · ") || "Aucun département").toLocaleUpperCase("fr-FR");
       var avatarNavigation = $("nav-member-avatar");
       if (avatarNavigation) {
         remplirAvatar(avatarNavigation, etat.membre);
@@ -193,7 +193,7 @@
       $("accueil-salutation").textContent = (heure < 12 ? "Bonjour" : (heure < 18 ? "Bon après-midi" : "Bonsoir")) + " " + (etat.membre.prenom || "");
       var departements = etat.departements_accessibles || etat.departements || [];
       $("accueil-section-departements").hidden = departements.length === 0;
-      $("accueil-departements").textContent = departements.map(function (d) { return d.nom; }).join(" · ");
+      $("accueil-departements").textContent = departements.map(function (d) { return String(d.nom || "").toLocaleUpperCase("fr-FR"); }).join(" · ");
 
       // Afficher tous les départements du membre dans la barre latérale.
       var listeDepartementsNav = $("nav-departements-liste");
@@ -202,6 +202,7 @@
         departements.forEach(function (departement) {
           var boutonDepartement = creer("button", "nav-departement-etiquette", String(departement.nom || "").toLocaleUpperCase("fr-FR"));
           boutonDepartement.type = "button";
+          boutonDepartement.style.textTransform = "uppercase";
           boutonDepartement.setAttribute("data-sion-departement", departement.nom);
           boutonDepartement.setAttribute("aria-label", "Ouvrir l'espace " + departement.nom);
           listeDepartementsNav.appendChild(boutonDepartement);
