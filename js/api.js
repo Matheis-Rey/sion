@@ -2091,7 +2091,7 @@
   }
 
   window.SionApi = {
-    version: "50",
+    version: "51",
     listerPublicationsActualites:listerPublicationsActualites,
     chargerPublicationActualite:chargerPublicationActualite,
     listerReactionsActualites:listerReactionsActualites,
