@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v108-event-targeting-guard";
+var VERSION = "sion-v122-feed-auto-departments";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -41,12 +41,14 @@ var FICHIERS = [
   "css/rendez-vous-pastoraux.css",
   "css/comptabilite.css",
   "css/tableaux-departements.css",
+  "css/actualites.css",
   "js/config.js",
   "js/firebase.js",
   "js/supabase.js",
   "js/api.js",
   "js/photo.js",
   "js/app.js",
+  "js/actualites.js",
   "js/departements.js",
   "js/taches-personnelles.js",
   "js/pointage-general.js",

@@ -1549,17 +1549,12 @@
   }
 
   function creerChantMusique(p) {
-    return client.from("music_songs")
-      .insert({
-        titre: p.titre,
-        tonalite: p.tonalite || null,
-        mode: p.mode || "majeur",
-        informations: p.informations || null,
-        lien_externe: p.lien_externe || null
-      })
-      .select("id")
-      .single()
-      .then(verifier);
+    return client.rpc("creer_chant_musique", {
+      p_titre: p.titre,
+      p_lien: p.lien_externe,
+      p_tonalite: p.tonalite || null,
+      p_mode: p.mode || "majeur"
+    }).then(verifier);
   }
 
   function modifierChantMusique(id, p) {
@@ -1771,8 +1766,8 @@
   function modifierEvenementMediatheque(id,data) {
     return client.from("mediatheque_evenements").update(data).eq("id",id).select("*").single().then(function(r){if(r.error)throw r.error;return r.data;});
   }
-  function envoyerFichierMediatheque(file,eventId,type,onProgress) {
-    return mediathequeAction({action:"prepare_upload",evenement_id:eventId||null,type_fichier:type,nom_fichier:file.name,type_mime:file.type,taille_octets:file.size})
+  function envoyerFichierMediatheque(file,eventId,type,onProgress,telechargementAutorise) {
+    return mediathequeAction({action:"prepare_upload",evenement_id:eventId||null,type_fichier:type,nom_fichier:file.name,type_mime:file.type,taille_octets:file.size,telechargement_autorise:telechargementAutorise!==false})
       .then(function(p){
         var encodedPath=p.path.split("/").map(encodeURIComponent).join("/");
         var url=cfg.SUPABASE_URL+"/storage/v1/object/upload/sign/mediatheque/"+encodedPath+"?token="+encodeURIComponent(p.token);
@@ -1871,7 +1866,7 @@
     }).then(verifier);
   }
   function traiterRdvPastoral(id, action, nouveauDebut, motif) {
-    return client.rpc("traiter_rdv_pastoral",{
+    return client.rpc("traiter_rdv_pastoral_securise",{
       p_rdv_id:id,p_action:action,p_nouveau_debut:nouveauDebut||null,p_motif:motif||null
     }).then(verifier);
   }
@@ -1909,7 +1904,7 @@
   function accesComptabilite() {
     return client.rpc("has_permission", { p: "gerer_comptabilite" }).then(function (r) {
       verifier(r);
-      if (r.data) return { admin: true, departements: [] };
+      if (r.data) return { admin: true, centralAdmin: true, departements: [] };
       return client.rpc("current_member_id").then(function (m) {
         verifier(m);
         if (!m.data) throw new Error("Accès comptable réservé aux personnes autorisées.");
@@ -1919,7 +1914,7 @@
           .then(function (d) {
             verifier(d);
             if (!d.data || !d.data.length) throw new Error("Accès comptable réservé aux personnes autorisées.");
-            return { admin: false, departements: d.data || [] };
+            return { admin: true, centralAdmin: false, departements: d.data || [] };
           });
       });
     });
@@ -1938,8 +1933,10 @@
         jobs.push(client.from("accounting_budgets").select("*, category:accounting_categories(label), department:departments(nom)").order("start_date", { ascending: false }));
         jobs.push(client.from("accounting_commitments").select("*, department:departments(nom), project:accounting_projects(name)").order("due_date"));
         jobs.push(client.from("accounting_period_closures").select("*").order("period_start", { ascending: false }));
-        jobs.push(client.from("accounting_payment_settings").select("*").eq("id", 1).maybeSingle());
         jobs.push(client.from("accounting_admin_events").select("*, actor:members!accounting_admin_events_actor_id_fkey(prenom,nom)").order("event_at", { ascending: false }).limit(300));
+      }
+      if (access.centralAdmin) {
+        jobs.push(client.from("accounting_payment_settings").select("*").eq("id", 1).maybeSingle());
       }
       return Promise.all(jobs).then(function (results) {
         results.forEach(verifier);
@@ -1954,8 +1951,8 @@
           budgets: access.admin ? (results[6].data || []) : [],
           engagements: access.admin ? (results[7].data || []) : [],
           clotures: access.admin ? (results[8].data || []) : [],
-          paiement: access.admin ? results[9].data : null,
-          auditAdmin: access.admin ? (results[10].data || []) : []
+          paiement: access.centralAdmin ? results[10].data : null,
+          auditAdmin: access.admin ? (results[9].data || []) : []
         };
         var paths = result.operations.map(function(o){return o.receipt_path;}).filter(Boolean);
         if (!paths.length) return result;
@@ -2041,8 +2038,80 @@
     }).eq("id", 1).select("*").single().then(verifier);
   }
 
+  /* ---------- Fil d'actualite SION ---------- */
+  function listerPublicationsActualites() {
+    return client.from("sion_publications").select("*")
+      .eq("statut","publie")
+      .order("est_epinglee",{ascending:false})
+      .order("publie_le",{ascending:false})
+      .limit(40).then(verifier);
+  }
+  function chargerPublicationActualite(id) {
+    return client.from("sion_publications").select("*").eq("id",id).maybeSingle().then(verifier);
+  }
+  function listerReactionsActualites(ids) {
+    if (!ids || !ids.length) return Promise.resolve([]);
+    return client.from("sion_publication_reactions").select("*")
+      .in("publication_id",ids).then(verifier);
+  }
+  function listerCommentairesActualites(ids) {
+    if (!ids || !ids.length) return Promise.resolve([]);
+    return client.from("sion_publication_comments").select("*")
+      .in("publication_id",ids).order("created_at",{ascending:true}).then(verifier);
+  }
+  function publierActualite(data) {
+    // Ne pas demander de representation : un publieur hors du departement cible
+    // ne doit pas obtenir un acces de lecture a une annonce qui ne le concerne pas.
+    return client.from("sion_publications").insert(data).then(verifier);
+  }
+  function modifierActualite(publicationId,data) {
+    // Retour minimal : une date d'expiration passée peut rendre la ligne invisible
+    // immédiatement après l'enregistrement, sans annuler la modification.
+    return client.from("sion_publications").update(data).eq("id",publicationId).select("id").single().then(verifier);
+  }
+  function supprimerActualite(publicationId) {
+    return client.from("sion_publications").delete().eq("id",publicationId).select("id").single().then(verifier);
+  }
+  function listerHistoriquePublicationsActualites(limit) {
+    return client.from("sion_publication_audit").select("*")
+      .order("created_at",{ascending:false}).limit(Math.min(Number(limit)||50,100)).then(verifier);
+  }
+  function basculerReactionActualite(publicationId,memberId,emoji) {
+    return client.from("sion_publication_reactions").select("id")
+      .eq("publication_id",publicationId).eq("member_id",memberId).eq("emoji",emoji)
+      .maybeSingle().then(verifier).then(function(existing) {
+        if (existing) return client.from("sion_publication_reactions").delete().eq("id",existing.id).then(verifier);
+        return client.from("sion_publication_reactions").insert({
+          publication_id:publicationId,member_id:memberId,emoji:emoji
+        }).select("id").single().then(verifier);
+      });
+  }
+  function marquerNotificationsActualiteLues(publicationId) {
+    return client.from("sion_notifications").update({read_at:new Date().toISOString()})
+      .eq("module","actualites").filter("payload->>publication_id","eq",publicationId)
+      .is("read_at",null).select("id").then(verifier);
+  }
+  function commenterActualite(publicationId,memberId,contenu) {
+    var value=String(contenu||"").trim();
+    if (!value || value.length>90) return Promise.reject(new Error("Le commentaire doit contenir entre 1 et 90 caractères."));
+    return client.from("sion_publication_comments").insert({
+      publication_id:publicationId,member_id:memberId,contenu:value
+    }).select("*").single().then(verifier);
+  }
+
   window.SionApi = {
-    version: "48",
+    version: "54",
+    listerPublicationsActualites:listerPublicationsActualites,
+    chargerPublicationActualite:chargerPublicationActualite,
+    listerReactionsActualites:listerReactionsActualites,
+    listerCommentairesActualites:listerCommentairesActualites,
+    publierActualite:publierActualite,
+    modifierActualite:modifierActualite,
+    supprimerActualite:supprimerActualite,
+    listerHistoriquePublicationsActualites:listerHistoriquePublicationsActualites,
+    basculerReactionActualite:basculerReactionActualite,
+    commenterActualite:commenterActualite,
+    marquerNotificationsActualiteLues:marquerNotificationsActualiteLues,
     accesComptabilite: accesComptabilite,
     listerComptabilite: listerComptabilite,
     creerOperationComptable: creerOperationComptable,

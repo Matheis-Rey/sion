@@ -99,3 +99,9 @@
 .media-teaching-comment-form{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px}
 .media-teaching-comment-form input{flex:1;min-width:140px;padding:10px;border:1px solid #b9c5bb;border-radius:8px;font:inherit}
 .media-teaching-comment-form small{color:#626d65}
+
+
+/* Contrôle de téléchargement par publication */
+#media-download-policy,.mediatheque-field select{min-height:42px;padding:9px;border:1px solid #b9c5bb;border-radius:8px;background:#fff;color:#1f2a24;font:inherit}
+.media-download-link{display:inline-flex;align-items:center;justify-content:center;margin:12px 0;padding:9px 14px;border:1px solid var(--dore);border-radius:8px;color:var(--vert);font-weight:600;text-decoration:none}
+.media-download-link:hover{background:#fcf4e9}

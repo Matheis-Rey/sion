@@ -598,7 +598,7 @@
         lignesLeads = [];
         lignesInstrumentistes = [];
         ajouterLigneLead();
-        statut("Programme créé. Les autres membres du groupe musical ont été notifiés.");
+        statut("Programme créé. Les Leads concernés ont été notifiés.");
         chargerProgrammes();
       }).catch(function (err) {
         statut(SionApi.messageErreur(err), true);
