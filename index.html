@@ -9,7 +9,7 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/style.css?v=12">
-<link rel="stylesheet" href="css/redesign.css?v=23">
+<link rel="stylesheet" href="css/redesign.css?v=24">
 <link rel="stylesheet" href="css/mediatheque.css?v=5">
 <link rel="stylesheet" href="css/temoignages.css?v=1"><link rel="stylesheet" href="css/rendez-vous-pastoraux.css?v=2">
 <link rel="stylesheet" href="css/comptabilite.css?v=4">
@@ -263,6 +263,7 @@
         <p class="accueil-sur-titre">ÉGLISE SION</p>
         <h1 id="accueil-salutation">Bienvenue dans votre espace</h1>
         <p id="accueil-nom" class="accueil-nom"></p>
+        <p id="accueil-date-heure" class="accueil-date-heure" aria-live="off"></p>
       </section>
       <section id="accueil-disponibilites-pasteur" class="accueil-section rdv-home-section">
         <div class="rdv-home-card">
@@ -274,6 +275,10 @@
     </main>
   </div>
   <section id="accueil-fil-actualite" class="contenu actualites-section" aria-label="Fil d’actualité"><p class="actualites-chargement">Chargement du fil d’actualité…</p></section>
+</div>
+
+<!-- Dashboard dédié au Pasteur -->
+<div id="vue-dashboard-pasteur" class="vue" hidden>
   <main id="accueil-tableau-pasteur" class="contenu tableau-pasteur" hidden>
     <section class="tp-bienvenue">
       <div>
@@ -1384,7 +1389,7 @@
 <script src="js/departements.js?v=3"></script>
 <script src="js/pointage-general.js?v=3"></script>
 <script src="js/taches-personnelles.js?v=1"></script>
-<script src="js/app.js?v=93"></script>
+<script src="js/app.js?v=94"></script>
 <script src="js/actualites.js?v=13"></script>
 <script src="js/comptabilite.js?v=14"></script>
 <script src="js/music-module.js?v=63"></script>
