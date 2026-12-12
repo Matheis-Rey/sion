@@ -79,6 +79,88 @@ function gestionPublieurs(){
  });
  card.append(select,line,status);return card;
 }
+function peutGererPublication(p){
+ return !!ctx&&!!ctx.membre&&(
+  (ctx.fonctions||[]).indexOf("Pasteur")>=0||
+  ((ctx.permissions||[]).indexOf("publier_actualites")>=0&&p.cree_par===ctx.membre.id)
+ );
+}
+function valeurDateLocale(value){
+ if(!value)return "";
+ var d=new Date(value);if(isNaN(d.getTime()))return "";
+ d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+ return d.toISOString().slice(0,16);
+}
+function editeurPublication(p){
+ var panel=el("form","actualites-editeur");panel.hidden=true;
+ var heading=el("strong","","Modifier la publication");
+ var title=el("input");title.type="text";title.maxLength=140;title.value=p.titre||"";title.placeholder="Titre";
+ var content=el("textarea");content.rows=4;content.maxLength=5000;content.value=p.contenu||"";content.placeholder="Contenu";
+ var audience=el("select");
+ [["eglise","Toute l'Église"],["departement","Un département"]].forEach(function(x){var o=el("option","",x[1]);o.value=x[0];audience.appendChild(o);});
+ audience.value=p.audience_type||"eglise";
+ var dep=el("select");var empty=el("option","","Choisir le département");empty.value="";dep.appendChild(empty);
+ departements.forEach(function(d){var o=el("option","",d.nom);o.value=d.id;dep.appendChild(o);});
+ dep.value=p.department_id?String(p.department_id):"";
+ dep.disabled=audience.value!=="departement";
+ audience.addEventListener("change",function(){dep.disabled=audience.value!=="departement";});
+ var expiry=el("input");expiry.type="datetime-local";expiry.value=valeurDateLocale(p.expire_le);
+ var deletion=el("input");deletion.type="datetime-local";deletion.value=valeurDateLocale(p.supprimer_le);
+ var important=el("input");important.type="checkbox";important.checked=!!p.est_important;
+ var pin=el("input");pin.type="checkbox";pin.checked=!!p.est_epinglee;
+ var impLabel=el("label","actualites-edit-check");impLabel.append(important,document.createTextNode(" Annonce importante"));
+ var pinLabel=el("label","actualites-edit-check");pinLabel.append(pin,document.createTextNode(" Épingler en haut"));
+ var dates=el("div","actualites-edit-dates");
+ var expLabel=el("label","","Masquer à partir du");expLabel.appendChild(expiry);
+ var delLabel=el("label","","Supprimer définitivement le");delLabel.appendChild(deletion);dates.append(expLabel,delLabel);
+ var save=el("button","actualites-envoyer","Enregistrer");save.type="submit";
+ var cancel=btn("Annuler",function(){panel.hidden=true;},"actualites-edit-cancel");
+ panel.addEventListener("submit",async function(e){
+  e.preventDefault();
+  if(audience.value==="departement"&&!dep.value){note("Choisis le département destinataire.","erreur");return;}
+  if(expiry.value&&deletion.value&&new Date(deletion.value)<new Date(expiry.value)){note("La date de suppression doit être postérieure à la date de masquage.","erreur");return;}
+  save.disabled=true;
+  try{
+   await api.modifierActualite(p.id,{
+    titre:title.value.trim()||null,contenu:content.value.trim()||null,
+    audience_type:audience.value,department_id:audience.value==="departement"?Number(dep.value):null,
+    est_important:important.checked,est_epinglee:pin.checked,
+    expire_le:expiry.value?new Date(expiry.value).toISOString():null,
+    supprimer_le:deletion.value?new Date(deletion.value).toISOString():null
+   });
+   note("Publication modifiée. La modification est enregistrée dans l'historique.","succes");
+   await refresh();
+  }catch(err){note(err.message||"Modification impossible. Vérifie tes droits.","erreur");}
+  finally{save.disabled=false;}
+ });
+ panel.append(heading,title,content,audience,dep,dates,impLabel,pinLabel,save,cancel);
+ return panel;
+}
+function historiquePublications(){
+ var panel=el("section","actualites-historique");panel.hidden=true;
+ var head=el("div","actualites-historique-head");head.appendChild(el("strong","","Historique des publications"));
+ var close=btn("Fermer",function(){panel.hidden=true;},"actualites-edit-cancel");head.appendChild(close);panel.appendChild(head);
+ var list=el("div","actualites-historique-liste");list.textContent="Chargement de l'historique…";panel.appendChild(list);
+ api.listerHistoriquePublicationsActualites(60).then(function(rows){
+  list.textContent="";
+  if(!rows.length){list.appendChild(el("p","","Aucune opération enregistrée pour le moment."));return;}
+  rows.forEach(function(row){
+   var item=el("article","actualites-historique-item");
+   var labels={creation:"Publication créée",modification:"Publication modifiée",suppression:"Publication supprimée"};
+   var data=row.after_data||row.before_data||{};
+   item.append(el("strong","",labels[row.action]||row.action),el("small","",date(row.created_at)+" · "+nom(row.actor_member_id)));
+   item.appendChild(el("p","",data.titre||"Publication sans titre"));
+   if(row.action==="modification"&&row.before_data&&row.after_data){
+    var before=row.before_data,after=row.after_data;
+    if((before.contenu||"")!==(after.contenu||""))item.appendChild(el("small","","Contenu modifié"));
+    if((before.audience_type||"")!==(after.audience_type||"")||before.department_id!==after.department_id)item.appendChild(el("small","","Destinataires modifiés"));
+   }
+   item.appendChild(el("small","","Référence : "+row.publication_id));
+   list.appendChild(item);
+  });
+ }).catch(function(err){list.textContent=err.message||"Historique indisponible.";});
+ return panel;
+}
 function rendrePieceJointe(card,p){
  if(p.fichier_id){
   var file=(mediaData.files||[]).find(function(x){return x.id===p.fichier_id;});if(!file)return;
@@ -108,6 +190,10 @@ function render(){
  root.textContent="";
  var head=el("div","actualites-entete");head.append(el("h2","","Fil d'actualité"),el("p","","Les annonces et informations qui te concernent dans la vie de l'Église."));
  var refreshButton=btn("↻ Actualiser",refresh,"actualites-refresh");head.appendChild(refreshButton);root.appendChild(head);
+ if(ctx&&(ctx.fonctions||[]).indexOf("Pasteur")>=0){
+  var historyButton=btn("Historique",function(){var panel=root.querySelector(".actualites-historique");panel.hidden=!panel.hidden;},"actualites-history-button");
+  head.appendChild(historyButton);root.appendChild(historiquePublications());
+ }
  var message=el("p","message");message.id="actualites-message";message.hidden=true;root.appendChild(message);
  if(peutPublier())root.appendChild(composer());
  var gestion=gestionPublieurs();if(gestion)root.appendChild(gestion);
@@ -126,6 +212,18 @@ function render(){
   if(p.titre)card.appendChild(el("h3","actualites-titre",p.titre));
   if(p.contenu)card.appendChild(el("p","actualites-texte",p.contenu));
   rendrePieceJointe(card,p);
+  if(peutGererPublication(p)){
+   var management=el("div","actualites-gestion-publication");
+   var editButton=btn("Modifier",function(){editor.hidden=!editor.hidden;},"actualites-edit-button");
+   var editor=editeurPublication(p);
+   var deleteButton=btn("Supprimer",async function(){
+    if(!window.confirm("Supprimer définitivement cette publication et ses réactions/commentaires ?"))return;
+    deleteButton.disabled=true;
+    try{await api.supprimerActualite(p.id);note("Publication supprimée. L'opération reste dans l'historique.","succes");await refresh();}
+    catch(err){note(err.message||"Suppression impossible. Vérifie tes droits.","erreur");deleteButton.disabled=false;}
+   },"actualites-delete-button");
+   management.append(editButton,deleteButton);card.append(management,editor);
+  }
   var rs=reactions.filter(function(r){return r.publication_id===p.id;});
   var reactionBox=el("div","actualites-reactions");
   EMOJIS.forEach(function(emoji){
