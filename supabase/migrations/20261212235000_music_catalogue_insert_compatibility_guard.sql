@@ -1,4 +1,5 @@
 -- Keep the deployed catalogue form compatible while enforcing member, link and metadata checks.
+DROP POLICY IF EXISTS music_group_songs_insert ON public.music_songs;
 CREATE POLICY music_group_songs_insert
 ON public.music_songs
 FOR INSERT TO authenticated
