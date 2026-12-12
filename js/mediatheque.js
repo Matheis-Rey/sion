@@ -199,7 +199,7 @@ function teachingCard(t){
  return card;
 }
 function deleteButton(f){return manager?button("Supprimer","bouton-texte bouton-danger-texte",function(){if(confirm("Supprimer définitivement ce fichier ?"))api.supprimerFichierMediatheque(f.id).then(refresh).catch(function(e){msg(e.message,"erreur");});}):null;}
-function downloadButton(f){if(f.telechargement_autorise===false)return null;var a=el("a","bouton-secondaire media-download-link","Télécharger");a.href=f.url;a.target="_blank";a.rel="noopener";a.download=f.nom_fichier||"";return a;}
+function downloadButton(f){if(f.telechargement_autorise===false||!f.download_url)return null;var a=el("a","bouton-secondaire media-download-link","Télécharger");a.href=f.download_url;a.target="_blank";a.rel="noopener";return a;}
 function openVideo(f){var p=viewerBase(f.nom_fichier),v=el("video","media-video-player");v.controls=true;v.autoplay=true;v.playsInline=true;v.preload="auto";if(f.telechargement_autorise===false)v.setAttribute("controlsList","nodownload");v.src=f.url;p.appendChild(v);var d=downloadButton(f);if(d)p.appendChild(d);}
 function openAlbum(ev,photos){
  albumPhotos=photos.slice();albumIndex=0;var p=viewerBase(ev.titre+" · "+dateFR(ev.date_evenement)),stage=el("div","media-album-stage"),img=el("img","media-album-main");img.alt="Photo de l’album";stage.appendChild(img);p.appendChild(stage);
