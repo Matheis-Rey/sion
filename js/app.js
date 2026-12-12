@@ -4089,6 +4089,7 @@
       if (e.date_fin && e.date_fin !== e.date_debut) {
         bloc.appendChild(creer("span", "item-sous", "Du " + texteDatesEvenement(e)));
       }
+      bouton.appendChild(bloc);
       bouton.addEventListener("click", function () { ouvrirEvenement(e.id); });
       zone.appendChild(bouton);
     });
