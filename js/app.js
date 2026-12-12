@@ -27,6 +27,8 @@
   var sujetCourant = null;
   var origineSujet = "mes";
   var evenements = { lignes: [], charge: false };
+  var optionsCiblageEvenement = { departements: [], membres: [] };
+  var ciblageEvenement = { departmentIds: [], memberIds: [] };
   var evenementCourant = null;
   var modeEvenement = { type: "creation" };
   var parametres = { ligne: null, reseaux: [] };
@@ -4145,10 +4147,73 @@
       dl.appendChild(creer("dd", "texte-long", l[1]));
     });
     dl.hidden = lignes.length === 0;
+    var zoneCiblage = $("evt-ciblage-detail");
+    if (zoneCiblage) {
+      zoneCiblage.textContent = "Chargement du public concerné…";
+      SionApi.listerCiblageEvenement(e.id).then(function (c) {
+        if (!zoneCiblage.isConnected || evenementCourant !== e) { return; }
+        var depNoms = (reference.departements || []).filter(function (d) {
+          return c.departmentIds.indexOf(d.id) !== -1;
+        }).map(function (d) { return d.nom; });
+        var nbIndividuels = c.memberIds.length;
+        if (!depNoms.length && !nbIndividuels) {
+          zoneCiblage.textContent = "Public concerné : tous les membres actifs.";
+        } else {
+          zoneCiblage.textContent = "Public concerné : " + (depNoms.length ? depNoms.join(", ") : "aucun département")
+            + (nbIndividuels ? " · " + nbIndividuels + " participant(s) sélectionné(s) individuellement" : "");
+        }
+      }).catch(function () { zoneCiblage.textContent = ""; });
+    }
 
     $("evt-actions").hidden = !peutEvenements();
     afficherMessage($("msg-evenement"), "");
     montrer("evenement");
+  }
+
+  function ajouterOptionCiblage(zone, texte, identifiant, selectionne, type) {
+    var ligne = creer("label", "evt-option-cible");
+    var caseCochee = creer("input");
+    caseCochee.type = "checkbox";
+    caseCochee.value = String(identifiant);
+    caseCochee.checked = selectionne;
+    caseCochee.addEventListener("change", function () {
+      var cle = type === "departement" ? "departmentIds" : "memberIds";
+      var valeur = type === "departement" ? Number(identifiant) : String(identifiant);
+      var index = ciblageEvenement[cle].indexOf(valeur);
+      if (caseCochee.checked && index === -1) { ciblageEvenement[cle].push(valeur); }
+      if (!caseCochee.checked && index !== -1) { ciblageEvenement[cle].splice(index, 1); }
+    });
+    ligne.appendChild(caseCochee);
+    ligne.appendChild(creer("span", null, texte));
+    zone.appendChild(ligne);
+  }
+
+  function afficherChoixDepartementsEvenement() {
+    var zone = $("evt-departements-choix");
+    if (!zone) { return; }
+    zone.textContent = "";
+    optionsCiblageEvenement.departements.forEach(function (d) {
+      ajouterOptionCiblage(zone, d.nom, d.id, ciblageEvenement.departmentIds.indexOf(d.id) !== -1, "departement");
+    });
+    if (!optionsCiblageEvenement.departements.length) {
+      zone.appendChild(creer("p", "aide", "Aucun département disponible."));
+    }
+  }
+
+  function afficherChoixParticipantsEvenement() {
+    var zone = $("evt-participants-choix");
+    if (!zone) { return; }
+    var recherche = ($("evt-participants-recherche").value || "").trim().toLocaleLowerCase("fr");
+    zone.textContent = "";
+    var membres = optionsCiblageEvenement.membres.filter(function (m) {
+      return !recherche || (m.prenom + " " + m.nom).toLocaleLowerCase("fr").indexOf(recherche) !== -1;
+    });
+    membres.forEach(function (m) {
+      ajouterOptionCiblage(zone, m.prenom + " " + m.nom, m.id, ciblageEvenement.memberIds.indexOf(m.id) !== -1, "membre");
+    });
+    if (!membres.length) {
+      zone.appendChild(creer("p", "aide", "Aucun membre ne correspond à cette recherche."));
+    }
   }
 
   function ouvrirFormulaireEvenement(e) {
@@ -4162,14 +4227,34 @@
     $("evt-lieu").value = e && e.lieu ? e.lieu : "";
     $("evt-description").value = e && e.description ? e.description : "";
     $("evt-infos-saisie").value = e && e.infos ? e.infos : "";
-    afficherMessage($("msg-evt-form"), "");
+    ciblageEvenement = { departmentIds: [], memberIds: [] };
+    $("evt-participants-recherche").value = "";
+    $("btn-evt-enregistrer").disabled = true;
+    afficherMessage($("msg-evt-form"), "Chargement des départements et des membres…");
     montrer("evenement-form");
+    Promise.all([
+      SionApi.listerDepartementsEvenement(),
+      SionApi.listerMembresEvenement(),
+      e ? SionApi.listerCiblageEvenement(e.id) : Promise.resolve({ departmentIds: [], memberIds: [] })
+    ]).then(function (resultats) {
+      optionsCiblageEvenement.departements = resultats[0] || [];
+      optionsCiblageEvenement.membres = resultats[1] || [];
+      ciblageEvenement = resultats[2] || { departmentIds: [], memberIds: [] };
+      afficherChoixDepartementsEvenement();
+      afficherChoixParticipantsEvenement();
+      afficherMessage($("msg-evt-form"), "");
+    }).catch(function (err) {
+      afficherMessage($("msg-evt-form"), "Impossible de charger les destinataires : " + SionApi.messageErreur(err));
+    }).then(function () {
+      $("btn-evt-enregistrer").disabled = false;
+    });
   }
 
   function initEvenements() {
     $("btn-evt-ajouter").addEventListener("click", function () { ouvrirFormulaireEvenement(null); });
     $("evt-recherche").addEventListener("input", dessinerEvenements);
     $("evt-filtre-statut").addEventListener("change", dessinerEvenements);
+    $("evt-participants-recherche").addEventListener("input", afficherChoixParticipantsEvenement);
     $("btn-evt-modifier").addEventListener("click", function () {
       if (evenementCourant) { ouvrirFormulaireEvenement(evenementCourant); }
     });
@@ -4245,9 +4330,7 @@
       bouton.disabled = true;
       bouton.textContent = "Enregistrement…";
 
-      var action = creation
-        ? SionApi.creerEvenement(champs)
-        : SionApi.modifierEvenement(idModifie, champs);
+      var action = SionApi.enregistrerEvenement(champs, ciblageEvenement, creation ? null : idModifie);
 
       action
         .then(function (idCree) {
