@@ -1549,17 +1549,12 @@
   }
 
   function creerChantMusique(p) {
-    return client.from("music_songs")
-      .insert({
-        titre: p.titre,
-        tonalite: p.tonalite || null,
-        mode: p.mode || "majeur",
-        informations: p.informations || null,
-        lien_externe: p.lien_externe || null
-      })
-      .select("id")
-      .single()
-      .then(verifier);
+    return client.rpc("creer_chant_musique", {
+      p_titre: p.titre,
+      p_lien: p.lien_externe,
+      p_tonalite: p.tonalite || null,
+      p_mode: p.mode || "majeur"
+    }).then(verifier);
   }
 
   function modifierChantMusique(id, p) {
