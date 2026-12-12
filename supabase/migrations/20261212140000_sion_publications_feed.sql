@@ -71,6 +71,7 @@ using (
   public.is_active_member()
   and statut = 'publie'
   and (expire_le is null or expire_le > now())
+  and (supprimer_le is null or supprimer_le > now())
   and (
     audience_type = 'eglise'
     or public.is_pastor()
@@ -87,7 +88,6 @@ using (
     )
   )
 );
-
 drop policy if exists sion_publications_insert_authorized on public.sion_publications;
 create policy sion_publications_insert_authorized on public.sion_publications
 for insert to authenticated
