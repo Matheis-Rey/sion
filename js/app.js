@@ -169,7 +169,7 @@
     if ($("accueil-priere-recues")) { $("accueil-priere-recues").hidden = !peutRecevoirPriere(); }
     if ($("accueil-tickets-recus")) { $("accueil-tickets-recus").hidden = !peutSupport(); }
     var cibleActive = {
-      accueil: "nav-home", dashboard: "menu-dashboard", mediatheque: "menu-mediatheque", temoignages: "menu-temoignages", "rendez-vous-pastoraux": "menu-rdv-pastoraux", fiche: "onglet-fiche", familles: "menu-familles", membres: "onglet-membres",
+      accueil: "nav-home", dashboard: "menu-dashboard", "dashboard-pasteur": "menu-dashboard", mediatheque: "menu-mediatheque", temoignages: "menu-temoignages", "rendez-vous-pastoraux": "menu-rdv-pastoraux", fiche: "onglet-fiche", familles: "menu-familles", membres: "onglet-membres",
       detail: detailOrigine === "responsables" ? "menu-responsables" : "onglet-membres",
       ajout: "onglet-membres", evenements: "onglet-evenements", evenement: "onglet-evenements",
       "evenement-form": "onglet-evenements", responsables: "menu-responsables",
