@@ -131,9 +131,17 @@ async function libererEspace(tailleDemandee: number) {
 }
 
 async function signer(row: any) {
-  const { data, error } = await admin.storage.from(BUCKET)
-    .createSignedUrl(row.chemin_stockage, 60 * 60);
-  return { ...row, url: error ? null : data?.signedUrl || null };
+  const [{ data: viewData, error: viewError }, downloadResult] = await Promise.all([
+    admin.storage.from(BUCKET).createSignedUrl(row.chemin_stockage, 60 * 60),
+    row.telechargement_autorise === true
+      ? admin.storage.from(BUCKET).createSignedUrl(row.chemin_stockage, 60 * 60, { download: true })
+      : Promise.resolve({ data: null, error: null })
+  ]);
+  return {
+    ...row,
+    url: viewError ? null : viewData?.signedUrl || null,
+    download_url: downloadResult.error ? null : downloadResult.data?.signedUrl || null
+  };
 }
 
 Deno.serve(async (request: Request) => {
