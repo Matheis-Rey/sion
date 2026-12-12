@@ -32,3 +32,10 @@
 .actualites-envoyer{border:0;border-radius:9px;background:#0F552B;color:white;padding:10px 12px;font-weight:700}
 .actualites-vide,.actualites-chargement{background:#fff;border:1px dashed #d9e2d9;border-radius:14px;padding:18px;text-align:center;color:#68756c}
 @media(max-width:560px){.actualites-section{padding:12px 12px 0}.actualites-entete{align-items:center}.actualites-entete h2{font-size:1.2rem}.actualites-composer,.actualites-publication{padding:13px;border-radius:13px}.actualites-composer-ciblage{grid-template-columns:1fr}.actualites-comment-form{flex-wrap:wrap}.actualites-comment-form input{flex-basis:100%}.actualites-compteur{margin-left:auto}}
+
+.actualites-gestion{background:#fffdf8;border:1px solid #eadfbd;border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.actualites-gestion h3{margin:0 0 5px;color:#0F552B;font-size:1rem}
+.actualites-gestion p{margin:5px 0;color:#66736a;font-size:.86rem}
+.actualites-gestion select{width:100%;max-width:480px;border:1px solid #d9e2d9;border-radius:9px;padding:10px;background:#fff;font:inherit}
+.actualites-permission{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:#1F2A24;font-size:.9rem}
+.actualites-permission-status{min-height:1.2em}
