@@ -2067,6 +2067,16 @@
     // ne doit pas obtenir un acces de lecture a une annonce qui ne le concerne pas.
     return client.from("sion_publications").insert(data).then(verifier);
   }
+  function modifierActualite(publicationId,data) {
+    return client.from("sion_publications").update(data).eq("id",publicationId).select("*").single().then(verifier);
+  }
+  function supprimerActualite(publicationId) {
+    return client.from("sion_publications").delete().eq("id",publicationId).then(verifier);
+  }
+  function listerHistoriquePublicationsActualites(limit) {
+    return client.from("sion_publication_audit").select("*")
+      .order("created_at",{ascending:false}).limit(Math.min(Number(limit)||50,100)).then(verifier);
+  }
   function basculerReactionActualite(publicationId,memberId,emoji) {
     return client.from("sion_publication_reactions").select("id")
       .eq("publication_id",publicationId).eq("member_id",memberId).eq("emoji",emoji)
@@ -2091,12 +2101,15 @@
   }
 
   window.SionApi = {
-    version: "51",
+    version: "52",
     listerPublicationsActualites:listerPublicationsActualites,
     chargerPublicationActualite:chargerPublicationActualite,
     listerReactionsActualites:listerReactionsActualites,
     listerCommentairesActualites:listerCommentairesActualites,
     publierActualite:publierActualite,
+    modifierActualite:modifierActualite,
+    supprimerActualite:supprimerActualite,
+    listerHistoriquePublicationsActualites:listerHistoriquePublicationsActualites,
     basculerReactionActualite:basculerReactionActualite,
     commenterActualite:commenterActualite,
     marquerNotificationsActualiteLues:marquerNotificationsActualiteLues,
