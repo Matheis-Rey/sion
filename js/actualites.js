@@ -144,31 +144,40 @@ function historiquePublications(){
  var panel=el("section","actualites-historique");panel.hidden=true;
  var head=el("div","actualites-historique-head");head.appendChild(el("strong","","Historique des publications"));
  var close=btn("Fermer",function(){panel.hidden=true;},"actualites-edit-cancel");head.appendChild(close);panel.appendChild(head);
- var list=el("div","actualites-historique-liste");list.textContent="Chargement de l'historique…";panel.appendChild(list);
- api.listerHistoriquePublicationsActualites(60).then(function(rows){
-  list.textContent="";
-  if(!rows.length){list.appendChild(el("p","","Aucune opération enregistrée pour le moment."));return;}
-  rows.forEach(function(row){
-   var item=el("article","actualites-historique-item");
-   var labels={creation:"Publication créée",modification:"Publication modifiée",suppression:"Publication supprimée"};
-   var data=row.after_data||row.before_data||{};
-   item.append(el("strong","",labels[row.action]||row.action),el("small","",date(row.created_at)+" · "+nom(row.actor_member_id)));
-   var typeLabels={annonce:"Annonce",photo:"Photo",video:"Vidéo",audio:"Audio",evenement:"Événement",temoignage:"Témoignage",enseignement:"Enseignement"};
-   item.appendChild(el("p","",data.titre||("Publication · "+(typeLabels[data.type_publication]||"Contenu archivé"))));
-   if(row.action==="modification"&&row.before_data&&row.after_data){
-    var before=row.before_data,after=row.after_data,changes=[];
-    if((before.titre||"")!==(after.titre||""))changes.push("Titre");
-    if((before.contenu||"")!==(after.contenu||""))changes.push("Message");
-    if((before.audience_type||"")!==(after.audience_type||"")||before.department_id!==after.department_id)changes.push("Destinataires");
-    if(!!before.est_important!==!!after.est_important)changes.push("Importance");
-    if(!!before.est_epinglee!==!!after.est_epinglee)changes.push("Épinglage");
-    if((before.expire_le||"")!==(after.expire_le||"")||(before.supprimer_le||"")!==(after.supprimer_le||""))changes.push("Dates de visibilité/suppression");
-    item.appendChild(el("small","","Éléments modifiés : "+(changes.join(", ")||"Mise à jour des données")));
-   }
-   item.appendChild(el("small","","Référence : "+row.publication_id));
-   list.appendChild(item);
+ var list=el("div","actualites-historique-liste");list.textContent="Ouvre l'historique pour charger les opérations.";panel.appendChild(list);
+ var loaded=false,loading=false;
+ panel.charger=function(){
+  if(loaded||loading)return;
+  loading=true;list.textContent="Chargement de l'historique…";
+  api.listerHistoriquePublicationsActualites(60).then(function(rows){
+   loaded=true;loading=false;list.textContent="";
+   if(!rows.length){list.appendChild(el("p","","Aucune opération enregistrée pour le moment."));return;}
+   rows.forEach(function(row){
+    var item=el("article","actualites-historique-item");
+    var labels={creation:"Publication créée",modification:"Publication modifiée",suppression:"Publication supprimée"};
+    var data=row.after_data||row.before_data||{};
+    var typeLabels={annonce:"Annonce",photo:"Photo",video:"Vidéo",audio:"Audio",evenement:"Événement",temoignage:"Témoignage",enseignement:"Enseignement"};
+    item.append(el("strong","",labels[row.action]||row.action),el("small","",date(row.created_at)+" · "+nom(row.actor_member_id)));
+    item.appendChild(el("p","",data.titre||("Publication · "+(typeLabels[data.type_publication]||"Contenu archivé"))));
+    if(row.action==="modification"&&row.before_data&&row.after_data){
+     var before=row.before_data,after=row.after_data,changes=[];
+     if((before.titre||"")!==(after.titre||""))changes.push("Titre");
+     if((before.contenu||"")!==(after.contenu||""))changes.push("Message");
+     if((before.audience_type||"")!==(after.audience_type||"")||before.department_id!==after.department_id)changes.push("Destinataires");
+     if(!!before.est_important!==!!after.est_important)changes.push("Importance");
+     if(!!before.est_epinglee!==!!after.est_epinglee)changes.push("Épinglage");
+     if((before.expire_le||"")!==(after.expire_le||"")||(before.supprimer_le||"")!==(after.supprimer_le||""))changes.push("Dates de visibilité/suppression");
+     item.appendChild(el("small","","Éléments modifiés : "+(changes.join(", ")||"Mise à jour des données")));
+    }
+    item.appendChild(el("small","","Référence : "+row.publication_id));
+    list.appendChild(item);
+   });
+  }).catch(function(err){
+   loading=false;list.textContent="";
+   list.appendChild(el("p","","Historique indisponible : "+(err.message||"erreur inconnue")));
+   list.appendChild(btn("Réessayer",function(){panel.charger();},"actualites-edit-button"));
   });
- }).catch(function(err){list.textContent=err.message||"Historique indisponible.";});
+ };
  return panel;
 }
 function rendrePieceJointe(card,p){
@@ -205,7 +214,7 @@ function render(){
   (ctx.departements||[]).some(function(d){return String(d.nom||"").toLowerCase().indexOf("conseil")>=0;})
  );
  if(peutVoirHistorique){
-  var historyButton=btn("Historique",function(){var panel=root.querySelector(".actualites-historique");panel.hidden=!panel.hidden;},"actualites-history-button");
+  var historyButton=btn("Historique",function(){var panel=root.querySelector(".actualites-historique");panel.hidden=!panel.hidden;if(!panel.hidden&&panel.charger)panel.charger();},"actualites-history-button");
   head.appendChild(historyButton);root.appendChild(historiquePublications());
  }
  var message=el("p","message");message.id="actualites-message";message.hidden=true;root.appendChild(message);
