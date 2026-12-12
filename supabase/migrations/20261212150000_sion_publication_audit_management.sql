@@ -25,7 +25,20 @@ create policy sion_publications_select_own_for_management on public.sion_publica
  public.is_active_member() and statut='publie' and (expire_le is null or expire_le>now())
  and (supprimer_le is null or supprimer_le>now()) and cree_par=public.current_member_id()
  and (public.is_pastor() or public.has_permission('publier_actualites'))
-);
+ and (
+  evenement_id is null or public.is_pastor()
+  or (
+   not exists (select 1 from public.evenement_departements ed where ed.evenement_id=sion_publications.evenement_id)
+   and not exists (select 1 from public.evenement_participants ep where ep.evenement_id=sion_publications.evenement_id)
+  )
+  or exists (select 1 from public.evenement_participants ep where ep.evenement_id=sion_publications.evenement_id and ep.member_id=public.current_member_id())
+  or exists (
+   select 1 from public.evenement_departements ed
+   join public.member_departments md on md.department_id=ed.department_id
+   where ed.evenement_id=sion_publications.evenement_id and md.member_id=public.current_member_id()
+  )
+ );
+
 create or replace function private.sion_auditer_publication() returns trigger language plpgsql security definer set search_path = '' as $function$
 begin
  if tg_op='INSERT' then
