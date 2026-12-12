@@ -157,7 +157,7 @@ function historiquePublications(){
     var labels={creation:"Publication créée",modification:"Publication modifiée",suppression:"Publication supprimée"};
     var data=row.after_data||row.before_data||{};
     var typeLabels={annonce:"Annonce",photo:"Photo",video:"Vidéo",audio:"Audio",evenement:"Événement",temoignage:"Témoignage",enseignement:"Enseignement"};
-    item.append(el("strong","",labels[row.action]||row.action),el("small","",date(row.created_at)+" · "+nom(row.actor_member_id)));
+    item.append(el("strong","",labels[row.action]||row.action),el("small","",date(row.created_at)+" · "+(row.actor_member_id?nom(row.actor_member_id):"Système")));
     item.appendChild(el("p","",data.titre||("Publication · "+(typeLabels[data.type_publication]||"Contenu archivé"))));
     if(row.action==="modification"&&row.before_data&&row.after_data){
      var before=row.before_data,after=row.after_data,changes=[];
