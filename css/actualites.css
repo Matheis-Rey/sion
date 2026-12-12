@@ -39,3 +39,16 @@
 .actualites-gestion select{width:100%;max-width:480px;border:1px solid #d9e2d9;border-radius:9px;padding:10px;background:#fff;font:inherit}
 .actualites-permission{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:#1F2A24;font-size:.9rem}
 .actualites-permission-status{min-height:1.2em}
+
+.actualites-piece-jointe{margin:12px 0;padding:12px;background:#f8faf7;border:1px solid #e4eae2;border-radius:12px;display:flex;flex-direction:column;gap:8px}
+.actualites-photo,.actualites-video{display:block;width:100%;max-height:440px;object-fit:contain;background:#111;border-radius:9px}
+.actualites-audio{width:100%;max-width:100%}
+.actualites-fichier-nom{color:#68756c;font-size:.78rem;overflow-wrap:anywhere}
+.actualites-telecharger{align-self:flex-start;color:#0F552B;font-weight:700;text-decoration:none;border:1px solid #cbdacb;border-radius:18px;padding:7px 12px;font-size:.84rem}
+.actualites-evenement,.actualites-temoignage,.actualites-enseignement{background:#fffaf0;border-color:#eadfbd}
+.actualites-piece-jointe p{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0;line-height:1.5}
+.actualites-piece-jointe small{color:#6b756e}
+.actualites-retention{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}
+.actualites-retention label{display:flex;flex-direction:column;gap:5px;font-size:.82rem;color:#526056}
+.actualites-retention input{width:100%;box-sizing:border-box;border:1px solid #d9e2d9;border-radius:9px;padding:9px;font:inherit}
+@media(max-width:560px){.actualites-retention{grid-template-columns:1fr}}
