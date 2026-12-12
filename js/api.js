@@ -2049,6 +2049,9 @@
       .order("publie_le",{ascending:false})
       .limit(40).then(verifier);
   }
+  function chargerPublicationActualite(id) {
+    return client.from("sion_publications").select("*").eq("id",id).maybeSingle().then(verifier);
+  }
   function listerReactionsActualites(ids) {
     if (!ids || !ids.length) return Promise.resolve([]);
     return client.from("sion_publication_reactions").select("*")
@@ -2089,7 +2092,7 @@
 
   window.SionApi = {
     version: "50",
-    listerPublicationsActualites:listerPublicationsActualites,
+    listerPublicationsActualites:listerPublicationsActualites,\n    chargerPublicationActualite:chargerPublicationActualite,
     listerReactionsActualites:listerReactionsActualites,
     listerCommentairesActualites:listerCommentairesActualites,
     publierActualite:publierActualite,
