@@ -49,7 +49,6 @@ BEGIN
     JOIN public.members m ON m.id=pp.member_id
     WHERE pp.programme_id=v_programme_id AND pp.role='lead'
       AND m.statut='membre' AND m.compte_actif IS TRUE AND m.id<>v_actor_id
-      AND NOT EXISTS(SELECT 1 FROM public.member_functions mf WHERE mf.member_id=m.id AND mf.fonction='Pasteur')
   LOOP
     PERFORM private.emit_music_notification(v_recipient_id,v_actor_id,v_programme_id,
       'music_programmes',v_programme_id::text,'programme_created','Nouveau programme musical',
