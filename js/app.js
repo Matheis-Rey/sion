@@ -2276,7 +2276,8 @@
           var nomDept = normaliser(d.nom || "");
           return nomDept === "conseil" || nomDept === "membre du conseil";
         });
-      var accesAutorise = estPasteur() || membreConseil || membreDuDepartement || responsableActif;
+      var permissionComptabilite = normaliser(departement.nom) === "comptabilite" && (Array.isArray(etat.permissions) ? etat.permissions : []).indexOf("gerer_comptabilite") !== -1;
+      var accesAutorise = estPasteur() || membreConseil || membreDuDepartement || responsableActif || permissionComptabilite;
       if (!accesAutorise) {
         window.alert("Accès non autorisé : vous n'êtes pas membre de ce département et vous n'en êtes pas responsable. Seuls les membres concernés, les responsables autorisés, le Conseil et le Pasteur peuvent y accéder.");
         return false;
