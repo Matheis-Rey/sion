@@ -4150,9 +4150,14 @@
     var zoneCiblage = $("evt-ciblage-detail");
     if (zoneCiblage) {
       zoneCiblage.textContent = "Chargement du public concerné…";
-      SionApi.listerCiblageEvenement(e.id).then(function (c) {
+      Promise.all([
+        SionApi.listerCiblageEvenement(e.id),
+        SionApi.listerDepartementsEvenement()
+      ]).then(function (resultats) {
+        var c = resultats[0];
+        var departements = resultats[1] || [];
         if (!zoneCiblage.isConnected || evenementCourant !== e) { return; }
-        var depNoms = (reference.departements || []).filter(function (d) {
+        var depNoms = departements.filter(function (d) {
           return c.departmentIds.indexOf(d.id) !== -1;
         }).map(function (d) { return d.nom; });
         var nbIndividuels = c.memberIds.length;
