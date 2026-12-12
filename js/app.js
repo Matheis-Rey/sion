@@ -2,8 +2,8 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "departement", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
-  var VUES_CONNECTEES = ["accueil", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "departement", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "dashboard", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "departement", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
+  var VUES_CONNECTEES = ["accueil", "dashboard", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "departement", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -155,11 +155,12 @@
       retour.hidden = sansSession ? false : (vueActuelle === "accueil" || VUES_CONNECTEES.indexOf(vueActuelle) === -1);
     }
     if ($("nav-priere-recues")) { $("nav-priere-recues").hidden = !peutRecevoirPriere(); }
+    if ($("menu-dashboard")) { $("menu-dashboard").hidden = estPasteur(); }
     if ($("nav-tickets-recus")) { $("nav-tickets-recus").hidden = !peutSupport(); }
     if ($("accueil-priere-recues")) { $("accueil-priere-recues").hidden = !peutRecevoirPriere(); }
     if ($("accueil-tickets-recus")) { $("accueil-tickets-recus").hidden = !peutSupport(); }
     var cibleActive = {
-      accueil: "nav-home", mediatheque: "menu-mediatheque", temoignages: "menu-temoignages", "rendez-vous-pastoraux": "menu-rdv-pastoraux", fiche: "onglet-fiche", familles: "menu-familles", membres: "onglet-membres",
+      accueil: "nav-home", dashboard: "menu-dashboard", mediatheque: "menu-mediatheque", temoignages: "menu-temoignages", "rendez-vous-pastoraux": "menu-rdv-pastoraux", fiche: "onglet-fiche", familles: "menu-familles", membres: "onglet-membres",
       detail: detailOrigine === "responsables" ? "menu-responsables" : "onglet-membres",
       ajout: "onglet-membres", evenements: "onglet-evenements", evenement: "onglet-evenements",
       "evenement-form": "onglet-evenements", responsables: "menu-responsables",
@@ -263,11 +264,13 @@
     $("btn-nav-back").addEventListener("click", retourNavigation);
     $("nav-scrim").addEventListener("click", fermerNavigation);
     $("nav-home").addEventListener("click", function () { fermerNavigation(); montrer("accueil"); });
+    document.addEventListener("sion:ouvrir-dashboard", function () { fermerNavigation(); montrer("dashboard"); });
     $("nav-logout").addEventListener("click", function () { fermerNavigation(); deconnexion(); });
     document.querySelectorAll("[data-sion-nav]").forEach(function (bouton) {
       bouton.addEventListener("click", function () {
         var cibleNavigation = this.getAttribute("data-sion-nav");
         fermerNavigation();
+        if (cibleNavigation === "menu-dashboard") { montrer("dashboard"); return; }
         if (cibleNavigation === "menu-temoignages") {
           montrer("temoignages");
           document.dispatchEvent(new CustomEvent("sion:ouvrir-module-temoignages"));
