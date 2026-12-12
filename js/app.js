@@ -388,6 +388,7 @@
     vueActuelle = nom;
     majSoutien();
     synchroniserNavigation();
+    if (nom === "accueil") { document.dispatchEvent(new CustomEvent("sion:ouvrir-fil-actualite")); }
 
     var actif = "onglet-membres";
     if (nom === "accueil") {
