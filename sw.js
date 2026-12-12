@@ -46,6 +46,7 @@ var FICHIERS = [
   "js/firebase.js",
   "js/supabase.js",
   "js/api.js",
+  "js/offline.js",
   "js/photo.js",
   "js/app.js",
   "js/actualites.js",
