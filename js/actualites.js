@@ -74,6 +74,31 @@ function gestionPublieurs(){
  });
  card.append(select,line,status);return card;
 }
+function rendrePieceJointe(card,p){
+ if(p.fichier_id){
+  var file=(mediaData.files||[]).find(function(x){return x.id===p.fichier_id;});if(!file)return;
+  var wrap=el("div","actualites-piece-jointe");
+  if(file.type_fichier==="photo"&&file.url){var img=el("img","actualites-photo");img.src=file.url;img.alt=file.nom_fichier||"Photo de l'Église";img.loading="lazy";wrap.appendChild(img);}
+  else if(file.type_fichier==="video"&&file.url){
+   var video=el("video","actualites-video");video.src=file.url;video.muted=true;video.loop=true;video.playsInline=true;video.preload="metadata";video.controls=true;
+   video.addEventListener("click",function(){video.muted=false;video.controls=true;});
+   if("IntersectionObserver" in window){var observer=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting&&entry.intersectionRatio>=0.6){video.play().catch(function(){});}else video.pause();});},{threshold:[0,0.6,1]});observer.observe(video);}
+   wrap.appendChild(video);
+  }else if(file.type_fichier==="audio"&&file.url){var audio=el("audio","actualites-audio");audio.src=file.url;audio.controls=true;audio.preload="none";wrap.appendChild(audio);}
+  if(file.nom_fichier)wrap.appendChild(el("small","actualites-fichier-nom",file.nom_fichier));
+  if(file.telechargement_autorise===true&&file.download_url){var dl=el("a","actualites-telecharger","Télécharger");dl.href=file.download_url;dl.rel="noopener";wrap.appendChild(dl);}
+  card.appendChild(wrap);return;
+ }
+ if(p.evenement_id){
+  var ev=evenements.find(function(x){return x.id===p.evenement_id;});if(ev){var box=el("div","actualites-piece-jointe actualites-evenement");box.appendChild(el("strong","","📅 "+ev.titre));box.appendChild(el("p","",new Date(ev.date_debut+"T00:00:00").toLocaleDateString("fr-FR")+(ev.heure_debut?" · "+ev.heure_debut.slice(0,5):"")));if(ev.lieu)box.appendChild(el("small","",ev.lieu));if(ev.description)box.appendChild(el("p","",ev.description));card.appendChild(box);}return;
+ }
+ if(p.temoignage_id){
+  var tm=temoignages.find(function(x){return x.id===p.temoignage_id;});if(tm){var box=el("div","actualites-piece-jointe actualites-temoignage");box.appendChild(el("strong","","Témoignage"));if(tm.afficher_nom)box.appendChild(el("small","",nom(tm.auteur_id)));if(tm.contenu_texte)box.appendChild(el("p","",tm.contenu_texte));if(tm.type_temoignage==="audio"&&tm.audio_path){var audio=el("audio","actualites-audio");audio.controls=true;audio.preload="none";api.urlAudioTemoignage(tm.audio_path).then(function(url){audio.src=url;}).catch(function(){});box.appendChild(audio);}card.appendChild(box);}return;
+ }
+ if(p.enseignement_id){
+  var te=(mediaData.teachings||[]).find(function(x){return x.id===p.enseignement_id;});if(te){var box=el("div","actualites-piece-jointe actualites-enseignement");box.appendChild(el("strong","","📖 "+te.theme));if(te.references_bibliques&&te.references_bibliques.length)box.appendChild(el("small","",te.references_bibliques.join(" · ")));box.appendChild(el("p","",te.contenu));card.appendChild(box);}
+ }
+}
 function render(){
  root.textContent="";
  var head=el("div","actualites-entete");head.append(el("h2","","Fil d'actualité"),el("p","","Les annonces et informations qui te concernent dans la vie de l'Église."));
@@ -94,6 +119,7 @@ function render(){
   top.appendChild(tags);card.appendChild(top);
   if(p.titre)card.appendChild(el("h3","actualites-titre",p.titre));
   if(p.contenu)card.appendChild(el("p","actualites-texte",p.contenu));
+  rendrePieceJointe(card,p);
   var rs=reactions.filter(function(r){return r.publication_id===p.id;});
   var reactionBox=el("div","actualites-reactions");
   EMOJIS.forEach(function(emoji){
