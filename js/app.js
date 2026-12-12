@@ -4052,6 +4052,23 @@
       });
   }
 
+  function libelleStatutEvenement(statut) {
+    return {
+      programme: "Programmé",
+      annule: "Annulé",
+      termine: "Terminé",
+      reporte: "Reporté"
+    }[statut || "programme"] || "Programmé";
+  }
+
+  function texteDatesEvenement(e) {
+    var debut = dateLongue(e.date_debut);
+    if (e.date_fin && e.date_fin !== e.date_debut) {
+      return debut + " au " + dateLongue(e.date_fin);
+    }
+    return debut;
+  }
+
   function remplirListeEvenements(zone, liste) {
     zone.textContent = "";
     liste.forEach(function (e) {
@@ -4067,9 +4084,11 @@
       var bloc = creer("span", "item-texte");
       bloc.appendChild(creer("strong", null, e.titre));
       var sous = [heureCourte(e.heure_debut), e.lieu].filter(Boolean).join(" · ");
-      bloc.appendChild(creer("span", "item-sous", sous || dateLongue(e.date_debut)));
-      bouton.appendChild(bloc);
-
+      bloc.appendChild(creer("span", "item-sous", sous || texteDatesEvenement(e)));
+      bloc.appendChild(creer("span", "evt-statut", libelleStatutEvenement(e.statut)));
+      if (e.date_fin && e.date_fin !== e.date_debut) {
+        bloc.appendChild(creer("span", "item-sous", "Du " + texteDatesEvenement(e)));
+      }
       bouton.addEventListener("click", function () { ouvrirEvenement(e.id); });
       zone.appendChild(bouton);
     });
@@ -4077,18 +4096,32 @@
 
   function dessinerEvenements() {
     var aujour = aujourdhui();
-    var avenir = evenements.lignes
-      .filter(function (e) { return e.date_debut >= aujour; })
+    var recherche = ($("evt-recherche") ? $("evt-recherche").value : "").trim().toLocaleLowerCase("fr");
+    var filtreStatut = $("evt-filtre-statut") ? $("evt-filtre-statut").value : "";
+    var lignes = evenements.lignes.filter(function (e) {
+      var texte = [e.titre, e.description, e.lieu, e.infos].filter(Boolean).join(" ").toLocaleLowerCase("fr");
+      return (!recherche || texte.indexOf(recherche) !== -1)
+        && (!filtreStatut || (e.statut || "programme") === filtreStatut);
+    });
+    var avenir = lignes
+      .filter(function (e) {
+        return e.statut !== "annule" && (e.date_fin || e.date_debut) >= aujour;
+      })
       .sort(function (a, b) { return cleEvenement(a) < cleEvenement(b) ? -1 : 1; });
-    var passes = evenements.lignes
-      .filter(function (e) { return e.date_debut < aujour; })
+    var passes = lignes
+      .filter(function (e) {
+        return e.statut === "annule" || (e.date_fin || e.date_debut) < aujour;
+      })
       .sort(function (a, b) { return cleEvenement(a) < cleEvenement(b) ? 1 : -1; });
 
     remplirListeEvenements($("liste-evt-avenir"), avenir);
     remplirListeEvenements($("liste-evt-passes"), passes);
     $("titre-evt-avenir").hidden = avenir.length === 0;
     $("titre-evt-passes").hidden = passes.length === 0;
-    $("evt-vide").hidden = evenements.lignes.length > 0;
+    $("evt-vide").hidden = lignes.length > 0;
+    if ($("evt-resultats-vides")) {
+      $("evt-resultats-vides").hidden = evenements.lignes.length === 0 || lignes.length > 0;
+    }
   }
 
   function ouvrirEvenement(id) {
@@ -4097,7 +4130,8 @@
     evenementCourant = e;
 
     $("evt-titre-detail").textContent = e.titre;
-    $("evt-quand").textContent = dateLongue(e.date_debut) + (e.heure_debut ? " à " + heureCourte(e.heure_debut) : "");
+    $("evt-quand").textContent = texteDatesEvenement(e) + (e.heure_debut ? " à " + heureCourte(e.heure_debut) : "");
+    $("evt-statut-detail").textContent = "Statut : " + libelleStatutEvenement(e.statut);
 
     var lignes = [];
     if (e.lieu) { lignes.push(["Lieu", e.lieu]); }
@@ -4121,6 +4155,8 @@
     $("titre-form-evt").textContent = e ? "Modifier l'événement" : "Nouvel événement";
     $("evt-titre").value = e ? e.titre : "";
     $("evt-date").value = e ? e.date_debut : "";
+    $("evt-date-fin").value = e && e.date_fin ? e.date_fin : "";
+    $("evt-statut").value = e && e.statut ? e.statut : "programme";
     $("evt-heure").value = e && e.heure_debut ? e.heure_debut.slice(0, 5) : "";
     $("evt-lieu").value = e && e.lieu ? e.lieu : "";
     $("evt-description").value = e && e.description ? e.description : "";
@@ -4131,6 +4167,8 @@
 
   function initEvenements() {
     $("btn-evt-ajouter").addEventListener("click", function () { ouvrirFormulaireEvenement(null); });
+    $("evt-recherche").addEventListener("input", dessinerEvenements);
+    $("evt-filtre-statut").addEventListener("change", dessinerEvenements);
     $("btn-evt-modifier").addEventListener("click", function () {
       if (evenementCourant) { ouvrirFormulaireEvenement(evenementCourant); }
     });
@@ -4182,9 +4220,17 @@
         return;
       }
 
+      var dateFin = $("evt-date-fin").value || null;
+      if (dateFin && dateFin < date) {
+        afficherMessage(zone, "La date de fin ne peut pas précéder la date de début.");
+        return;
+      }
+
       var champs = {
         titre: titre,
         date_debut: date,
+        date_fin: dateFin,
+        statut: $("evt-statut").value,
         heure_debut: $("evt-heure").value || null,
         lieu: $("evt-lieu").value.trim() || null,
         description: $("evt-description").value.trim() || null,

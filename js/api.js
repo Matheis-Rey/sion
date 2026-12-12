@@ -714,7 +714,7 @@
 
   /* ---------- Événements ---------- */
 
-  var COLONNES_EVENEMENT = "id, titre, description, date_debut, heure_debut, lieu, infos";
+  var COLONNES_EVENEMENT = "id, titre, description, date_debut, date_fin, heure_debut, lieu, infos, statut, created_at, updated_at";
 
   function listerEvenements() {
     return client.from("evenements").select(COLONNES_EVENEMENT).then(verifier);

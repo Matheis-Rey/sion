@@ -1172,11 +1172,24 @@
     <h1 class="titre-page">Événements</h1>
     <button id="btn-evt-ajouter" class="bouton" type="button" hidden>Ajouter un événement</button>
     <p id="msg-evenements" class="message" role="status" hidden></p>
+    <div class="evt-filtres">
+      <label for="evt-recherche">Rechercher un événement</label>
+      <input id="evt-recherche" type="search" placeholder="Titre, lieu ou description">
+      <label for="evt-filtre-statut">Filtrer par statut</label>
+      <select id="evt-filtre-statut">
+        <option value="">Tous les statuts</option>
+        <option value="programme">Programmé</option>
+        <option value="reporte">Reporté</option>
+        <option value="termine">Terminé</option>
+        <option value="annule">Annulé</option>
+      </select>
+    </div>
     <h2 id="titre-evt-avenir" class="sous-titre-page" hidden>À venir</h2>
     <div id="liste-evt-avenir"></div>
     <h2 id="titre-evt-passes" class="sous-titre-page" hidden>Passés</h2>
     <div id="liste-evt-passes"></div>
     <p id="evt-vide" class="aide" hidden>Aucun événement pour le moment.</p>
+    <p id="evt-resultats-vides" class="aide" hidden>Aucun événement ne correspond à votre recherche.</p>
   </main>
 </div>
 
@@ -1189,6 +1202,7 @@
     <article class="carte">
       <h1 id="evt-titre-detail"></h1>
       <p id="evt-quand" class="fonctions"></p>
+      <p id="evt-statut-detail" class="evt-statut"></p>
       <dl id="evt-infos" class="infos"></dl>
       <div id="evt-actions" class="actions" hidden>
         <button id="btn-evt-modifier" class="bouton bouton-secondaire" type="button">Modifier</button>
@@ -1207,8 +1221,19 @@
       <label for="evt-titre">Titre</label>
       <input id="evt-titre" type="text" maxlength="120" autocomplete="off">
 
-      <label for="evt-date">Date</label>
-      <input id="evt-date" type="date">
+      <label for="evt-date">Date de début</label>
+      <input id="evt-date" type="date" required>
+
+      <label for="evt-date-fin">Date de fin (facultatif, pour les événements sur plusieurs jours)</label>
+      <input id="evt-date-fin" type="date">
+
+      <label for="evt-statut">Statut</label>
+      <select id="evt-statut">
+        <option value="programme">Programmé</option>
+        <option value="reporte">Reporté</option>
+        <option value="termine">Terminé</option>
+        <option value="annule">Annulé</option>
+      </select>
 
       <label for="evt-heure">Heure (facultatif)</label>
       <input id="evt-heure" type="time">
