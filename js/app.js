@@ -199,39 +199,26 @@
       $("accueil-section-departements").hidden = departements.length === 0;
       $("accueil-departements").textContent = departements.map(function (d) { return String(d.nom || "").toLocaleUpperCase("fr-FR"); }).join(" · ");
 
-      // Afficher systématiquement les huit départements à tous les membres.
-      // L'autorisation est contrôlée au clic et côté serveur, jamais par la seule visibilité du menu.
+      // Le menu présente tous les départements enregistrés, sans filtrage selon l'affectation.
+      // L'accès réel est contrôlé au clic et reste protégé par les règles RLS du serveur.
       var listeDepartementsNav = $("nav-departements-liste");
       if (listeDepartementsNav) {
         listeDepartementsNav.textContent = "";
-        var departementsMenu = reference.departements || departements;
-        var departementsPrincipaux = ["Groupe musical", "Évangélisation", "Intercession", "Délivrance", "Ordre et Accueil", "Jeunesse", "Conseil", "Comptabilité"];
-        departementsPrincipaux.forEach(function (nomOfficiel) {
-          var departement = departementsMenu.filter(function (d) { return normaliser(d.nom) === normaliser(nomOfficiel); })[0];
-          if (!departement) { return; }
-          var boutonDepartement = creer("button", "nav-departement-etiquette", nomOfficiel.toLocaleUpperCase("fr-FR"));
+        var departementsMenu = (reference.departements || []).slice().sort(function (a, b) {
+          return Number(a.id) - Number(b.id);
+        });
+        departementsMenu.forEach(function (departement) {
+          if (!departement || !departement.nom) { return; }
+          // La ligne historique « Membre du Conseil » est présentée simplement comme « Conseil ».
+          var libelle = normaliser(departement.nom) === "membre du conseil" ? "Conseil" : departement.nom;
+          var boutonDepartement = creer("button", "nav-departement-etiquette", String(libelle).toLocaleUpperCase("fr-FR"));
           boutonDepartement.type = "button";
           boutonDepartement.style.textTransform = "uppercase";
           boutonDepartement.setAttribute("data-sion-departement", departement.nom);
-          boutonDepartement.setAttribute("aria-label", "Ouvrir l'espace " + departement.nom);
+          boutonDepartement.setAttribute("aria-label", "Ouvrir l'espace " + libelle);
           listeDepartementsNav.appendChild(boutonDepartement);
         });
-        // Espaces de gestion réservés aux comptes autorisés.
-        if (peutGerer() && !departements.some(function (d) { return normaliser(d.nom) === "ordre et accueil"; })) {
-          var boutonOrdreAccueil = creer("button", "nav-departement-etiquette", "ORDRE ET ACCUEIL");
-          boutonOrdreAccueil.type = "button";
-          boutonOrdreAccueil.setAttribute("data-sion-departement", "Ordre et Accueil");
-          boutonOrdreAccueil.setAttribute("aria-label", "Ouvrir l'espace Ordre et Accueil");
-          listeDepartementsNav.appendChild(boutonOrdreAccueil);
-        }
-        if (peutGerer() && !departements.some(function (d) { return normaliser(d.nom) === "ecodim"; })) {
-          var boutonEcodim = creer("button", "nav-departement-etiquette", "ÉCODIM");
-          boutonEcodim.type = "button";
-          boutonEcodim.setAttribute("data-sion-departement", "ÉCODIM");
-          boutonEcodim.setAttribute("aria-label", "Ouvrir l'espace ÉCODIM");
-          listeDepartementsNav.appendChild(boutonEcodim);
-        }
-        // La Médiathèque est un espace commun, accessible à tous les membres actifs.
+        // La Médiathèque est un espace commun, mais n'est pas un département.
         var boutonMediatheque = creer("button", "nav-departement-etiquette", "MÉDIATHÈQUE");
         boutonMediatheque.type = "button";
         boutonMediatheque.setAttribute("data-sion-departement", "Médiathèque");
@@ -314,36 +301,33 @@
       var nom = bouton.getAttribute("data-sion-departement") || "";
       fermerNavigation();
       var cle = normaliser(nom);
-      if (cle === "témoignages" || cle === "temoignages") {
-        montrer("temoignages");
-        document.dispatchEvent(new CustomEvent("sion:ouvrir-module-temoignages"));
-        return;
-      }
-      if (cle === "groupe musical") {
-        window.SionOuvrirGroupeMusical();
-        return;
-      }
-      // La Comptabilité est aussi listée parmi les départements du Pasteur :
-      // son étiquette doit ouvrir le module dédié, pas l'alerte générique.
-      if (cle === "comptabilité" || cle === "comptabilite") {
-        montrer("comptabilite");
-        document.dispatchEvent(new CustomEvent("sion:ouvrir-module-comptabilite"));
-        return;
-      }
-      if (cle === "écodim" || cle === "ecodim") {
-        ouvrirEcodim();
-        return;
-      }
-      if (cle === "ordre et accueil") {
-        ouvrirOrdreAccueil();
-        return;
-      }
+      // La Médiathèque est un espace commun, pas un département soumis à cette vérification.
       if (cle === "médiathèque" || cle === "mediatheque") {
         montrer("mediatheque");
         document.dispatchEvent(new CustomEvent("sion:ouvrir-module-mediatheque"));
         return;
       }
-      ouvrirTableauDepartement(nom);
+      verifierAccesDepartement(nom).then(function (autorise) {
+        if (!autorise) return;
+        if (cle === "groupe musical") {
+          window.SionOuvrirGroupeMusical();
+          return;
+        }
+        if (cle === "comptabilité" || cle === "comptabilite") {
+          montrer("comptabilite");
+          document.dispatchEvent(new CustomEvent("sion:ouvrir-module-comptabilite"));
+          return;
+        }
+        if (cle === "écodim" || cle === "ecodim") {
+          ouvrirEcodim();
+          return;
+        }
+        if (cle === "ordre et accueil") {
+          ouvrirOrdreAccueil();
+          return;
+        }
+        ouvrirTableauDepartement(nom, true);
+      });
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") { fermerNavigation(); } });
   }
@@ -2267,8 +2251,46 @@
   }
 
 
+  /* ---------- Accès commun aux espaces départementaux ---------- */
+  function verifierAccesDepartement(nom) {
+    var departement = (reference.departements || []).filter(function (d) {
+      return normaliser(d.nom) === normaliser(nom);
+    })[0];
+    if (!departement) {
+      window.alert("Ce département n'est pas disponible.");
+      return Promise.resolve(false);
+    }
+    return SionApi.listerResponsables().then(function (responsables) {
+      var departementsMembre = Array.isArray(etat.departements) ? etat.departements : [];
+      var fonctionsMembre = Array.isArray(etat.fonctions) ? etat.fonctions : [];
+      var responsableActif = (responsables || []).some(function (r) {
+        return Number(r.deptId) === Number(departement.id) &&
+          r.membreId === etat.membre.id && r.statut === "actif";
+      });
+      var membreDuDepartement = departementsMembre.some(function (d) {
+        return d.nom && normaliser(d.nom) === normaliser(departement.nom);
+      });
+      // La base conserve le libellé « Membre du Conseil » pour le département Conseil.
+      var membreConseil = fonctionsMembre.indexOf("Membre du Conseil") !== -1 ||
+        departementsMembre.some(function (d) {
+          var nomDept = normaliser(d.nom || "");
+          return nomDept === "conseil" || nomDept === "membre du conseil";
+        });
+      var accesAutorise = estPasteur() || membreConseil || membreDuDepartement || responsableActif;
+      if (!accesAutorise) {
+        window.alert("Accès non autorisé : vous n'êtes pas membre de ce département et vous n'en êtes pas responsable. Seuls les membres concernés, les responsables autorisés, le Conseil et le Pasteur peuvent y accéder.");
+        return false;
+      }
+      return true;
+    }).catch(function (err) {
+      window.alert("Impossible de vérifier vos autorisations. Vérifiez votre connexion puis réessayez.");
+      console.error("[SION] Vérification d'accès au département :", err);
+      return false;
+    });
+  }
+
   /* ---------- Tableau de bord des responsables départementaux ---------- */
-  function ouvrirTableauDepartement(nom) {
+  function ouvrirTableauDepartement(nom, accesDejaVerifie) {
     var departement = (reference.departements || []).filter(function (d) {
       return normaliser(d.nom) === normaliser(nom);
     })[0];
@@ -2276,26 +2298,17 @@
       window.alert("Ce département n'est pas disponible.");
       return;
     }
-    SionApi.listerResponsables().then(function (responsables) {
-      var responsableActif = (responsables || []).some(function (r) {
-        return r.deptId === departement.id && r.membreId === etat.membre.id && r.statut === "actif";
-      });
-      var membreDuDepartement = (etat.departements || []).some(function (d) {
-        return d.nom && normaliser(d.nom) === normaliser(departement.nom);
-      });
-      var membreConseil = (etat.fonctions || []).indexOf("Membre du Conseil") !== -1 ||
-        (etat.departements || []).some(function (d) { return normaliser(d.nom) === "conseil"; });
-      var accesDepartementAutorise = estPasteur() || membreConseil || membreDuDepartement || responsableActif;
-      if (!accesDepartementAutorise) {
-        window.alert("Accès non autorisé. Vous ne faites pas partie de ce département. Le Conseil et le Pasteur disposent d'un accès transversal.");
-        return;
-      }
+    var ouvrir = function () {
       departementCourant = departement;
       montrer("departement");
       chargerTableauDepartement();
-    }).catch(function (err) {
-      window.alert("Impossible de vérifier vos autorisations. Réessayez lorsque la connexion sera rétablie.");
-      console.error("[SION] Autorisation département :", err);
+    };
+    if (accesDejaVerifie) {
+      ouvrir();
+      return;
+    }
+    verifierAccesDepartement(nom).then(function (autorise) {
+      if (autorise) ouvrir();
     });
   }
 
