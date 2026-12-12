@@ -942,3 +942,24 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
   flex: 0 0 auto;
   accent-color: #0F552B;
 }
+
+
+/* Indicateur réseau — socle du mode hors ligne */
+.sion-etat-reseau {
+  position: relative;
+  z-index: 1000;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  text-align: center;
+  font-size: .88rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: #fff;
+  background: #925600;
+}
+.sion-etat-reseau.est-retabli {
+  color: #fff;
+  background: #12643D;
+}
+.sion-etat-reseau[hidden] { display: none !important; }
