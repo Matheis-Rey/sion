@@ -1938,10 +1938,10 @@
         jobs.push(client.from("accounting_budgets").select("*, category:accounting_categories(label), department:departments(nom)").order("start_date", { ascending: false }));
         jobs.push(client.from("accounting_commitments").select("*, department:departments(nom), project:accounting_projects(name)").order("due_date"));
         jobs.push(client.from("accounting_period_closures").select("*").order("period_start", { ascending: false }));
+        jobs.push(client.from("accounting_admin_events").select("*, actor:members!accounting_admin_events_actor_id_fkey(prenom,nom)").order("event_at", { ascending: false }).limit(300));
       }
       if (access.centralAdmin) {
         jobs.push(client.from("accounting_payment_settings").select("*").eq("id", 1).maybeSingle());
-        jobs.push(client.from("accounting_admin_events").select("*, actor:members!accounting_admin_events_actor_id_fkey(prenom,nom)").order("event_at", { ascending: false }).limit(300));
       }
       return Promise.all(jobs).then(function (results) {
         results.forEach(verifier);
@@ -1956,8 +1956,8 @@
           budgets: access.admin ? (results[6].data || []) : [],
           engagements: access.admin ? (results[7].data || []) : [],
           clotures: access.admin ? (results[8].data || []) : [],
-          paiement: access.centralAdmin ? results[9].data : null,
-          auditAdmin: access.centralAdmin ? (results[10].data || []) : []
+          paiement: access.centralAdmin ? results[10].data : null,
+          auditAdmin: access.admin ? (results[9].data || []) : []
         };
         var paths = result.operations.map(function(o){return o.receipt_path;}).filter(Boolean);
         if (!paths.length) return result;
