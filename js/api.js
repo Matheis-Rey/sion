@@ -2072,6 +2072,11 @@
         }).select("id").single().then(verifier);
       });
   }
+  function marquerNotificationsActualiteLues(publicationId) {
+    return client.from("sion_notifications").update({read_at:new Date().toISOString()})
+      .eq("module","actualites").filter("payload->>publication_id","eq",publicationId)
+      .is("read_at",null).select("id").then(verifier);
+  }
   function commenterActualite(publicationId,memberId,contenu) {
     var value=String(contenu||"").trim();
     if (!value || value.length>90) return Promise.reject(new Error("Le commentaire doit contenir entre 1 et 90 caractères."));
@@ -2087,7 +2092,7 @@
     listerCommentairesActualites:listerCommentairesActualites,
     publierActualite:publierActualite,
     basculerReactionActualite:basculerReactionActualite,
-    commenterActualite:commenterActualite,
+    commenterActualite:commenterActualite,\n    marquerNotificationsActualiteLues:marquerNotificationsActualiteLues,
     accesComptabilite: accesComptabilite,
     listerComptabilite: listerComptabilite,
     creerOperationComptable: creerOperationComptable,
