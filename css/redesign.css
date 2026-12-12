@@ -642,8 +642,9 @@ input:focus, select:focus, textarea:focus {
 #nav-member-departments,.nav-departements-liste .nav-departement-etiquette,#accueil-departements { text-transform:uppercase !important; }
 
 
-/* Accueil : bienvenue et rendez-vous pastoraux restent visibles au défilement. */
-.accueil-entete-fixe{position:sticky;top:66px;z-index:15;padding:10px 0 12px;background:#FCF4E9;border-bottom:1px solid rgba(15,85,43,.10);box-shadow:0 5px 14px rgba(31,42,36,.045)}
+/* Accueil : bienvenue et rendez-vous pastoral restent en tête du contenu,
+   mais défilent normalement avec la page (aucun chevauchement du fil). */
+.accueil-entete-fixe{position:static;top:auto;z-index:auto;padding:10px 0 12px;background:#FCF4E9;border-bottom:1px solid rgba(15,85,43,.10);box-shadow:0 5px 14px rgba(31,42,36,.045)}
 .accueil-entete-fixe .accueil-contenu{gap:10px;padding-top:8px;padding-bottom:0}
 .accueil-entete-fixe .accueil-bienvenue{padding:16px 20px}
 .accueil-entete-fixe .accueil-bienvenue h1{font-size:clamp(1.25rem,4vw,1.8rem)}
@@ -657,7 +658,7 @@ input:focus, select:focus, textarea:focus {
 .dashboard-entete{padding:4px 0 8px}
 .dashboard-entete h1{margin:0;color:#0F552B;font-size:1.7rem}
 .dashboard-entete p:last-child{margin:5px 0 0;color:#68736a}
-@media(max-width:600px){.accueil-entete-fixe{top:62px;padding:7px 0 9px}.accueil-entete-fixe .accueil-bienvenue{padding:12px 15px}.accueil-entete-fixe .rdv-home-card{padding:9px 11px}}
+@media(max-width:600px){.accueil-entete-fixe{padding:7px 0 9px}.accueil-entete-fixe .accueil-bienvenue{padding:12px 15px}.accueil-entete-fixe .rdv-home-card{padding:9px 11px}}
 
 
 /* Dashboard responsable : raccourcis vers les seuls départements effectivement dirigés. */
