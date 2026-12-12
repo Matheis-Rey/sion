@@ -79,3 +79,10 @@ AFTER UPDATE OF statut,compte_actif ON public.members
 FOR EACH ROW
 WHEN (OLD.statut IS DISTINCT FROM NEW.statut OR OLD.compte_actif IS DISTINCT FROM NEW.compte_actif)
 EXECUTE FUNCTION private.disable_push_devices_for_inactive_member();
+
+-- A Pastor who is personally assigned as a Lead may mark only their own notification as read.
+DROP POLICY IF EXISTS music_notifications_mark_read ON public.music_notifications;
+CREATE POLICY music_notifications_mark_read
+ON public.music_notifications FOR UPDATE TO authenticated
+USING (public.session_ok() AND recipient_id=public.current_member_id())
+WITH CHECK (public.session_ok() AND recipient_id=public.current_member_id() AND read_at IS NOT NULL);
