@@ -131,7 +131,7 @@
     var commitments = donnees.access.admin ? donnees.engagements.filter(function(e){return e.status==="open"||e.status==="partial";}) : [];
     var commitmentField = donnees.access.admin ? '<label>Dette / créance liée (facultatif)<select name="commitment_id"><option value="">Aucun règlement lié</option>' + commitments.map(function(e){return '<option value="'+e.id+'">'+(e.kind==="payable"?"Dette à payer · ":"Créance à recevoir · ")+esc(e.label)+' · Reste '+fcfa(Number(e.amount)-Number(e.settled_amount))+'</option>';}).join("") + '</select></label>' : '';
     var projectField = donnees.access.admin ? '<label>Projet lié (facultatif)<select name="project_id"><option value="">Aucun projet lié</option>' + donnees.projets.filter(function(p){return p.status!=="completed"&&p.status!=="cancelled";}).map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join("") + '</select></label>' : '';
-    return (accounts.length ? '' : '<p class="compta-note">Aucune caisse n’est encore disponible pour ce compte. La comptabilité doit d’abord créer une caisse pour ton département.</p>') + '<section class="compta-card"><div class="compta-card-head"><div><span class="compta-eyebrow">SAISIE COMPTABLE</span><h2>Enregistrer une opération</h2></div></div>' +
+    return (accounts.length ? '' : '<p class="compta-note">' + (donnees.access.centralAdmin ? "Aucune caisse centrale n’est encore disponible. Crée-la dans « Caisses et comptes »." : "Aucune caisse n’est encore disponible. Le responsable habilité peut créer la caisse de ce département dans « Caisses et comptes ». Elle restera indépendante de la comptabilité générale de l’Église.") + '</p>') + '<section class="compta-card"><div class="compta-card-head"><div><span class="compta-eyebrow">SAISIE COMPTABLE</span><h2>Enregistrer une opération</h2></div></div>' +
       '<form class="compta-form" data-compta-form="operation">' +
       '<label>Type d’opération<select name="direction" required><option value="income">Recette</option><option value="expense">Dépense</option></select></label>' +
       '<label>Catégorie<select name="category_id" required>' + cats.map(function (c) { return '<option value="' + c.id + '">' + esc(c.label) + '</option>'; }).join("") + '</select></label>' +
@@ -159,6 +159,7 @@
       '<label>Nom<input name="name" required maxlength="100" placeholder="Ex. Caisse du département"></label><label>Code interne<input name="code" required maxlength="40" placeholder="CAISSE-INTERNE"></label>' +
       '<label>Type<select name="account_type"><option value="cash">Espèces</option><option value="wave">Wave</option><option value="mobile_money">Mobile Money</option><option value="bank">Banque</option><option value="other">Autre</option></select></label>' +
       champDepartementComptable("Département") +
+      (donnees.access.centralAdmin ? '' : '<p class="compta-note full">Cette caisse appartient uniquement à ce département. Elle est indépendante de la comptabilité générale de l’Église et des caisses des autres départements.</p>') +
       '<label>Solde d’ouverture (FCFA)<input name="opening_balance" type="number" min="0" step="1" value="0" required></label>' +
       '<label>Date du solde initial<input name="opening_balance_date" type="date" value="' + new Date().toISOString().slice(0,10) + '" required></label>' +
       '<div class="compta-form-actions full"><button class="bouton" type="submit">Créer la caisse</button><span class="compta-form-message" role="status"></span></div></form></section>' : '';
@@ -390,7 +391,7 @@
     setFormMessage(form, "Enregistrement…");
     var action;
     if (type === "operation") {
-      if (!donnees.comptes.length) { setFormMessage(form, "Aucune caisse n’est encore disponible. Demande à la comptabilité d’en créer une."); return; }
+      if (!donnees.comptes.length) { setFormMessage(form, donnees.access.centralAdmin ? "Aucune caisse centrale n’est encore disponible. Crée-la dans « Caisses et comptes »." : "Aucune caisse n’est encore disponible. Crée d’abord la caisse de ton département dans « Caisses et comptes »."); return; }
       var account = donnees.comptes.find(function(a){return a.id===d.account_id;});
       var departmentId = account && account.scope === "department" ? account.department_id : null;
       action = window.SionApi.creerOperationComptable({
