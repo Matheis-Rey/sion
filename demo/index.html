@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0F552B"><title>SION — Espace de démonstration</title>
+<style>
+:root{--g:#0F552B;--gold:#BB9129;--cream:#FCF4E9;--ink:#1F2A24;--muted:#66736b;--line:#e8e1d7}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--g);color:white;padding:16px;position:sticky;top:0;z-index:2;box-shadow:0 2px 8px #0002}
+.top{max-width:850px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:800;letter-spacing:.12em}.tag{font-size:12px;color:#f6dfaa}
+main{max-width:850px;margin:20px auto;padding:0 14px}.notice{background:#fff5d9;border:1px solid #e9d49a;padding:12px 14px;border-radius:12px;font-size:14px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #1f2a2408}
+h1{font-size:24px;margin:8px 0}h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:14px}
+label{display:block;font-weight:650;font-size:14px;margin:12px 0 6px}select,input{width:100%;padding:12px;border:1px solid #cfc8bd;border-radius:10px;background:white;color:var(--ink);font:inherit}
+button{border:0;border-radius:10px;padding:12px 15px;background:var(--g);color:white;font-weight:700;font:inherit;cursor:pointer}
+button.secondary{background:#edf2ed;color:var(--g)}button.danger{background:#a52b2b}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.stat{background:#f8f6f1;border-radius:12px;padding:13px}.stat strong{display:block;font-size:24px;color:var(--g)}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.pill{display:inline-block;border-radius:99px;background:#e9f3eb;color:var(--g);padding:4px 9px;font-size:12px;font-weight:700}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+[hidden]{display:none!important}
+</style></head>
+<body>
+<header><div class="top"><div><div class="brand">SION</div><div class="tag">ESPACE DE DÉMONSTRATION · DONNÉES FICTIVES</div></div><span class="pill">TEST LOCAL</span></div></header>
+<main>
+<div class="notice"><strong>Environnement isolé.</strong> Cette page de démonstration n'appelle ni Supabase ni Firebase. Les actions sont enregistrées uniquement dans le stockage local de ce navigateur. Aucun compte réel et aucune notification réelle ne sont utilisés.</div>
+<section class="card">
+<h1>Tester les profils SION</h1><p class="muted">Choisissez un profil fictif pour visualiser les espaces selon les rôles. Aucun mot de passe n'est nécessaire dans cette maquette.</p>
+<label for="profile">Profil de démonstration</label><select id="profile">
+<option value="pasteur">Pasteur — Samuel KOUASSI</option><option value="responsable">Responsable — Grâce YAO</option><option value="comptable">Comptabilité — David KOFFI</option><option value="membre">Membre — Esther N'GUESSAN</option><option value="visiteur">Visiteur — Jean TRAORÉ</option>
+</select><div class="actions"><button id="enter">Ouvrir cet espace</button><button class="secondary" id="reset">Réinitialiser les données fictives</button></div>
+</section>
+<section class="card" id="space" hidden>
+<div class="muted" id="role"></div><h2 id="welcome"></h2>
+<div class="grid"><div class="stat"><strong id="members">42</strong><span class="muted">Membres fictifs</span></div><div class="stat"><strong id="events">3</strong><span class="muted">Événements de test</span></div><div class="stat"><strong id="alerts">2</strong><span class="muted">Notifications simulées</span></div></div>
+<div class="item"><strong>Fil d'actualité</strong><p class="muted">Culte de dimanche — publication de démonstration. Aucun contenu n'est envoyé aux membres réels.</p><button class="secondary" id="react">Réagir 👍</button> <span id="reaction" class="muted"></span></div>
+<div class="item"><strong>Annonce fictive</strong><p class="muted">Réunion de préparation samedi à 16 h. Visible uniquement dans cette démonstration.</p><button class="secondary" id="read">Marquer comme lue</button> <span id="readstate" class="muted">Non lue</span></div>
+<div class="item"><strong>Journal de test</strong><div id="log" class="muted">Aucune action pour le moment.</div></div>
+</section>
+</main><footer>SION · Mode démonstration — ne pas utiliser pour une gestion réelle.</footer>
+<script>
+(function(){
+const profiles={pasteur:{name:"Samuel KOUASSI",role:"Pasteur",access:"Vue générale fictive de l'Église"},responsable:{name:"Grâce YAO",role:"Responsable de département",access:"Tableau de bord de son département"},comptable:{name:"David KOFFI",role:"Comptabilité",access:"Espace comptable de démonstration"},membre:{name:"Esther N'GUESSAN",role:"Membre",access:"Espace personnel et fil d'actualité"},visiteur:{name:"Jean TRAORÉ",role:"Visiteur",access:"Aucun compte membre — fiche de passage fictive"}};
+const $=id=>document.getElementById(id);let log=[];
+function record(s){log.unshift(new Date().toLocaleString("fr-FR")+" — "+s);$("log").textContent=log.join(" | ");try{localStorage.setItem("sion-demo-log",JSON.stringify(log))}catch(e){}}
+$("enter").addEventListener("click",()=>{const p=profiles[$("profile").value];$("space").hidden=false;$("role").textContent=p.role;$("welcome").textContent="Bienvenue, "+p.name;$("members").textContent="42";$("events").textContent="3";$("alerts").textContent="2";record("Ouverture du profil "+p.role+" ("+p.name+")");$("space").scrollIntoView({behavior:"smooth",block:"start"})});
+$("react").addEventListener("click",()=>{$("reaction").textContent="Réaction enregistrée localement";record("Réaction ajoutée à la publication fictive")});
+$("read").addEventListener("click",()=>{$("readstate").textContent="Lue";record("Annonce fictive marquée comme lue")});
+$("reset").addEventListener("click",()=>{if(!confirm("Effacer uniquement les données locales de cette démonstration ?"))return;log=[];try{localStorage.removeItem("sion-demo-log")}catch(e){}$("space").hidden=true;$("reaction").textContent="";$("readstate").textContent="Non lue";$("log").textContent="Aucune action pour le moment.";alert("Données locales de démonstration réinitialisées.")});
+try{const saved=JSON.parse(localStorage.getItem("sion-demo-log")||"[]");if(Array.isArray(saved)&&saved.length){log=saved;$("log").textContent=log.join(" | ")}}catch(e){}
+})();
+</script></body></html>
