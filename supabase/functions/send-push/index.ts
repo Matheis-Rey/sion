@@ -196,7 +196,8 @@ Deno.serve(async (request) => {
               data: {
                 title,
                 body,
-                ...(programmeId ? { programme_id: programmeId, url: programmeUrl } : {}),\n                ...(publicationUrl ? { module: "actualites", publication_id: publicationId, url: publicationUrl } : {}),
+                ...(programmeId ? { programme_id: programmeId, url: programmeUrl } : {}),
+                ...(publicationUrl ? { module: "actualites", publication_id: publicationId, url: publicationUrl } : {}),
               },
               webpush: {
                 notification: {
