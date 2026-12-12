@@ -34,12 +34,38 @@ function composer(){
  var submit=el("button","bouton","Publier");submit.type="submit";
  card.append(title,body,row,label,submit);return card;
 }
+function gestionPublieurs(){
+ if(!ctx||(ctx.fonctions||[]).indexOf("Pasteur")<0)return null;
+ var card=el("section","actualites-gestion");card.appendChild(el("h3","","Personnes autorisées à publier"));
+ card.appendChild(el("p","","Le Pasteur peut désigner ou retirer les membres autorisés à publier des annonces."));
+ var select=el("select");select.setAttribute("aria-label","Choisir un membre à autoriser");
+ var first=el("option","","Choisir un membre");first.value="";select.appendChild(first);
+ membres.filter(function(m){return m.aCompteConnecte;}).sort(function(a,b){return (a.prenom+" "+a.nom).localeCompare(b.prenom+" "+b.nom,"fr");}).forEach(function(m){
+  var o=el("option","",[m.prenom,m.nom].filter(Boolean).join(" "));o.value=m.id;select.appendChild(o);
+ });
+ var line=el("label","actualites-permission");var check=el("input");check.type="checkbox";check.disabled=true;line.append(check,document.createTextNode(" Autoriser à publier dans le fil d’actualité"));
+ var status=el("p","actualites-permission-status","Sélectionne un membre pour consulter son autorisation.");
+ select.addEventListener("change",async function(){
+  check.disabled=true;check.checked=false;
+  if(!select.value){status.textContent="Sélectionne un membre pour consulter son autorisation.";return;}
+  status.textContent="Vérification de l’autorisation…";
+  try{var data=await api.chargerAutorisations(select.value);check.checked=(data.accordees||[]).indexOf("publier_actualites")>=0;check.disabled=false;status.textContent=check.checked?"Cette personne peut publier.":"Cette personne ne peut pas publier.";}
+  catch(err){status.textContent=err.message||"Impossible de vérifier cette autorisation.";}
+ });
+ check.addEventListener("change",async function(){
+  if(!select.value)return;check.disabled=true;
+  try{await api.definirAutorisation(select.value,"publier_actualites",check.checked);status.textContent=check.checked?"Autorisation accordée.":"Autorisation retirée.";}
+  catch(err){check.checked=!check.checked;status.textContent=err.message||"Modification impossible.";}
+  finally{check.disabled=false;}
+ });
+ card.append(select,line,status);return card;
+}
 function render(){
  root.textContent="";
  var head=el("div","actualites-entete");head.append(el("h2","","Fil d'actualité"),el("p","","Les annonces et informations qui te concernent dans la vie de l'Église."));
  var refreshButton=btn("↻ Actualiser",refresh,"actualites-refresh");head.appendChild(refreshButton);root.appendChild(head);
  var message=el("p","message");message.id="actualites-message";message.hidden=true;root.appendChild(message);
- if(peutPublier())root.appendChild(composer());
+ if(peutPublier())root.appendChild(composer());\n var gestion=gestionPublieurs();if(gestion)root.appendChild(gestion);
  var list=el("div","actualites-liste");list.id="actualites-liste";root.appendChild(list);
  if(!publications.length){list.appendChild(el("p","actualites-vide","Aucune actualité à afficher pour le moment."));return;}
  publications.forEach(function(p){
