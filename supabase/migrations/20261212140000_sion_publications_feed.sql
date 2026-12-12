@@ -198,7 +198,7 @@ begin
       and m.mdp_temporaire = false and m.user_id is not null
       and (
         new.audience_type = 'eglise'
-        or public.is_pastor_member(m.id)
+        or private.sion_is_pastor_member(m.id)
         or exists (
           select 1 from public.member_departments md
           where md.member_id = m.id and md.department_id = new.department_id
