@@ -70,3 +70,7 @@
 .actualites-historique-item small{color:#6b756e;font-size:.78rem;overflow-wrap:anywhere}
 .actualites-historique-item p{margin:2px 0;color:#1F2A24;font-weight:600}
 @media(max-width:560px){.actualites-edit-dates{grid-template-columns:1fr}.actualites-gestion-publication{justify-content:flex-start}}
+
+.actualites-actions{display:flex;align-items:center;gap:8px;flex:none}
+.actualites-dashboard-link{border:1px solid rgba(187,145,41,.45);border-radius:22px;padding:8px 12px;background:#FCF4E9;color:#0F552B;font-weight:750;white-space:nowrap}
+@media(max-width:560px){.actualites-entete{flex-wrap:wrap}.actualites-actions{width:100%;justify-content:flex-start}.actualites-dashboard-link,.actualites-refresh{font-size:.82rem;padding:8px 10px}}
