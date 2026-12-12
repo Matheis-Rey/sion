@@ -1,0 +1,27 @@
+project_id = "mpiucntsccpsnykybply"
+
+# These endpoints validate the caller themselves:
+# - member/admin endpoints verify the Supabase access token and permissions
+# - password reset is intentionally public but rate-limited and anti-enumeration protected
+# - push delivery requires the internal SION key
+# - media cleanup requires the scheduled-job secret
+[functions."creer-compte"]
+verify_jwt = false
+
+[functions."reinitialiser-mdp-"]
+verify_jwt = false
+
+[functions."changer-mdp-initial-"]
+verify_jwt = false
+
+[functions."statut-acces-"]
+verify_jwt = false
+
+[functions."supprimer-membre"]
+verify_jwt = false
+
+[functions."send-push"]
+verify_jwt = false
+
+[functions."mediatheque"]
+verify_jwt = false

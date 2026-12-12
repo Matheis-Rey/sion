@@ -96,6 +96,53 @@ async function nettoyerExpires() {
   return await supprimerObjets(data);
 }
 
+async function nettoyerPublicationsExpirees() {
+  const now = new Date().toISOString();
+  const { data: expired, error } = await admin.from("sion_publications")
+    .select("id, fichier_id, enseignement_id, temoignage_id")
+    .not("supprimer_le", "is", null)
+    .lte("supprimer_le", now)
+    .limit(100);
+  if (error) throw new Error("Impossible de vérifier les publications arrivées à expiration.");
+  let removed = 0;
+  for (const publication of expired || []) {
+    // Les médias stockés sont supprimés avant la publication pour éviter les fichiers orphelins.
+    if (publication.fichier_id) {
+      const { data: file, error: fileError } = await admin.from("mediatheque_fichiers")
+        .select("id, chemin_stockage").eq("id", publication.fichier_id).maybeSingle();
+      if (fileError) continue;
+      if (file) {
+        const { error: storageError } = await admin.storage.from(BUCKET).remove([file.chemin_stockage]);
+        if (storageError) continue;
+        const { error: deleteFileError } = await admin.from("mediatheque_fichiers").delete().eq("id", file.id);
+        if (deleteFileError) continue;
+      }
+    }
+    if (publication.enseignement_id) {
+      const { error: teachingError } = await admin.from("mediatheque_enseignements")
+        .delete().eq("id", publication.enseignement_id);
+      if (teachingError) continue;
+    }
+    if (publication.temoignage_id) {
+      const { data: testimony, error: testimonyReadError } = await admin.from("temoignages")
+        .select("id, audio_path").eq("id", publication.temoignage_id).maybeSingle();
+      if (testimonyReadError) continue;
+      if (testimony?.audio_path) {
+        const { error: audioError } = await admin.storage.from("temoignages-audio").remove([testimony.audio_path]);
+        if (audioError) continue;
+      }
+      if (testimony) {
+        const { error: testimonyDeleteError } = await admin.from("temoignages").delete().eq("id", testimony.id);
+        if (testimonyDeleteError) continue;
+      }
+    }
+    const { error: publicationError } = await admin.from("sion_publications")
+      .delete().eq("id", publication.id);
+    if (!publicationError) removed++;
+  }
+  return removed;
+}
+
 async function usageStockage() {
   const { data, error } = await admin.rpc("mediatheque_storage_usage_bytes");
   if (error) throw new Error("Impossible de vérifier l'espace de stockage.");
@@ -131,9 +178,17 @@ async function libererEspace(tailleDemandee: number) {
 }
 
 async function signer(row: any) {
-  const { data, error } = await admin.storage.from(BUCKET)
-    .createSignedUrl(row.chemin_stockage, 60 * 60);
-  return { ...row, url: error ? null : data?.signedUrl || null };
+  const [{ data: viewData, error: viewError }, downloadResult] = await Promise.all([
+    admin.storage.from(BUCKET).createSignedUrl(row.chemin_stockage, 60 * 60),
+    row.telechargement_autorise === true
+      ? admin.storage.from(BUCKET).createSignedUrl(row.chemin_stockage, 60 * 60, { download: true })
+      : Promise.resolve({ data: null, error: null })
+  ]);
+  return {
+    ...row,
+    url: viewError ? null : viewData?.signedUrl || null,
+    download_url: downloadResult.error ? null : downloadResult.data?.signedUrl || null
+  };
 }
 
 Deno.serve(async (request: Request) => {
@@ -154,7 +209,8 @@ Deno.serve(async (request: Request) => {
       }
       await assurerBucket();
       const deletedBytes = await nettoyerExpires();
-      return json({ ok: true, deleted_bytes: deletedBytes });
+      const deletedPublications = await nettoyerPublicationsExpirees();
+      return json({ ok: true, deleted_bytes: deletedBytes, deleted_publications: deletedPublications });
     }
 
     const ctx = await contexte(request);
@@ -167,12 +223,14 @@ Deno.serve(async (request: Request) => {
 
     if (action === "init") {
       await nettoyerExpires();
+      await nettoyerPublicationsExpirees();
       const used = await usageStockage();
       return json({ ok: true, used_bytes: used, quota_bytes: QUOTA_BYTES, can_manage: ctx.gerer });
     }
 
     if (action === "list") {
       await nettoyerExpires();
+      await nettoyerPublicationsExpirees();
       const [
         { data: events, error: eventError },
         { data: files, error: fileError },
@@ -256,8 +314,8 @@ Deno.serve(async (request: Request) => {
     if (action === "teaching_comment") {
       const teachingId = String(input.enseignement_id || "");
       const contenu = String(input.contenu || "").trim();
-      if (!teachingId || !contenu || contenu.length > 30) {
-        return json({ error: "Le commentaire doit contenir entre 1 et 30 caractères." }, 400);
+      if (!teachingId || !contenu || contenu.length > 90) {
+        return json({ error: "Le commentaire doit contenir entre 1 et 90 caractères." }, 400);
       }
       const { data, error } = await admin.from("mediatheque_enseignement_commentaires").insert({
         enseignement_id: teachingId, member_id: ctx.member.id, contenu
@@ -293,6 +351,7 @@ Deno.serve(async (request: Request) => {
       const { data: item, error: insertError } = await admin.from("mediatheque_fichiers").insert({
         evenement_id: eventId || null, type_fichier: type, chemin_stockage: path,
         nom_fichier: name, type_mime: mime, taille_octets: size,
+        telechargement_autorise: input.telechargement_autorise !== false,
         statut: "pending", ajoute_par: ctx.member.id
       }).select("id").single();
       if (insertError || !item) {

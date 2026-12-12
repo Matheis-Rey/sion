@@ -106,6 +106,12 @@ Deno.serve(async (request) => {
   const programmeUrl = programmeId
     ? `https://matheis-rey.github.io/sion/?musicProgramme=${encodeURIComponent(programmeId)}`
     : "";
+  const rawModule = typeof input.module === "string" ? input.module.trim() : "";
+  const rawPublicationId = typeof input.publication_id === "string" ? input.publication_id.trim() : "";
+  const publicationId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawPublicationId) ? rawPublicationId : "";
+  const publicationUrl = rawModule === "actualites" && publicationId
+    ? `https://matheis-rey.github.io/sion/?publication=${encodeURIComponent(publicationId)}`
+    : "";
 
   if (!memberId || !rawTitle || !rawBody) {
     return json({
@@ -128,6 +134,21 @@ Deno.serve(async (request) => {
       },
     },
   );
+
+  // Ne jamais envoyer de push à un membre désactivé, même si un ancien appareil est encore actif.
+  const { data: recipient, error: recipientError } = await supabase
+    .from("members")
+    .select("id, user_id, statut, compte_actif")
+    .eq("id", memberId)
+    .maybeSingle();
+
+  if (recipientError) {
+    return json({ error: "Impossible de vérifier le compte destinataire." }, 500);
+  }
+
+  if (!recipient || !recipient.user_id || recipient.statut !== "membre" || recipient.compte_actif !== true) {
+    return json({ sent: 0, failed: 0, total: 0, message: "Compte membre inactif." });
+  }
 
   const { data: devices, error: queryError } = await supabase
     .from("member_push_devices")
@@ -176,12 +197,13 @@ Deno.serve(async (request) => {
                 title,
                 body,
                 ...(programmeId ? { programme_id: programmeId, url: programmeUrl } : {}),
+                ...(publicationUrl ? { module: "actualites", publication_id: publicationId, url: publicationUrl } : {}),
               },
               webpush: {
                 notification: {
                   icon: "/icons/icon-192.png",
                 },
-                ...(programmeUrl ? { fcmOptions: { link: programmeUrl } } : {}),
+                ...((programmeUrl || publicationUrl) ? { fcmOptions: { link: publicationUrl || programmeUrl } } : {}),
               },
             },
           }),
