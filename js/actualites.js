@@ -94,18 +94,18 @@ function valeurDateLocale(value){
 function editeurPublication(p){
  var panel=el("form","actualites-editeur");panel.hidden=true;
  var heading=el("strong","","Modifier la publication");
- var title=el("input");title.type="text";title.maxLength=140;title.value=p.titre||"";title.placeholder="Titre";
- var content=el("textarea");content.rows=4;content.maxLength=5000;content.value=p.contenu||"";content.placeholder="Contenu";
+ var title=el("input");title.type="text";title.maxLength=140;title.value=p.titre||"";title.placeholder="Titre";title.setAttribute("aria-label","Titre de la publication");
+ var content=el("textarea");content.rows=4;content.maxLength=5000;content.value=p.contenu||"";content.placeholder="Contenu";content.setAttribute("aria-label","Contenu de la publication");
  var audience=el("select");
  [["eglise","Toute l'Église"],["departement","Un département"]].forEach(function(x){var o=el("option","",x[1]);o.value=x[0];audience.appendChild(o);});
- audience.value=p.audience_type||"eglise";
+ audience.value=p.audience_type||"eglise";audience.setAttribute("aria-label","Audience de la publication");
  var dep=el("select");var empty=el("option","","Choisir le département");empty.value="";dep.appendChild(empty);
  departements.forEach(function(d){var o=el("option","",d.nom);o.value=d.id;dep.appendChild(o);});
- dep.value=p.department_id?String(p.department_id):"";
+ dep.value=p.department_id?String(p.department_id):"";dep.setAttribute("aria-label","Département destinataire");
  dep.disabled=audience.value!=="departement";
  audience.addEventListener("change",function(){dep.disabled=audience.value!=="departement";});
- var expiry=el("input");expiry.type="datetime-local";expiry.value=valeurDateLocale(p.expire_le);expiry.min=valeurDateLocale(new Date().toISOString());
- var deletion=el("input");deletion.type="datetime-local";deletion.value=valeurDateLocale(p.supprimer_le);deletion.min=valeurDateLocale(new Date().toISOString());
+ var expiry=el("input");expiry.type="datetime-local";expiry.value=valeurDateLocale(p.expire_le);expiry.min=valeurDateLocale(new Date().toISOString());expiry.setAttribute("aria-label","Date de masquage");
+ var deletion=el("input");deletion.type="datetime-local";deletion.value=valeurDateLocale(p.supprimer_le);deletion.min=valeurDateLocale(new Date().toISOString());deletion.setAttribute("aria-label","Date de suppression");
  var important=el("input");important.type="checkbox";important.checked=!!p.est_important;
  var pin=el("input");pin.type="checkbox";pin.checked=!!p.est_epinglee;
  var impLabel=el("label","actualites-edit-check");impLabel.append(important,document.createTextNode(" Annonce importante"));
