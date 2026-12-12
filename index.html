@@ -1204,6 +1204,7 @@
       <p id="evt-quand" class="fonctions"></p>
       <p id="evt-statut-detail" class="evt-statut"></p>
       <dl id="evt-infos" class="infos"></dl>
+      <p id="evt-ciblage-detail" class="aide"></p>
       <div id="evt-actions" class="actions" hidden>
         <button id="btn-evt-modifier" class="bouton bouton-secondaire" type="button">Modifier</button>
         <button id="btn-evt-supprimer" class="bouton bouton-danger" type="button">Supprimer</button>
@@ -1246,6 +1247,21 @@
 
       <label for="evt-infos-saisie">Informations complémentaires (facultatif)</label>
       <textarea id="evt-infos-saisie" rows="3" maxlength="1000"></textarea>
+
+      <section class="evt-ciblage">
+        <h3>Qui doit recevoir les notifications ?</h3>
+        <p class="aide">Sélectionnez les départements et/ou les membres concernés. Si vous ne sélectionnez personne, l’événement sera envoyé à tous les membres actifs.</p>
+        <fieldset>
+          <legend>Départements concernés</legend>
+          <div id="evt-departements-choix" class="evt-choix-liste"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Participants individuels</legend>
+          <label for="evt-participants-recherche">Rechercher un membre</label>
+          <input id="evt-participants-recherche" type="search" placeholder="Nom ou prénom">
+          <div id="evt-participants-choix" class="evt-choix-liste evt-choix-membres"></div>
+        </fieldset>
+      </section>
 
       <p id="msg-evt-form" class="message" role="alert" hidden></p>
       <button id="btn-evt-enregistrer" class="bouton" type="submit">Enregistrer</button>
