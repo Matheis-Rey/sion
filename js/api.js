@@ -2041,8 +2041,53 @@
     }).eq("id", 1).select("*").single().then(verifier);
   }
 
+  /* ---------- Fil d'actualite SION ---------- */
+  function listerPublicationsActualites() {
+    return client.from("sion_publications").select("*")
+      .eq("statut","publie")
+      .order("est_epinglee",{ascending:false})
+      .order("publie_le",{ascending:false})
+      .limit(40).then(verifier);
+  }
+  function listerReactionsActualites(ids) {
+    if (!ids || !ids.length) return Promise.resolve([]);
+    return client.from("sion_publication_reactions").select("*")
+      .in("publication_id",ids).then(verifier);
+  }
+  function listerCommentairesActualites(ids) {
+    if (!ids || !ids.length) return Promise.resolve([]);
+    return client.from("sion_publication_comments").select("*")
+      .in("publication_id",ids).order("created_at",{ascending:true}).then(verifier);
+  }
+  function publierActualite(data) {
+    return client.from("sion_publications").insert(data).select("*").single().then(verifier);
+  }
+  function basculerReactionActualite(publicationId,memberId,emoji) {
+    return client.from("sion_publication_reactions").select("id")
+      .eq("publication_id",publicationId).eq("member_id",memberId).eq("emoji",emoji)
+      .maybeSingle().then(verifier).then(function(existing) {
+        if (existing) return client.from("sion_publication_reactions").delete().eq("id",existing.id).then(verifier);
+        return client.from("sion_publication_reactions").insert({
+          publication_id:publicationId,member_id:memberId,emoji:emoji
+        }).select("id").single().then(verifier);
+      });
+  }
+  function commenterActualite(publicationId,memberId,contenu) {
+    var value=String(contenu||"").trim();
+    if (!value || value.length>90) return Promise.reject(new Error("Le commentaire doit contenir entre 1 et 90 caractères."));
+    return client.from("sion_publication_comments").insert({
+      publication_id:publicationId,member_id:memberId,contenu:value
+    }).select("*").single().then(verifier);
+  }
+
   window.SionApi = {
-    version: "48",
+    version: "49",
+    listerPublicationsActualites:listerPublicationsActualites,
+    listerReactionsActualites:listerReactionsActualites,
+    listerCommentairesActualites:listerCommentairesActualites,
+    publierActualite:publierActualite,
+    basculerReactionActualite:basculerReactionActualite,
+    commenterActualite:commenterActualite,
     accesComptabilite: accesComptabilite,
     listerComptabilite: listerComptabilite,
     creerOperationComptable: creerOperationComptable,
