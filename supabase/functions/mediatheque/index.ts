@@ -314,8 +314,8 @@ Deno.serve(async (request: Request) => {
     if (action === "teaching_comment") {
       const teachingId = String(input.enseignement_id || "");
       const contenu = String(input.contenu || "").trim();
-      if (!teachingId || !contenu || contenu.length > 30) {
-        return json({ error: "Le commentaire doit contenir entre 1 et 30 caractères." }, 400);
+      if (!teachingId || !contenu || contenu.length > 90) {
+        return json({ error: "Le commentaire doit contenir entre 1 et 90 caractères." }, 400);
       }
       const { data, error } = await admin.from("mediatheque_enseignement_commentaires").insert({
         enseignement_id: teachingId, member_id: ctx.member.id, contenu
