@@ -87,6 +87,25 @@ using (
         and (d.id = 7 or lower(d.nom) like '%conseil%')
     )
   )
+  and (
+    evenement_id is null
+    or public.is_pastor()
+    or (
+      not exists (select 1 from public.evenement_departements ed where ed.evenement_id = sion_publications.evenement_id)
+      and not exists (select 1 from public.evenement_participants ep where ep.evenement_id = sion_publications.evenement_id)
+    )
+    or exists (
+      select 1 from public.evenement_participants ep
+      where ep.evenement_id = sion_publications.evenement_id
+        and ep.member_id = public.current_member_id()
+    )
+    or exists (
+      select 1 from public.evenement_departements ed
+      join public.member_departments md on md.department_id = ed.department_id
+      where ed.evenement_id = sion_publications.evenement_id
+        and md.member_id = public.current_member_id()
+    )
+  )
 );
 drop policy if exists sion_publications_insert_authorized on public.sion_publications;
 create policy sion_publications_insert_authorized on public.sion_publications
@@ -207,6 +226,23 @@ begin
           select 1 from public.member_departments md
           join public.departments d on d.id = md.department_id
           where md.member_id = m.id and (d.id = 7 or lower(d.nom) like '%conseil%')
+        )
+      )
+      and (
+        new.evenement_id is null
+        or private.sion_is_pastor_member(m.id)
+        or (
+          not exists (select 1 from public.evenement_departements ed where ed.evenement_id = new.evenement_id)
+          and not exists (select 1 from public.evenement_participants ep where ep.evenement_id = new.evenement_id)
+        )
+        or exists (
+          select 1 from public.evenement_participants ep
+          where ep.evenement_id = new.evenement_id and ep.member_id = m.id
+        )
+        or exists (
+          select 1 from public.evenement_departements ed
+          join public.member_departments md on md.department_id = ed.department_id
+          where ed.evenement_id = new.evenement_id and md.member_id = m.id
         )
       )
   loop
