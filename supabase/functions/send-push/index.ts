@@ -135,6 +135,21 @@ Deno.serve(async (request) => {
     },
   );
 
+  // Ne jamais envoyer de push à un membre désactivé, même si un ancien appareil est encore actif.
+  const { data: recipient, error: recipientError } = await supabase
+    .from("members")
+    .select("id, user_id, statut, compte_actif")
+    .eq("id", memberId)
+    .maybeSingle();
+
+  if (recipientError) {
+    return json({ error: "Impossible de vérifier le compte destinataire." }, 500);
+  }
+
+  if (!recipient || !recipient.user_id || recipient.statut !== "membre" || recipient.compte_actif !== true) {
+    return json({ sent: 0, failed: 0, total: 0, message: "Compte membre inactif." });
+  }
+
   const { data: devices, error: queryError } = await supabase
     .from("member_push_devices")
     .select("id, installation_id")
