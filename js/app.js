@@ -237,6 +237,45 @@
     }
   }
 
+  function chargerDashboardResponsable() {
+    var section = $("dashboard-section-gestion-departements");
+    var liste = $("dashboard-departements-responsable");
+    if (!section || !liste || !etat.membre || estPasteur()) {
+      if (section) section.hidden = true;
+      return;
+    }
+    section.hidden = true;
+    liste.textContent = "";
+    SionApi.listerResponsables().then(function (responsables) {
+      if (vueActuelle !== "dashboard" || !etat.membre) return;
+      var ids = [];
+      (responsables || []).forEach(function (r) {
+        if (r && r.membreId === etat.membre.id && r.statut === "actif" &&
+            ids.indexOf(Number(r.deptId)) === -1) {
+          ids.push(Number(r.deptId));
+        }
+      });
+      var mesDepartementsResponsable = (reference.departements || []).filter(function (d) {
+        return ids.indexOf(Number(d.id)) !== -1;
+      }).sort(function (a, b) { return Number(a.id) - Number(b.id); });
+      if (!mesDepartementsResponsable.length) return;
+      mesDepartementsResponsable.forEach(function (d) {
+        var bouton = creer("button", "accueil-tuile dashboard-departement-tuile");
+        bouton.type = "button";
+        bouton.appendChild(creer("span", "accueil-icone", "▦"));
+        bouton.appendChild(creer("strong", "", d.nom));
+        bouton.appendChild(creer("small", "", "Ouvrir le tableau de bord et les outils de gestion"));
+        bouton.addEventListener("click", function () {
+          ouvrirTableauDepartement(d.nom, false);
+        });
+        liste.appendChild(bouton);
+      });
+      section.hidden = false;
+    }).catch(function (err) {
+      console.error("[SION] Chargement des raccourcis responsables :", err);
+    });
+  }
+
   function initialiserNavigation() {
     var menuDesktop = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
     $("btn-nav-menu").setAttribute("aria-expanded", menuDesktop ? "true" : "false");
@@ -376,6 +415,7 @@
     majSoutien();
     synchroniserNavigation();
     if (nom === "accueil") { document.dispatchEvent(new CustomEvent("sion:ouvrir-fil-actualite")); }
+    if (nom === "dashboard") { chargerDashboardResponsable(); }
 
     var actif = "onglet-membres";
     if (nom === "accueil") {
