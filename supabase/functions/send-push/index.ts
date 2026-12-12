@@ -106,6 +106,12 @@ Deno.serve(async (request) => {
   const programmeUrl = programmeId
     ? `https://matheis-rey.github.io/sion/?musicProgramme=${encodeURIComponent(programmeId)}`
     : "";
+  const rawModule = typeof input.module === "string" ? input.module.trim() : "";
+  const rawPublicationId = typeof input.publication_id === "string" ? input.publication_id.trim() : "";
+  const publicationId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawPublicationId) ? rawPublicationId : "";
+  const publicationUrl = rawModule === "actualites" && publicationId
+    ? `https://matheis-rey.github.io/sion/?publication=${encodeURIComponent(publicationId)}`
+    : "";
 
   if (!memberId || !rawTitle || !rawBody) {
     return json({
@@ -175,13 +181,13 @@ Deno.serve(async (request) => {
               data: {
                 title,
                 body,
-                ...(programmeId ? { programme_id: programmeId, url: programmeUrl } : {}),
+                ...(programmeId ? { programme_id: programmeId, url: programmeUrl } : {}),\n                ...(publicationUrl ? { module: "actualites", publication_id: publicationId, url: publicationUrl } : {}),
               },
               webpush: {
                 notification: {
                   icon: "/icons/icon-192.png",
                 },
-                ...(programmeUrl ? { fcmOptions: { link: programmeUrl } } : {}),
+                ...((programmeUrl || publicationUrl) ? { fcmOptions: { link: publicationUrl || programmeUrl } } : {}),
               },
             },
           }),
