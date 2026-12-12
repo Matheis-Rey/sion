@@ -154,8 +154,7 @@ async function refresh(){
  if(chargement||!root)return;chargement=true;
  try{
   var ids=publications.map(function(p){return p.id;});
-  var data=await Promise.all([api.listerPublicationsActualites(),api.listerMediatheque(),api.listerEvenements(),api.listerTemoignages()]);
-  publications=data[0]||[];mediaData=data[1]||{files:[],teachings:[]};evenements=data[2]||[];temoignages=(data[3]||[]).filter(function(t){return t.statut==="publie";});
+  publications=await api.listerPublicationsActualites();
   ids=publications.map(function(p){return p.id;});
   var r=await Promise.all([api.listerReactionsActualites(ids),api.listerCommentairesActualites(ids)]);
   reactions=r[0]||[];commentaires=r[1]||[];render();
