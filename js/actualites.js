@@ -104,8 +104,8 @@ function editeurPublication(p){
  dep.value=p.department_id?String(p.department_id):"";
  dep.disabled=audience.value!=="departement";
  audience.addEventListener("change",function(){dep.disabled=audience.value!=="departement";});
- var expiry=el("input");expiry.type="datetime-local";expiry.value=valeurDateLocale(p.expire_le);
- var deletion=el("input");deletion.type="datetime-local";deletion.value=valeurDateLocale(p.supprimer_le);
+ var expiry=el("input");expiry.type="datetime-local";expiry.value=valeurDateLocale(p.expire_le);expiry.min=valeurDateLocale(new Date().toISOString());
+ var deletion=el("input");deletion.type="datetime-local";deletion.value=valeurDateLocale(p.supprimer_le);deletion.min=valeurDateLocale(new Date().toISOString());
  var important=el("input");important.type="checkbox";important.checked=!!p.est_important;
  var pin=el("input");pin.type="checkbox";pin.checked=!!p.est_epinglee;
  var impLabel=el("label","actualites-edit-check");impLabel.append(important,document.createTextNode(" Annonce importante"));
@@ -118,6 +118,9 @@ function editeurPublication(p){
  panel.addEventListener("submit",async function(e){
   e.preventDefault();
   if(!title.value.trim()&&!content.value.trim()&&!p.fichier_id&&!p.evenement_id&&!p.temoignage_id&&!p.enseignement_id){note("La publication doit contenir un titre, un message ou un contenu associé.","erreur");return;}
+  var maintenant=Date.now();
+  if(expiry.value&&new Date(expiry.value).getTime()<=maintenant){note("La date de masquage doit être dans le futur. Pour retirer immédiatement la publication, utilise Supprimer.","erreur");return;}
+  if(deletion.value&&new Date(deletion.value).getTime()<=maintenant){note("La date de suppression doit être dans le futur.","erreur");return;}
   if(audience.value==="departement"&&!dep.value){note("Choisis le département destinataire.","erreur");return;}
   if(expiry.value&&deletion.value&&new Date(deletion.value)<new Date(expiry.value)){note("La date de suppression doit être postérieure à la date de masquage.","erreur");return;}
   save.disabled=true;
