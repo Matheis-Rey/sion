@@ -117,6 +117,7 @@ function editeurPublication(p){
  var cancel=btn("Annuler",function(){panel.hidden=true;},"actualites-edit-cancel");
  panel.addEventListener("submit",async function(e){
   e.preventDefault();
+  if(!title.value.trim()&&!content.value.trim()&&!p.fichier_id&&!p.evenement_id&&!p.temoignage_id&&!p.enseignement_id){note("La publication doit contenir un titre, un message ou un contenu associé.","erreur");return;}
   if(audience.value==="departement"&&!dep.value){note("Choisis le département destinataire.","erreur");return;}
   if(expiry.value&&deletion.value&&new Date(deletion.value)<new Date(expiry.value)){note("La date de suppression doit être postérieure à la date de masquage.","erreur");return;}
   save.disabled=true;
