@@ -1,0 +1,108 @@
+(function(){
+"use strict";
+var api=window.SionApi,root=null,ctx=null,membres=[],departements=[],publications=[],reactions=[],commentaires=[],chargement=false;
+var EMOJIS=["🙏","🥰","🤗","🤩","❤️","💯","👌","✌️","🤝","💪"];
+function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+function btn(txt,fn,cls){var b=el("button",cls||"actualites-action",txt);b.type="button";b.addEventListener("click",fn);return b;}
+function date(v){return v?new Date(v).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}):"";}
+function nom(id){var m=membres.find(function(x){return x.id===id;});return m?[m.prenom,m.nom].filter(Boolean).join(" "):"Membre de l'Église";}
+function note(t,type){var n=root&&root.querySelector("#actualites-message");if(n){n.textContent=t||"";n.className="message "+(type||"info");n.hidden=!t;}}
+function peutPublier(){return !!ctx&&(ctx.fonctions||[]).indexOf("Pasteur")>=0||(!!ctx&&(ctx.permissions||[]).indexOf("publier_actualites")>=0);}
+function composer(){
+ var card=el("form","actualites-composer");card.addEventListener("submit",async function(e){
+  e.preventDefault();var titre=card.querySelector("[name=titre]").value.trim(),contenu=card.querySelector("[name=contenu]").value.trim();
+  var audience=card.querySelector("[name=audience]").value,dep=card.querySelector("[name=departement]").value;
+  if(!titre&&!contenu){note("Ajoute un titre ou un message avant de publier.","erreur");return;}
+  if(audience==="departement"&&!dep){note("Choisis le département destinataire.","erreur");return;}
+  var submit=card.querySelector("button[type=submit]");submit.disabled=true;
+  try{
+   await api.publierActualite({type_publication:"annonce",titre:titre||null,contenu:contenu||null,audience_type:audience,department_id:audience==="departement"?Number(dep):null,est_important:card.querySelector("[name=important]").checked});
+   card.reset();card.querySelector("[name=departement]").disabled=true;
+   note("Annonce publiée. Elle est visible uniquement par les destinataires choisis.","succes");await refresh();
+  }catch(err){note(err.message||"Publication impossible. Vérifie tes autorisations.","erreur");}
+  finally{submit.disabled=false;}
+ });
+ card.appendChild(el("h2","","Publier une annonce"));
+ var title=el("input");title.name="titre";title.type="text";title.maxLength=140;title.placeholder="Titre de l'annonce (facultatif)";
+ var body=el("textarea");body.name="contenu";body.rows=4;body.maxLength=5000;body.placeholder="Écris ton annonce pour l'Église…";
+ var audience=el("select");audience.name="audience";[["eglise","Toute l'Église"],["departement","Un département"]].forEach(function(x){var o=el("option","",x[1]);o.value=x[0];audience.appendChild(o);});
+ var dep=el("select");dep.name="departement";dep.disabled=true;var blank=el("option","","Choisir le département");blank.value="";dep.appendChild(blank);
+ departements.forEach(function(d){var o=el("option","",d.nom);o.value=d.id;dep.appendChild(o);});
+ audience.addEventListener("change",function(){dep.disabled=audience.value!=="departement";});
+ var row=el("div","actualites-composer-ciblage");row.append(audience,dep);
+ var label=el("label","actualites-important");var important=el("input");important.type="checkbox";important.name="important";label.append(important,document.createTextNode(" Annonce importante (notification aux destinataires)"));
+ var submit=el("button","bouton","Publier");submit.type="submit";
+ card.append(title,body,row,label,submit);return card;
+}
+function render(){
+ root.textContent="";
+ var head=el("div","actualites-entete");head.append(el("h2","","Fil d'actualité"),el("p","","Les annonces et informations qui te concernent dans la vie de l'Église."));
+ var refreshButton=btn("↻ Actualiser",refresh,"actualites-refresh");head.appendChild(refreshButton);root.appendChild(head);
+ var message=el("p","message");message.id="actualites-message";message.hidden=true;root.appendChild(message);
+ if(peutPublier())root.appendChild(composer());
+ var list=el("div","actualites-liste");list.id="actualites-liste";root.appendChild(list);
+ if(!publications.length){list.appendChild(el("p","actualites-vide","Aucune actualité à afficher pour le moment."));return;}
+ publications.forEach(function(p){
+  var card=el("article","actualites-publication");card.dataset.id=p.id;
+  var top=el("div","actualites-publication-top");var by=el("div","actualites-auteur");
+  by.append(el("strong","",nom(p.cree_par)),el("small","",date(p.publie_le)));
+  top.appendChild(by);
+  var tags=el("div","actualites-tags");
+  tags.appendChild(el("span","actualites-tag",p.audience_type==="eglise"?"Toute l'Église":(departements.find(function(d){return d.id===p.department_id;})||{}).nom||"Département"));
+  if(p.est_important)tags.appendChild(el("span","actualites-tag important","Important"));
+  if(p.est_epinglee)tags.appendChild(el("span","actualites-tag epingle","Épinglée"));
+  top.appendChild(tags);card.appendChild(top);
+  if(p.titre)card.appendChild(el("h3","actualites-titre",p.titre));
+  if(p.contenu)card.appendChild(el("p","actualites-texte",p.contenu));
+  var rs=reactions.filter(function(r){return r.publication_id===p.id;});
+  var reactionBox=el("div","actualites-reactions");
+  EMOJIS.forEach(function(emoji){
+   var mine=rs.some(function(r){return r.member_id===ctx.membre.id&&r.emoji===emoji;});
+   var count=rs.filter(function(r){return r.emoji===emoji;}).length;
+   reactionBox.appendChild(btn(emoji+(count?" "+count:""),async function(){
+    try{await api.basculerReactionActualite(p.id,ctx.membre.id,emoji);await refresh();}
+    catch(err){note(err.message||"Réaction impossible.","erreur");}
+   },mine?"actualites-reaction active":"actualites-reaction"));
+  });card.appendChild(reactionBox);
+  var comments=commentaires.filter(function(c){return c.publication_id===p.id;});
+  var commentList=el("div","actualites-commentaires");
+  comments.forEach(function(c){var line=el("p","actualites-commentaire");line.append(el("strong","",nom(c.member_id)),document.createTextNode(" "+c.contenu));commentList.appendChild(line);});
+  if(comments.length)card.appendChild(commentList);
+  var form=el("form","actualites-comment-form");var input=el("input");input.type="text";input.maxLength=90;input.placeholder="Écrire un commentaire…";input.setAttribute("aria-label","Commentaire de 90 caractères maximum");
+  var count=el("small","actualites-compteur","0/90");input.addEventListener("input",function(){count.textContent=input.value.length+"/90";});
+  var send=el("button","actualites-envoyer","Envoyer");send.type="submit";
+  form.addEventListener("submit",async function(e){e.preventDefault();var value=input.value.trim();if(!value)return;if(value.length>90){note("Le commentaire est limité à 90 caractères.","erreur");return;}send.disabled=true;
+   try{await api.commenterActualite(p.id,ctx.membre.id,value);await refresh();}
+   catch(err){note(err.message||"Commentaire impossible.","erreur");}
+   finally{send.disabled=false;}
+  });
+  form.append(input,count,send);card.appendChild(form);list.appendChild(card);
+ });
+}
+async function refresh(){
+ if(chargement||!root)return;chargement=true;
+ try{
+  var ids=publications.map(function(p){return p.id;});
+  publications=await api.listerPublicationsActualites();
+  ids=publications.map(function(p){return p.id;});
+  var r=await Promise.all([api.listerReactionsActualites(ids),api.listerCommentairesActualites(ids)]);
+  reactions=r[0]||[];commentaires=r[1]||[];render();
+ }catch(err){note(err.message||"Impossible de charger le fil d'actualité.","erreur");}
+ finally{chargement=false;}
+}
+async function open(){
+ root=document.getElementById("accueil-fil-actualite");if(!root)return;
+ root.textContent="";root.appendChild(el("p","actualites-chargement","Chargement du fil d'actualité…"));
+ try{
+  var user=await api.utilisateur();if(!user)throw new Error("Session absente.");
+  var data=await Promise.all([api.chargerMaFiche(user.id),api.listerMembres(),api.listerDepartements()]);
+  ctx=data[0];membres=data[1]||[];departements=data[2]||[];
+  if(!ctx.membre||!ctx.membre.compte_actif)throw new Error("Un compte membre actif est nécessaire.");
+  publications=await api.listerPublicationsActualites();
+  var ids=publications.map(function(p){return p.id;});
+  var r=await Promise.all([api.listerReactionsActualites(ids),api.listerCommentairesActualites(ids)]);
+  reactions=r[0]||[];commentaires=r[1]||[];render();
+ }catch(err){root.textContent="";var msg=el("p","message erreur",err.message||"Le fil d'actualité est indisponible.");root.appendChild(msg);}
+}
+document.addEventListener("sion:ouvrir-fil-actualite",open);
+})();
