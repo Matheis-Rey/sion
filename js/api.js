@@ -2060,7 +2060,9 @@
       .in("publication_id",ids).order("created_at",{ascending:true}).then(verifier);
   }
   function publierActualite(data) {
-    return client.from("sion_publications").insert(data).select("*").single().then(verifier);
+    // Ne pas demander de representation : un publieur hors du departement cible
+    // ne doit pas obtenir un acces de lecture a une annonce qui ne le concerne pas.
+    return client.from("sion_publications").insert(data).then(verifier);
   }
   function basculerReactionActualite(publicationId,memberId,emoji) {
     return client.from("sion_publication_reactions").select("id")
