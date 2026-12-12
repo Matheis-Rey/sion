@@ -293,6 +293,7 @@ Deno.serve(async (request: Request) => {
       const { data: item, error: insertError } = await admin.from("mediatheque_fichiers").insert({
         evenement_id: eventId || null, type_fichier: type, chemin_stockage: path,
         nom_fichier: name, type_mime: mime, taille_octets: size,
+        telechargement_autorise: input.telechargement_autorise !== false,
         statut: "pending", ajoute_par: ctx.member.id
       }).select("id").single();
       if (insertError || !item) {
