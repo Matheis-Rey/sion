@@ -173,6 +173,11 @@ async function open(){
   ctx=data[0];membres=data[1]||[];departements=data[2]||[];mediaData=data[3]||{files:[],teachings:[]};evenements=data[4]||[];temoignages=(data[5]||[]).filter(function(t){return t.statut==="publie";});
   if(!ctx.membre||!ctx.membre.compte_actif)throw new Error("Un compte membre actif est nécessaire.");
   publications=await api.listerPublicationsActualites();
+  var deepLinkId=new URLSearchParams(window.location.search).get("publication");
+  if(deepLinkId&&!publications.some(function(p){return p.id===deepLinkId;})){
+   var linked=await api.chargerPublicationActualite(deepLinkId);
+   if(linked)publications.unshift(linked);
+  }
   var ids=publications.map(function(p){return p.id;});
   var r=await Promise.all([api.listerReactionsActualites(ids),api.listerCommentairesActualites(ids)]);
   reactions=r[0]||[];commentaires=r[1]||[];render();
