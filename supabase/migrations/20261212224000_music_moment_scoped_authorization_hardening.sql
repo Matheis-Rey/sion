@@ -203,10 +203,13 @@ GRANT EXECUTE ON FUNCTION public.modifier_tonalite_occurrence_musique(uuid,text)
 GRANT EXECUTE ON FUNCTION public.creer_chant_musique(text,text,text,text) TO authenticated;
 
 DROP POLICY IF EXISTS music_group_full_access ON public.music_programmes;
+DROP POLICY IF EXISTS music_group_read ON public.music_programmes;
 CREATE POLICY music_group_read ON public.music_programmes FOR SELECT TO authenticated USING (private.is_music_member());
 DROP POLICY IF EXISTS music_group_full_access ON public.music_programme_participants;
+DROP POLICY IF EXISTS music_group_participants_read ON public.music_programme_participants;
 CREATE POLICY music_group_participants_read ON public.music_programme_participants FOR SELECT TO authenticated USING (private.is_music_member());
 DROP POLICY IF EXISTS music_group_full_access ON public.music_songs;
+DROP POLICY IF EXISTS music_group_songs_read ON public.music_songs;
 CREATE POLICY music_group_songs_read ON public.music_songs FOR SELECT TO authenticated USING (private.is_music_member());
 
 DROP POLICY IF EXISTS music_group_repertoire_read ON public.music_song_occurrences;
