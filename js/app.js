@@ -4248,10 +4248,10 @@
       afficherChoixDepartementsEvenement();
       afficherChoixParticipantsEvenement();
       afficherMessage($("msg-evt-form"), "");
+      $("btn-evt-enregistrer").disabled = false;
     }).catch(function (err) {
       afficherMessage($("msg-evt-form"), "Impossible de charger les destinataires : " + SionApi.messageErreur(err));
-    }).then(function () {
-      $("btn-evt-enregistrer").disabled = false;
+      $("btn-evt-enregistrer").disabled = true;
     });
   }
 
