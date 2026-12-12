@@ -11,21 +11,14 @@ function peutPublier(){return !!ctx&&(ctx.fonctions||[]).indexOf("Pasteur")>=0||
 function composer(){
  var card=el("form","actualites-composer");card.addEventListener("submit",async function(e){
   e.preventDefault();var titre=card.querySelector("[name=titre]").value.trim(),contenu=card.querySelector("[name=contenu]").value.trim();
-  var audience=card.querySelector("[name=audience]").value,dep=card.querySelector("[name=departement]").value,selected=card.querySelector("[name=piece_jointe]").value;
-  if(!titre&&!contenu&&!selected){note("Ajoute un titre ou un message avant de publier.","erreur");return;}
+  var audience=card.querySelector("[name=audience]").value,dep=card.querySelector("[name=departement]").value;
+  if(!titre&&!contenu){note("Ajoute un titre ou un message avant de publier.","erreur");return;}
   if(audience==="departement"&&!dep){note("Choisis le département destinataire.","erreur");return;}
   var exp=card.querySelector("[name=expire_le]").value,del=card.querySelector("[name=supprimer_le]").value;
   if(exp&&del&&new Date(del)<new Date(exp)){note("La date de suppression doit être postérieure à la date de masquage.","erreur");return;}
   var submit=card.querySelector("button[type=submit]");submit.disabled=true;
   try{
    var payload={type_publication:"annonce",titre:titre||null,contenu:contenu||null,audience_type:audience,department_id:audience==="departement"?Number(dep):null,est_important:card.querySelector("[name=important]").checked,est_epinglee:card.querySelector("[name=epinglee]").checked,expire_le:card.querySelector("[name=expire_le]").value?new Date(card.querySelector("[name=expire_le]").value).toISOString():null,supprimer_le:card.querySelector("[name=supprimer_le]").value?new Date(card.querySelector("[name=supprimer_le]").value).toISOString():null};
-   if(selected){
-    var bits=selected.split(":"),kind=bits[0],id=bits[1];
-    if(kind==="file"){var file=mediaData.files.find(function(x){return x.id===id;});if(!file)throw new Error("Ce fichier n'est plus disponible.");payload.type_publication=file.type_fichier;payload.fichier_id=id;if(!payload.titre)payload.titre=file.nom_fichier;}
-    else if(kind==="event"){var ev=evenements.find(function(x){return x.id===id;});if(!ev)throw new Error("Cet événement n'est plus disponible.");payload.type_publication="evenement";payload.evenement_id=id;if(!payload.titre)payload.titre=ev.titre;}
-    else if(kind==="testimony"){var tm=temoignages.find(function(x){return x.id===id;});if(!tm)throw new Error("Ce témoignage n'est plus disponible.");payload.type_publication="temoignage";payload.temoignage_id=id;if(!payload.titre)payload.titre="Témoignage";}
-    else if(kind==="teaching"){var te=(mediaData.teachings||[]).find(function(x){return x.id===id;});if(!te)throw new Error("Cet enseignement n'est plus disponible.");payload.type_publication="enseignement";payload.enseignement_id=id;if(!payload.titre)payload.titre=te.theme;}
-   }
    await api.publierActualite(payload);
    card.reset();card.querySelector("[name=departement]").disabled=true;
    note("Annonce publiée. Elle est visible uniquement par les destinataires choisis.","succes");await refresh();
@@ -40,18 +33,14 @@ function composer(){
  departements.forEach(function(d){var o=el("option","",d.nom);o.value=d.id;dep.appendChild(o);});
  audience.addEventListener("change",function(){dep.disabled=audience.value!=="departement";});
  var row=el("div","actualites-composer-ciblage");row.append(audience,dep);
- var attachment=el("select");attachment.name="piece_jointe";attachment.setAttribute("aria-label","Ajouter un contenu de la médiathèque ou un événement");
- var none=el("option","","Publier uniquement une annonce");none.value="";attachment.appendChild(none);
- (mediaData.files||[]).forEach(function(file){var o=el("option","",(file.type_fichier==="photo"?"Photo · ":file.type_fichier==="video"?"Vidéo · ":"Audio · ")+file.nom_fichier);o.value="file:"+file.id;attachment.appendChild(o);});
- (evenements||[]).filter(function(e){return e.statut==="programme";}).forEach(function(ev){var o=el("option","","Événement · "+ev.titre);o.value="event:"+ev.id;attachment.appendChild(o);});
- (temoignages||[]).filter(function(t){return t.statut==="publie";}).forEach(function(t){var o=el("option","","Témoignage · "+(t.contenu_texte||"Témoignage audio").slice(0,70));o.value="testimony:"+t.id;attachment.appendChild(o);});
- (mediaData.teachings||[]).forEach(function(t){var o=el("option","","Enseignement · "+t.theme);o.value="teaching:"+t.id;attachment.appendChild(o);});
+ // Les événements, médias, témoignages validés et enseignements sont publiés automatiquement
+ // dans le fil par le serveur : le formulaire ci-dessous sert uniquement aux annonces.
  var label=el("label","actualites-important");var important=el("input");important.type="checkbox";important.name="important";label.append(important,document.createTextNode(" Annonce importante (notification aux destinataires)"));
  var pinLabel=el("label","actualites-important");var pin=el("input");pin.type="checkbox";pin.name="epinglee";pinLabel.append(pin,document.createTextNode(" Épingler en haut du fil"));
  var retention=el("div","actualites-retention");var expiry=el("label","","Masquer à partir du");var expiryInput=el("input");expiryInput.type="datetime-local";expiryInput.name="expire_le";expiry.appendChild(expiryInput);
  var deletion=el("label","","Supprimer définitivement le");var deletionInput=el("input");deletionInput.type="datetime-local";deletionInput.name="supprimer_le";deletion.appendChild(deletionInput);retention.append(expiry,deletion);
  var submit=el("button","bouton","Publier");submit.type="submit";
- card.append(title,body,row,attachment,label,pinLabel,retention,submit);return card;
+ card.append(title,body,row,label,pinLabel,retention,submit);return card;
 }
 function gestionPublieurs(){
  if(!ctx||(ctx.fonctions||[]).indexOf("Pasteur")<0)return null;
@@ -82,7 +71,8 @@ function gestionPublieurs(){
 function peutGererPublication(p){
  return !!ctx&&!!ctx.membre&&(
   (ctx.fonctions||[]).indexOf("Pasteur")>=0||
-  ((ctx.permissions||[]).indexOf("publier_actualites")>=0&&p.cree_par===ctx.membre.id)
+  ((ctx.permissions||[]).indexOf("publier_actualites")>=0&&p.cree_par===ctx.membre.id)||
+  (!!p.temoignage_id&&(ctx.permissions||[]).indexOf("gerer_temoignages")>=0)
  );
 }
 function valeurDateLocale(value){
@@ -225,10 +215,11 @@ function render(){
  publications.forEach(function(p){
   var card=el("article","actualites-publication");card.dataset.id=p.id;
   var top=el("div","actualites-publication-top");var by=el("div","actualites-auteur");
-  by.append(el("strong","",nom(p.cree_par)),el("small","",date(p.publie_le)));
+  by.append(el("strong","",p.temoignage_id?"Témoignage":nom(p.cree_par)),el("small","",date(p.publie_le)));
   top.appendChild(by);
   var tags=el("div","actualites-tags");
-  tags.appendChild(el("span","actualites-tag",p.audience_type==="eglise"?"Toute l'Église":(departements.find(function(d){return d.id===p.department_id;})||{}).nom||"Département"));
+  var audienceLabel=p.evenement_id?"Événement · visibilité selon les destinataires de l'agenda":(p.audience_type==="eglise"?"Toute l'Église":(departements.find(function(d){return d.id===p.department_id;})||{}).nom||"Département");
+  tags.appendChild(el("span","actualites-tag",audienceLabel));
   if(p.est_important)tags.appendChild(el("span","actualites-tag important","Important"));
   if(p.est_epinglee)tags.appendChild(el("span","actualites-tag epingle","Épinglée"));
   top.appendChild(tags);card.appendChild(top);
@@ -291,7 +282,7 @@ async function open(){
  try{
   var user=await api.utilisateur();if(!user)throw new Error("Session absente.");
   var data=await Promise.all([api.chargerMaFiche(user.id),api.listerMembres(),api.listerDepartements(),api.listerMediatheque(),api.listerEvenements(),api.listerTemoignages()]);
-  ctx=data[0];membres=data[1]||[];departements=data[2]||[];mediaData=data[3]||{files:[],teachings:[]};evenements=data[4]||[];temoignages=(data[5]||[]).filter(function(t){return t.statut==="publie";});
+  ctx=data[0];membres=data[1]||[];departements=data[2]||[];mediaData=data[3]||{files:[],teachings:[]};evenements=data[4]||[];temoignages=(data[5]||[]).filter(function(t){return t.statut==="valide"||t.statut==="publie";});
   if(!ctx.membre||!ctx.membre.compte_actif)throw new Error("Un compte membre actif est nécessaire.");
   publications=await api.listerPublicationsActualites();
   var deepLinkId=new URLSearchParams(window.location.search).get("publication");
