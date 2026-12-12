@@ -1866,7 +1866,7 @@
     }).then(verifier);
   }
   function traiterRdvPastoral(id, action, nouveauDebut, motif) {
-    return client.rpc("traiter_rdv_pastoral",{
+    return client.rpc("traiter_rdv_pastoral_securise",{
       p_rdv_id:id,p_action:action,p_nouveau_debut:nouveauDebut||null,p_motif:motif||null
     }).then(verifier);
   }
