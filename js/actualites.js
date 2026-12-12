@@ -200,7 +200,7 @@ function render(){
  var head=el("div","actualites-entete");head.append(el("h2","","Fil d'actualité"),el("p","","Les annonces et informations qui te concernent dans la vie de l'Église."));
  var actions=el("div","actualites-actions");
  var fonctionsCompte=(ctx&&ctx.fonctions)||[];
- if(fonctionsCompte.indexOf("Pasteur")<0){actions.appendChild(btn("▦ Dashboard",function(){document.dispatchEvent(new CustomEvent("sion:ouvrir-dashboard"));},"actualites-dashboard-link"));}
+ actions.appendChild(btn("▦ Dashboard",function(){document.dispatchEvent(new CustomEvent("sion:ouvrir-dashboard"));},"actualites-dashboard-link"));
  actions.appendChild(btn("↻ Actualiser",refresh,"actualites-refresh"));head.appendChild(actions);root.appendChild(head);
  var peutVoirHistorique=!!ctx&&(
   (ctx.fonctions||[]).indexOf("Pasteur")>=0||

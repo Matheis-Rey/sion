@@ -313,7 +313,7 @@
     $("nav-scrim").addEventListener("click", fermerNavigation);
     window.setInterval(actualiserDateHeureAccueil, 30000);
     $("nav-home").addEventListener("click", function () { fermerNavigation(); montrer("accueil"); });
-    document.addEventListener("sion:ouvrir-dashboard", function () { fermerNavigation(); montrer("dashboard"); });
+    document.addEventListener("sion:ouvrir-dashboard", function () { fermerNavigation(); montrer(estPasteur() ? "dashboard-pasteur" : "dashboard"); });
     $("nav-logout").addEventListener("click", function () { fermerNavigation(); deconnexion(); });
     document.querySelectorAll("[data-sion-nav]").forEach(function (bouton) {
       bouton.addEventListener("click", function () {
