@@ -149,6 +149,8 @@ function render(){
   });
   form.append(input,count,send);card.appendChild(form);list.appendChild(card);
  });
+ var targetId=new URLSearchParams(window.location.search).get("publication");
+ if(targetId){var target=Array.prototype.find.call(list.children,function(item){return item.dataset&&item.dataset.id===targetId;});if(target){target.scrollIntoView({behavior:"smooth",block:"center"});api.marquerNotificationsActualiteLues(targetId).catch(function(){});}}
 }
 async function refresh(){
  if(chargement||!root)return;chargement=true;
