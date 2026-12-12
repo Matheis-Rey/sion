@@ -881,3 +881,64 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
   font-size: .82rem;
   font-weight: 600;
 }
+
+
+/* Ciblage des notifications d'événements */
+.evt-ciblage {
+  display: grid;
+  gap: 14px;
+  margin: 20px 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--bordure, #d8ded8);
+}
+.evt-ciblage h3 {
+  margin: 0;
+  color: var(--vert, #0F552B);
+  font-size: 1.05rem;
+}
+.evt-ciblage fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--bordure, #d8ded8);
+  border-radius: 12px;
+}
+.evt-ciblage legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.evt-ciblage input[type="search"] {
+  width: 100%;
+  min-height: 42px;
+  margin: 6px 0 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--bordure, #d8ded8);
+  border-radius: 9px;
+  font: inherit;
+}
+.evt-choix-liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 7px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.evt-choix-membres {
+  max-height: 260px;
+}
+.evt-option-cible {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  cursor: pointer;
+}
+.evt-option-cible input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  accent-color: #0F552B;
+}
