@@ -1771,8 +1771,8 @@
   function modifierEvenementMediatheque(id,data) {
     return client.from("mediatheque_evenements").update(data).eq("id",id).select("*").single().then(function(r){if(r.error)throw r.error;return r.data;});
   }
-  function envoyerFichierMediatheque(file,eventId,type,onProgress) {
-    return mediathequeAction({action:"prepare_upload",evenement_id:eventId||null,type_fichier:type,nom_fichier:file.name,type_mime:file.type,taille_octets:file.size})
+  function envoyerFichierMediatheque(file,eventId,type,onProgress,telechargementAutorise) {
+    return mediathequeAction({action:"prepare_upload",evenement_id:eventId||null,type_fichier:type,nom_fichier:file.name,type_mime:file.type,taille_octets:file.size,telechargement_autorise:telechargementAutorise!==false})
       .then(function(p){
         var encodedPath=p.path.split("/").map(encodeURIComponent).join("/");
         var url=cfg.SUPABASE_URL+"/storage/v1/object/upload/sign/mediatheque/"+encodedPath+"?token="+encodeURIComponent(p.token);
