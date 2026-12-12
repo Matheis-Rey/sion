@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v127-accueil-defilement-normal";
+var VERSION = "sion-v128-offline-foundation";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -81,7 +81,7 @@ self.addEventListener("activate", function (e) {
     caches.keys().then(function (noms) {
       return Promise.all(
         noms
-          .filter(function (n) { return n !== VERSION; })
+          .filter(function (n) { return n.indexOf("sion-") === 0 && n !== VERSION; })
           .map(function (n) { return caches.delete(n); })
       );
     })
