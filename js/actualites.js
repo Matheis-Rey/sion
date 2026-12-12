@@ -109,7 +109,8 @@ function render(){
  var head=el("div","actualites-entete");head.append(el("h2","","Fil d'actualité"),el("p","","Les annonces et informations qui te concernent dans la vie de l'Église."));
  var refreshButton=btn("↻ Actualiser",refresh,"actualites-refresh");head.appendChild(refreshButton);root.appendChild(head);
  var message=el("p","message");message.id="actualites-message";message.hidden=true;root.appendChild(message);
- if(peutPublier())root.appendChild(composer());\n var gestion=gestionPublieurs();if(gestion)root.appendChild(gestion);
+ if(peutPublier())root.appendChild(composer());
+ var gestion=gestionPublieurs();if(gestion)root.appendChild(gestion);
  var list=el("div","actualites-liste");list.id="actualites-liste";root.appendChild(list);
  if(!publications.length){list.appendChild(el("p","actualites-vide","Aucune actualité à afficher pour le moment."));return;}
  publications.forEach(function(p){
