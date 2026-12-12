@@ -29,6 +29,22 @@
   function nomMembre(m) {
     return m ? [m.prenom, m.nom].filter(Boolean).join(" ") : "—";
   }
+  function departementsComptables() {
+    return (donnees.access.departements || []).map(function (x) {
+      return { id: Number(x.department_id || (x.department && x.department.id)), nom: x.department && x.department.nom || "Département" };
+    }).filter(function (x) { return Number.isFinite(x.id) && x.id > 0; });
+  }
+  function champDepartementComptable(label) {
+    if (donnees.access.centralAdmin) return '<p class="compta-note full">Périmètre : comptabilité générale de l’Église. Aucune caisse départementale n’est incluse.</p>';
+    var ds = departementsComptables();
+    if (ds.length === 1) return '<input type="hidden" name="department_id" value="' + ds[0].id + '"><p class="compta-note full">' + esc(label || "Département") + ' : ' + esc(ds[0].nom) + '</p>';
+    return '<label>' + esc(label || "Département") + '<select name="department_id" required>' + ds.map(function (d) { return '<option value="' + d.id + '">' + esc(d.nom) + '</option>'; }).join("") + '</select></label>';
+  }
+  function departementIdComptable(data) {
+    if (donnees.access.centralAdmin) return null;
+    var id = data && data.department_id ? Number(data.department_id) : (departementsComptables()[0] || {}).id;
+    return Number.isFinite(id) ? id : null;
+  }
   function statutLabel(s) {
     return s === "validated" ? "Validée" : s === "rejected" ? "Rejetée" : "En attente";
   }
@@ -59,8 +75,9 @@
       base = base.concat([
         ["budgets","Budgets","▤"],["projets","Projets","◇"],
         ["engagements","Dettes et créances","⇄"],["rapports","Rapports","▥"],
-        ["clotures","Clôtures","▣"],["historique","Historique","◷"],["wave","Paiement Wave","↗"]
+        ["clotures","Clôtures","▣"],["historique","Historique","◷"]
       ]);
+      if (donnees.access.centralAdmin) base.push(["wave","Paiement Wave","↗"]);
     } else {
       base.push(["historique","Historique","◷"]);
     }
@@ -133,16 +150,15 @@
   function operationsHtml() {
     var pending = donnees.operations.filter(function (o) { return o.status === "pending"; });
     var history = donnees.operations.filter(function (o) { return o.status !== "pending"; });
-    return (donnees.access.admin ? formOperationHtml() : '<div class="compta-note">Tu peux enregistrer une opération dans la caisse de ton département. Elle sera transmise à la comptabilité pour validation.</div>' + formOperationHtml()) +
+    return (donnees.access.centralAdmin ? '' : '<div class="compta-note">Cette comptabilité est autonome : les opérations sont enregistrées, validées et suivies dans le périmètre de ton département, sans être transmises à la comptabilité générale de l’Église.</div>') + formOperationHtml() +
       '<section class="compta-card"><div class="compta-card-head"><div><span class="compta-eyebrow">VALIDATION</span><h2>Opérations en attente (' + pending.length + ')</h2></div></div>' +
       tableOperations(pending, true) + '</section><section class="compta-card"><div class="compta-card-head"><div><span class="compta-eyebrow">REGISTRE</span><h2>Opérations traitées</h2></div></div>' + tableOperations(history, true) + '</section>';
   }
   function caissesHtml() {
     var form = donnees.access.admin ? '<section class="compta-card"><h2>Créer une caisse ou un compte</h2><form class="compta-form" data-compta-form="caisse">' +
-      '<label>Nom<input name="name" required maxlength="100" placeholder="Ex. Caisse centrale"></label><label>Code interne<input name="code" required maxlength="40" placeholder="CAISSE-ANNEXE"></label>' +
+      '<label>Nom<input name="name" required maxlength="100" placeholder="Ex. Caisse du département"></label><label>Code interne<input name="code" required maxlength="40" placeholder="CAISSE-INTERNE"></label>' +
       '<label>Type<select name="account_type"><option value="cash">Espèces</option><option value="wave">Wave</option><option value="mobile_money">Mobile Money</option><option value="bank">Banque</option><option value="other">Autre</option></select></label>' +
-      '<label>Portée<select name="scope"><option value="central">Église (central)</option><option value="department">Département</option></select></label>' +
-      '<label>Département<select name="department_id"><option value="">Aucun (caisse centrale)</option>' + donnees.departements.map(function(d){return '<option value="'+d.id+'">'+esc(d.nom)+'</option>';}).join("") + '</select></label>' +
+      champDepartementComptable("Département") +
       '<label>Solde d’ouverture (FCFA)<input name="opening_balance" type="number" min="0" step="1" value="0" required></label>' +
       '<label>Date du solde initial<input name="opening_balance_date" type="date" value="' + new Date().toISOString().slice(0,10) + '" required></label>' +
       '<div class="compta-form-actions full"><button class="bouton" type="submit">Créer la caisse</button><span class="compta-form-message" role="status"></span></div></form></section>' : '';
@@ -152,15 +168,15 @@
     }).join("") + '</div></section>';
   }
   function budgetsHtml() {
-    return '<section class="compta-card"><h2>Créer un budget</h2><form class="compta-form" data-compta-form="budget"><label>Intitulé<input name="name" required maxlength="120" placeholder="Budget annuel fonctionnement"></label><label>Catégorie<select name="category_id"><option value="">Toutes les catégories</option>' + donnees.categories.filter(function(c){return c.direction==="expense";}).map(function(c){return '<option value="'+c.id+'">'+esc(c.label)+'</option>';}).join("") + '</select></label><label>Département<select name="department_id"><option value="">Église entière</option>' + donnees.departements.map(function(d){return '<option value="'+d.id+'">'+esc(d.nom)+'</option>';}).join("") + '</select></label><label>Montant prévu (FCFA)<input name="amount" type="number" min="1" required></label><label>Début<input name="start_date" type="date" required></label><label>Fin<input name="end_date" type="date" required></label><div class="compta-form-actions full"><button class="bouton" type="submit">Enregistrer le budget</button><span class="compta-form-message" role="status"></span></div></form></section>' +
+    return '<section class="compta-card"><h2>Créer un budget</h2><form class="compta-form" data-compta-form="budget"><label>Intitulé<input name="name" required maxlength="120" placeholder="Budget annuel fonctionnement"></label><label>Catégorie<select name="category_id"><option value="">Toutes les catégories</option>' + donnees.categories.filter(function(c){return c.direction==="expense";}).map(function(c){return '<option value="'+c.id+'">'+esc(c.label)+'</option>';}).join("") + '</select></label>' + champDepartementComptable("Périmètre du budget") + '<label>Montant prévu (FCFA)<input name="amount" type="number" min="1" required></label><label>Début<input name="start_date" type="date" required></label><label>Fin<input name="end_date" type="date" required></label><div class="compta-form-actions full"><button class="bouton" type="submit">Enregistrer le budget</button><span class="compta-form-message" role="status"></span></div></form></section>' +
       '<section class="compta-card"><h2>Budgets enregistrés</h2>' + (donnees.budgets.length ? '<div class="compta-table-wrap"><table class="compta-table"><thead><tr><th>Budget</th><th>Catégorie</th><th>Période</th><th>Prévision</th></tr></thead><tbody>' + donnees.budgets.map(function(b){return '<tr><td><strong>'+esc(b.name)+'</strong><small>'+(b.department&&b.department.nom?esc(b.department.nom):"Église entière")+'</small></td><td>'+esc(b.category&&b.category.label||"Toutes")+'</td><td>'+dateFr(b.start_date)+' – '+dateFr(b.end_date)+'</td><td>'+fcfa(b.amount)+'</td></tr>';}).join("")+'</tbody></table></div>' : '<div class="compta-empty">Aucun budget enregistré.</div>') + '</section>';
   }
   function projetsHtml() {
-    return '<section class="compta-card"><h2>Créer un projet</h2><form class="compta-form" data-compta-form="projet"><label>Nom du projet<input name="name" required maxlength="140" placeholder="Ex. Réhabilitation du bâtiment"></label><label>Budget cible (FCFA)<input name="target_amount" type="number" min="0"></label><label>Département<select name="department_id"><option value="">Église entière</option>'+donnees.departements.map(function(d){return '<option value="'+d.id+'">'+esc(d.nom)+'</option>';}).join("")+'</select></label><label>Date de début<input name="start_date" type="date"></label><label>Date de fin<input name="end_date" type="date"></label><label>État<select name="status"><option value="planned">Prévu</option><option value="active">En cours</option><option value="paused">En pause</option><option value="completed">Terminé</option></select></label><label class="full">Description<textarea name="description" rows="3" maxlength="1000"></textarea></label><div class="compta-form-actions full"><button class="bouton" type="submit">Créer le projet</button><span class="compta-form-message" role="status"></span></div></form></section>' +
+    return '<section class="compta-card"><h2>Créer un projet</h2><form class="compta-form" data-compta-form="projet"><label>Nom du projet<input name="name" required maxlength="140" placeholder="Ex. Projet du département"></label><label>Budget cible (FCFA)<input name="target_amount" type="number" min="0"></label>' + champDepartementComptable("Périmètre du projet") + '<label>Date de début<input name="start_date" type="date"></label><label>Date de fin<input name="end_date" type="date"></label><label>État<select name="status"><option value="planned">Prévu</option><option value="active">En cours</option><option value="paused">En pause</option><option value="completed">Terminé</option></select></label><label class="full">Description<textarea name="description" rows="3" maxlength="1000"></textarea></label><div class="compta-form-actions full"><button class="bouton" type="submit">Créer le projet</button><span class="compta-form-message" role="status"></span></div></form></section>' +
       '<section class="compta-card"><h2>Projets</h2>' + (donnees.projets.length ? '<div class="compta-project-list">' + donnees.projets.map(function(p){var ops=operationsValidees().filter(function(o){return o.project_id===p.id;});var recettes=total(ops,"income"),depenses=total(ops,"expense");return '<article><span class="compta-status '+(p.status==="completed"?"ok":"attente")+'">'+esc(p.status)+'</span><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||"")+'</p><strong>'+(p.target_amount?fcfa(p.target_amount):"Budget non défini")+'</strong><div class="compta-project-finance"><small>Recettes liées : '+fcfa(recettes)+'</small><small>Dépenses liées : '+fcfa(depenses)+'</small><small>Solde net : '+fcfa(recettes-depenses)+'</small></div><small>'+(p.department&&p.department.nom?esc(p.department.nom):"Projet de l’église")+'</small></article>';}).join("")+'</div>' : '<div class="compta-empty">Aucun projet enregistré.</div>') + '</section>';
   }
   function engagementsHtml() {
-    return '<section class="compta-card"><h2>Ajouter une dette ou une créance</h2><form class="compta-form" data-compta-form="engagement"><label>Nature<select name="kind"><option value="payable">Dette à payer</option><option value="receivable">Créance à recevoir</option></select></label><label>Intitulé<input name="label" required maxlength="160"></label><label>Personne / organisme<input name="counterparty" maxlength="160"></label><label>Montant total (FCFA)<input name="amount" type="number" min="1" required></label><label>Échéance<input name="due_date" type="date"></label><label>Département<select name="department_id"><option value="">Église entière</option>'+donnees.departements.map(function(d){return '<option value="'+d.id+'">'+esc(d.nom)+'</option>';}).join("")+'</select></label><label>Projet lié<select name="project_id"><option value="">Aucun</option>'+donnees.projets.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join("")+'</select></label><label class="full">Note<textarea name="note" rows="2"></textarea></label><div class="compta-form-actions full"><button class="bouton" type="submit">Enregistrer</button><span class="compta-form-message" role="status"></span></div></form></section>' +
+    return '<section class="compta-card"><h2>Ajouter une dette ou une créance</h2><form class="compta-form" data-compta-form="engagement"><label>Nature<select name="kind"><option value="payable">Dette à payer</option><option value="receivable">Créance à recevoir</option></select></label><label>Intitulé<input name="label" required maxlength="160"></label><label>Personne / organisme<input name="counterparty" maxlength="160"></label><label>Montant total (FCFA)<input name="amount" type="number" min="1" required></label><label>Échéance<input name="due_date" type="date"></label>' + champDepartementComptable("Périmètre de l’engagement") + '<label>Projet lié<select name="project_id"><option value="">Aucun</option>'+donnees.projets.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join("")+'</select></label><label class="full">Note<textarea name="note" rows="2"></textarea></label><div class="compta-form-actions full"><button class="bouton" type="submit">Enregistrer</button><span class="compta-form-message" role="status"></span></div></form></section>' +
       '<section class="compta-card"><h2>Suivi des dettes et créances</h2><p class="compta-note">Pour enregistrer un règlement, crée une recette ou une dépense dans « Opérations » et associe-la à la dette ou créance concernée. Le solde sera actualisé après validation de l’opération.</p>' + (donnees.engagements.length ? '<div class="compta-table-wrap"><table class="compta-table"><thead><tr><th>Nature</th><th>Intitulé</th><th>Échéance</th><th>Montant</th><th>Déjà réglé</th><th>Reste</th><th>État</th></tr></thead><tbody>'+donnees.engagements.map(function(e){var reste=Number(e.amount)-Number(e.settled_amount);return '<tr><td>'+ (e.kind==="payable"?"Dette":"Créance") +'</td><td><strong>'+esc(e.label)+'</strong><small>'+esc(e.counterparty||"")+'</small></td><td>'+dateFr(e.due_date)+'</td><td>'+fcfa(e.amount)+'</td><td>'+fcfa(e.settled_amount)+'</td><td>'+fcfa(reste)+'</td><td>'+esc(e.status)+'</td></tr>';}).join("")+'</tbody></table></div>' : '<div class="compta-empty">Aucune dette ou créance enregistrée.</div>') + '</section>';
   }
   function rapportsHtml() {
@@ -217,7 +233,7 @@
     URL.revokeObjectURL(url);
   }
   function cloturesHtml() {
-    return '<section class="compta-card"><h2>Clôturer une période</h2><p class="compta-note">Une période clôturée devient non modifiable : aucune nouvelle opération ne pourra être enregistrée sur ses dates.</p><form class="compta-form" data-compta-form="cloture"><label>Début de période<input name="period_start" type="date" required></label><label>Fin de période<input name="period_end" type="date" required></label><label class="full">Note / motif (facultatif)<textarea name="note" rows="2" maxlength="500"></textarea></label><div class="compta-form-actions full"><button class="bouton" type="submit">Clôturer la période</button><span class="compta-form-message" role="status"></span></div></form></section>' +
+    return '<section class="compta-card"><h2>Clôturer une période</h2><p class="compta-note">La clôture ne concerne que ce périmètre comptable ; elle ne bloque pas les opérations des autres départements ni celles de l’Église.</p><form class="compta-form" data-compta-form="cloture"><label>Début de période<input name="period_start" type="date" required></label><label>Fin de période<input name="period_end" type="date" required></label><label class="full">Note / motif (facultatif)<textarea name="note" rows="2" maxlength="500"></textarea></label><div class="compta-form-actions full"><button class="bouton" type="submit">Clôturer la période</button><span class="compta-form-message" role="status"></span></div></form></section>' +
       '<section class="compta-card"><h2>Périodes clôturées</h2>' + (donnees.clotures.length ? '<div class="compta-history-list">'+donnees.clotures.map(function(c){return '<article><span class="compta-history-dot"></span><div><strong>'+dateFr(c.period_start)+' au '+dateFr(c.period_end)+'</strong><small>Clôturée le '+dateHeure(c.closed_at)+'</small><small>'+esc(c.note||"Aucune note")+'</small></div></article>';}).join("")+'</div>' : '<div class="compta-empty">Aucune période clôturée.</div>') + '</section>';
   }
   function historiqueHtml() {
@@ -268,7 +284,7 @@
       onglet === "rapports" ? rapportsHtml() :
       onglet === "clotures" ? cloturesHtml() :
       onglet === "historique" ? historiqueHtml() : waveHtml();
-    root.innerHTML = '<header class="compta-header"><div><span class="compta-eyebrow">SION · GESTION FINANCIÈRE</span><h1>Comptabilité</h1><p>Suivi des recettes, dépenses et ressources de l’église.</p></div><span class="compta-currency">FCFA · XOF</span></header>' +
+    root.innerHTML = '<header class="compta-header"><div><span class="compta-eyebrow">SION · GESTION FINANCIÈRE</span><h1>' + (donnees.access.centralAdmin ? "Comptabilité générale de l’Église" : "Comptabilité autonome du département") + '</h1><p>' + (donnees.access.centralAdmin ? "Finances générales de l’Église, indépendantes des caisses départementales." : "Gestion autonome des recettes, dépenses, budgets et soldes de ton département.") + '</p></div><span class="compta-currency">FCFA · XOF</span></header>' +
       navHtml() + (message ? '<p class="compta-alert" role="status">' + esc(message) + '</p>' : '') + content;
   }
   function formData(form) {
@@ -363,13 +379,7 @@
       var engagement = id && id.value ? donnees.engagements.find(function(x){return x.id===id.value;}) : null;
       actualiserFormulaireOperation(form, engagement);
     }
-    if (e.target.name === "scope") {
-      var formCaisse = e.target.closest("form[data-compta-form='caisse']");
-      if (!formCaisse) return;
-      var dep = formCaisse.querySelector("[name='department_id']");
-      dep.required = e.target.value === "department";
-      if (e.target.value === "central") dep.value = "";
-    }
+
   }
   function onSubmit(e) {
     var form = e.target.closest("form[data-compta-form]");
@@ -391,30 +401,29 @@
         reference:d.reference.trim()||null, commitment_id:d.commitment_id||null, project_id:d.project_id||null, status:"pending"
       }, d.justificatif);
     } else if (type === "caisse") {
-      var scope = d.scope;
-      if (scope === "department" && !d.department_id) { setFormMessage(form, "Choisis le département concerné."); return; }
       action = window.SionApi.creerCaisseComptable({
         code:d.code.trim().toUpperCase().replace(/\s+/g,"_"), name:d.name.trim(),
-        account_type:d.account_type, scope:scope,
-        department_id:scope==="department"?Number(d.department_id):null,
+        account_type:d.account_type,
+        scope:donnees.access.centralAdmin ? "central" : "department",
+        department_id:donnees.access.centralAdmin ? null : departementIdComptable(d),
         opening_balance:Number(d.opening_balance), opening_balance_date:d.opening_balance_date
       });
     } else if (type === "budget") {
       action = window.SionApi.creerBudgetComptable({
-        name:d.name.trim(), category_id:d.category_id||null, department_id:numOrNull(d.department_id),
+        name:d.name.trim(), category_id:d.category_id||null, department_id:departementIdComptable(d),
         amount:Number(d.amount), start_date:d.start_date, end_date:d.end_date
       });
     } else if (type === "projet") {
       action = window.SionApi.creerProjetComptable({
-        name:d.name.trim(), target_amount:numOrNull(d.target_amount), department_id:numOrNull(d.department_id),
+        name:d.name.trim(), target_amount:numOrNull(d.target_amount), department_id:departementIdComptable(d),
         start_date:d.start_date||null, end_date:d.end_date||null, status:d.status, description:d.description||null
       });
     } else if (type === "cloture") {
-      action = window.SionApi.cloturerPeriodeComptable({ period_start:d.period_start, period_end:d.period_end, note:d.note||null });
+      action = window.SionApi.cloturerPeriodeComptable({ period_start:d.period_start, period_end:d.period_end, department_id:departementIdComptable(d), note:d.note||null });
     } else if (type === "engagement") {
       action = window.SionApi.creerEngagementComptable({
         kind:d.kind, label:d.label.trim(), counterparty:d.counterparty.trim()||null,
-        amount:Number(d.amount), due_date:d.due_date||null, department_id:numOrNull(d.department_id),
+        amount:Number(d.amount), due_date:d.due_date||null, department_id:departementIdComptable(d),
         project_id:d.project_id||null, note:d.note||null
       });
     }
