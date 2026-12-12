@@ -3432,6 +3432,27 @@
   }
 
   function ouvrirNotificationCentral(notification) {
+    if (notification.module === "actualites" && notification.payload && notification.payload.publication_id) {
+      var publicationId = notification.payload.publication_id;
+      var ouvrirPublication = function () {
+        var url = new URL(window.location.href);
+        url.search = "";
+        url.searchParams.set("publication", publicationId);
+        window.history.replaceState({}, document.title, url.pathname + url.search);
+        montrer("accueil");
+      };
+      if (!notification.read_at) {
+        SionApi.marquerNotificationLue(notification.id).then(function(resultat) {
+          notification.read_at = resultat.read_at;
+          actualiserBadgeNotifications();
+          afficherListeNotifications();
+          ouvrirPublication();
+        }).catch(function() { ouvrirPublication(); });
+      } else {
+        ouvrirPublication();
+      }
+      return;
+    }
     if (notification.module === "rendez-vous-pastoraux" && notification.payload && notification.payload.rdv_id) {
       montrer("rendez-vous-pastoraux");
       document.dispatchEvent(new CustomEvent("sion:ouvrir-module-rdv-pastoraux", {
