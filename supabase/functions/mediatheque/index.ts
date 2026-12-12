@@ -209,7 +209,8 @@ Deno.serve(async (request: Request) => {
       }
       await assurerBucket();
       const deletedBytes = await nettoyerExpires();
-      return json({ ok: true, deleted_bytes: deletedBytes });
+      const deletedPublications = await nettoyerPublicationsExpirees();
+      return json({ ok: true, deleted_bytes: deletedBytes, deleted_publications: deletedPublications });
     }
 
     const ctx = await contexte(request);
@@ -222,12 +223,14 @@ Deno.serve(async (request: Request) => {
 
     if (action === "init") {
       await nettoyerExpires();
+      await nettoyerPublicationsExpirees();
       const used = await usageStockage();
       return json({ ok: true, used_bytes: used, quota_bytes: QUOTA_BYTES, can_manage: ctx.gerer });
     }
 
     if (action === "list") {
       await nettoyerExpires();
+      await nettoyerPublicationsExpirees();
       const [
         { data: events, error: eventError },
         { data: files, error: fileError },
