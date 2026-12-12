@@ -2068,7 +2068,9 @@
     return client.from("sion_publications").insert(data).then(verifier);
   }
   function modifierActualite(publicationId,data) {
-    return client.from("sion_publications").update(data).eq("id",publicationId).select("*").single().then(verifier);
+    // Retour minimal : une date d'expiration passée peut rendre la ligne invisible
+    // immédiatement après l'enregistrement, sans annuler la modification.
+    return client.from("sion_publications").update(data).eq("id",publicationId).then(verifier);
   }
   function supprimerActualite(publicationId) {
     return client.from("sion_publications").delete().eq("id",publicationId).then(verifier);
@@ -2101,7 +2103,7 @@
   }
 
   window.SionApi = {
-    version: "52",
+    version: "53",
     listerPublicationsActualites:listerPublicationsActualites,
     chargerPublicationActualite:chargerPublicationActualite,
     listerReactionsActualites:listerReactionsActualites,
