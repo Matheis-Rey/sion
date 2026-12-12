@@ -151,9 +151,14 @@ function historiquePublications(){
    item.append(el("strong","",labels[row.action]||row.action),el("small","",date(row.created_at)+" · "+nom(row.actor_member_id)));
    item.appendChild(el("p","",data.titre||"Publication sans titre"));
    if(row.action==="modification"&&row.before_data&&row.after_data){
-    var before=row.before_data,after=row.after_data;
-    if((before.contenu||"")!==(after.contenu||""))item.appendChild(el("small","","Contenu modifié"));
-    if((before.audience_type||"")!==(after.audience_type||"")||before.department_id!==after.department_id)item.appendChild(el("small","","Destinataires modifiés"));
+    var before=row.before_data,after=row.after_data,changes=[];
+    if((before.titre||"")!==(after.titre||""))changes.push("Titre");
+    if((before.contenu||"")!==(after.contenu||""))changes.push("Message");
+    if((before.audience_type||"")!==(after.audience_type||"")||before.department_id!==after.department_id)changes.push("Destinataires");
+    if(!!before.est_important!==!!after.est_important)changes.push("Importance");
+    if(!!before.est_epinglee!==!!after.est_epinglee)changes.push("Épinglage");
+    if((before.expire_le||"")!==(after.expire_le||"")||(before.supprimer_le||"")!==(after.supprimer_le||""))changes.push("Dates de visibilité/suppression");
+    item.appendChild(el("small","","Éléments modifiés : "+(changes.join(", ")||"Mise à jour des données")));
    }
    item.appendChild(el("small","","Référence : "+row.publication_id));
    list.appendChild(item);
@@ -190,7 +195,11 @@ function render(){
  root.textContent="";
  var head=el("div","actualites-entete");head.append(el("h2","","Fil d'actualité"),el("p","","Les annonces et informations qui te concernent dans la vie de l'Église."));
  var refreshButton=btn("↻ Actualiser",refresh,"actualites-refresh");head.appendChild(refreshButton);root.appendChild(head);
- if(ctx&&(ctx.fonctions||[]).indexOf("Pasteur")>=0){
+ var peutVoirHistorique=!!ctx&&(
+  (ctx.fonctions||[]).indexOf("Pasteur")>=0||
+  (ctx.departements||[]).some(function(d){return String(d.nom||"").toLowerCase().indexOf("conseil")>=0;})
+ );
+ if(peutVoirHistorique){
   var historyButton=btn("Historique",function(){var panel=root.querySelector(".actualites-historique");panel.hidden=!panel.hidden;},"actualites-history-button");
   head.appendChild(historyButton);root.appendChild(historiquePublications());
  }
