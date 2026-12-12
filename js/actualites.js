@@ -14,9 +14,11 @@ function composer(){
   var audience=card.querySelector("[name=audience]").value,dep=card.querySelector("[name=departement]").value,selected=card.querySelector("[name=piece_jointe]").value;
   if(!titre&&!contenu&&!selected){note("Ajoute un titre ou un message avant de publier.","erreur");return;}
   if(audience==="departement"&&!dep){note("Choisis le département destinataire.","erreur");return;}
+  var exp=card.querySelector("[name=expire_le]").value,del=card.querySelector("[name=supprimer_le]").value;
+  if(exp&&del&&new Date(del)<new Date(exp)){note("La date de suppression doit être postérieure à la date de masquage.","erreur");return;}
   var submit=card.querySelector("button[type=submit]");submit.disabled=true;
   try{
-   var payload={type_publication:"annonce",titre:titre||null,contenu:contenu||null,audience_type:audience,department_id:audience==="departement"?Number(dep):null,est_important:card.querySelector("[name=important]").checked};
+   var payload={type_publication:"annonce",titre:titre||null,contenu:contenu||null,audience_type:audience,department_id:audience==="departement"?Number(dep):null,est_important:card.querySelector("[name=important]").checked,est_epinglee:card.querySelector("[name=epinglee]").checked,expire_le:card.querySelector("[name=expire_le]").value?new Date(card.querySelector("[name=expire_le]").value).toISOString():null,supprimer_le:card.querySelector("[name=supprimer_le]").value?new Date(card.querySelector("[name=supprimer_le]").value).toISOString():null};
    if(selected){
     var bits=selected.split(":"),kind=bits[0],id=bits[1];
     if(kind==="file"){var file=mediaData.files.find(function(x){return x.id===id;});if(!file)throw new Error("Ce fichier n'est plus disponible.");payload.type_publication=file.type_fichier;payload.fichier_id=id;if(!payload.titre)payload.titre=file.nom_fichier;}
@@ -45,8 +47,11 @@ function composer(){
  (temoignages||[]).filter(function(t){return t.statut==="publie";}).forEach(function(t){var o=el("option","","Témoignage · "+(t.contenu_texte||"Témoignage audio").slice(0,70));o.value="testimony:"+t.id;attachment.appendChild(o);});
  (mediaData.teachings||[]).forEach(function(t){var o=el("option","","Enseignement · "+t.theme);o.value="teaching:"+t.id;attachment.appendChild(o);});
  var label=el("label","actualites-important");var important=el("input");important.type="checkbox";important.name="important";label.append(important,document.createTextNode(" Annonce importante (notification aux destinataires)"));
+ var pinLabel=el("label","actualites-important");var pin=el("input");pin.type="checkbox";pin.name="epinglee";pinLabel.append(pin,document.createTextNode(" Épingler en haut du fil"));
+ var retention=el("div","actualites-retention");var expiry=el("label","","Masquer à partir du");var expiryInput=el("input");expiryInput.type="datetime-local";expiryInput.name="expire_le";expiry.appendChild(expiryInput);
+ var deletion=el("label","","Supprimer définitivement le");var deletionInput=el("input");deletionInput.type="datetime-local";deletionInput.name="supprimer_le";deletion.appendChild(deletionInput);retention.append(expiry,deletion);
  var submit=el("button","bouton","Publier");submit.type="submit";
- card.append(title,body,row,attachment,label,submit);return card;
+ card.append(title,body,row,attachment,label,pinLabel,retention,submit);return card;
 }
 function gestionPublieurs(){
  if(!ctx||(ctx.fonctions||[]).indexOf("Pasteur")<0)return null;
