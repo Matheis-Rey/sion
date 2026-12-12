@@ -1,6 +1,12 @@
 -- Keep the pre-existing RPC name working for deployed clients, but mask private reasons.
-ALTER FUNCTION public.traiter_rdv_pastoral(uuid,text,timestamptz,text)
-  RENAME TO traiter_rdv_pastoral_unfiltered;
+DO $rename$
+BEGIN
+  IF to_regprocedure('public.traiter_rdv_pastoral(uuid,text,timestamp with time zone,text)') IS NOT NULL
+     AND to_regprocedure('public.traiter_rdv_pastoral_unfiltered(uuid,text,timestamp with time zone,text)') IS NULL THEN
+    EXECUTE 'ALTER FUNCTION public.traiter_rdv_pastoral(uuid,text,timestamptz,text) RENAME TO traiter_rdv_pastoral_unfiltered';
+  END IF;
+END;
+$rename$;
 
 CREATE OR REPLACE FUNCTION public.traiter_rdv_pastoral(
   p_rdv_id uuid,
