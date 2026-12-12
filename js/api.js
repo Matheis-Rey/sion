@@ -748,6 +748,51 @@
       });
   }
 
+  function listerDepartementsEvenement() {
+    return client.from("departments").select("id, nom").order("nom").then(verifier);
+  }
+
+  function listerMembresEvenement() {
+    return client.from("members")
+      .select("id, nom, prenom")
+      .eq("statut", "membre")
+      .eq("compte_actif", true)
+      .eq("mdp_temporaire", false)
+      .not("user_id", "is", null)
+      .order("nom")
+      .order("prenom")
+      .then(verifier);
+  }
+
+  function listerCiblageEvenement(evenementId) {
+    return Promise.all([
+      client.from("evenement_departements").select("department_id").eq("evenement_id", evenementId),
+      client.from("evenement_participants").select("member_id").eq("evenement_id", evenementId)
+    ]).then(function (reponses) {
+      return {
+        departmentIds: verifier(reponses[0]).map(function (x) { return x.department_id; }),
+        memberIds: verifier(reponses[1]).map(function (x) { return x.member_id; })
+      };
+    });
+  }
+
+  function enregistrerEvenement(champs, ciblage, evenementId) {
+    ciblage = ciblage || {};
+    return client.rpc("enregistrer_evenement", {
+      p_event_id: evenementId || null,
+      p_titre: champs.titre,
+      p_description: champs.description || null,
+      p_date_debut: champs.date_debut,
+      p_date_fin: champs.date_fin || null,
+      p_heure_debut: champs.heure_debut || null,
+      p_lieu: champs.lieu || null,
+      p_infos: champs.infos || null,
+      p_statut: champs.statut || "programme",
+      p_department_ids: ciblage.departmentIds || [],
+      p_member_ids: ciblage.memberIds || []
+    }).then(verifier);
+  }
+
   function supprimerEvenement(id) {
     return client
       .from("evenements")
@@ -2076,6 +2121,10 @@
     listerMessagesPriere: listerMessagesPriere,
     envoyerMessagePriere: envoyerMessagePriere,
     listerEvenements: listerEvenements,
+    listerDepartementsEvenement: listerDepartementsEvenement,
+    listerMembresEvenement: listerMembresEvenement,
+    listerCiblageEvenement: listerCiblageEvenement,
+    enregistrerEvenement: enregistrerEvenement,
     creerEvenement: creerEvenement,
     modifierEvenement: modifierEvenement,
     supprimerEvenement: supprimerEvenement,
