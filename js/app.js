@@ -199,12 +199,17 @@
       $("accueil-section-departements").hidden = departements.length === 0;
       $("accueil-departements").textContent = departements.map(function (d) { return String(d.nom || "").toLocaleUpperCase("fr-FR"); }).join(" · ");
 
-      // Afficher tous les départements du membre dans la barre latérale.
+      // Afficher systématiquement les huit départements à tous les membres.
+      // L'autorisation est contrôlée au clic et côté serveur, jamais par la seule visibilité du menu.
       var listeDepartementsNav = $("nav-departements-liste");
       if (listeDepartementsNav) {
         listeDepartementsNav.textContent = "";
-        departements.forEach(function (departement) {
-          var boutonDepartement = creer("button", "nav-departement-etiquette", String(departement.nom || "").toLocaleUpperCase("fr-FR"));
+        var departementsMenu = reference.departements || departements;
+        var departementsPrincipaux = ["Groupe musical", "Évangélisation", "Intercession", "Délivrance", "Ordre et Accueil", "Jeunesse", "Conseil", "Comptabilité"];
+        departementsPrincipaux.forEach(function (nomOfficiel) {
+          var departement = departementsMenu.filter(function (d) { return normaliser(d.nom) === normaliser(nomOfficiel); })[0];
+          if (!departement) { return; }
+          var boutonDepartement = creer("button", "nav-departement-etiquette", nomOfficiel.toLocaleUpperCase("fr-FR"));
           boutonDepartement.type = "button";
           boutonDepartement.style.textTransform = "uppercase";
           boutonDepartement.setAttribute("data-sion-departement", departement.nom);
@@ -2277,9 +2282,11 @@
       var membreDuDepartement = (etat.departements || []).some(function (d) {
         return d.nom && normaliser(d.nom) === normaliser(departement.nom);
       });
-      var lecturePointageAutorisee = departement.pointage === true && membreDuDepartement;
-      if (!estPasteur() && !responsableActif && !lecturePointageAutorisee) {
-        window.alert("L'accès au tableau de bord est réservé au responsable, au Pasteur et aux membres autorisés à consulter cet espace.");
+      var membreConseil = (etat.fonctions || []).indexOf("Membre du Conseil") !== -1 ||
+        (etat.departements || []).some(function (d) { return normaliser(d.nom) === "conseil"; });
+      var accesDepartementAutorise = estPasteur() || membreConseil || membreDuDepartement || responsableActif;
+      if (!accesDepartementAutorise) {
+        window.alert("Accès non autorisé. Vous ne faites pas partie de ce département. Le Conseil et le Pasteur disposent d'un accès transversal.");
         return;
       }
       departementCourant = departement;
