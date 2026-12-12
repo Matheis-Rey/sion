@@ -104,7 +104,7 @@ BEGIN
   END IF;
   IF EXISTS (SELECT 1 FROM unnest(COALESCE(p_member_ids,ARRAY[]::uuid[])) x(id)
              WHERE NOT EXISTS (SELECT 1 FROM public.members m WHERE m.id=x.id AND m.statut='membre' AND m.compte_actif IS TRUE
-                               AND m.mdp_temporaire IS FALSE AND m.user_id IS NOT NULL)) THEN
+                              )) THEN
     RAISE EXCEPTION 'Un participant sélectionné est invalide ou inactif.';
   END IF;
   v_actor:=public.current_member_id();
