@@ -52,3 +52,21 @@
 .actualites-retention label{display:flex;flex-direction:column;gap:5px;font-size:.82rem;color:#526056}
 .actualites-retention input{width:100%;box-sizing:border-box;border:1px solid #d9e2d9;border-radius:9px;padding:9px;font:inherit}
 @media(max-width:560px){.actualites-retention{grid-template-columns:1fr}}
+
+.actualites-gestion-publication{display:flex;gap:8px;justify-content:flex-end;margin:10px 0;flex-wrap:wrap}
+.actualites-edit-button,.actualites-edit-cancel,.actualites-history-button{border:1px solid #d8e2d7;background:#fff;color:#0F552B;border-radius:9px;padding:8px 12px;font-weight:700}
+.actualites-delete-button{border:1px solid #f0caca;background:#fff;color:#a52d2d;border-radius:9px;padding:8px 12px;font-weight:700}
+.actualites-editeur,.actualites-historique{background:#f8faf7;border:1px solid #dce6da;border-radius:12px;padding:12px;margin:8px 0 14px}
+.actualites-editeur[hidden],.actualites-historique[hidden]{display:none}
+.actualites-editeur>input,.actualites-editeur>textarea,.actualites-editeur>select{display:block;width:100%;box-sizing:border-box;border:1px solid #d9e2d9;border-radius:9px;padding:10px;margin:8px 0;background:#fff;color:#1F2A24;font:inherit}
+.actualites-edit-dates{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
+.actualites-edit-dates label{display:flex;flex-direction:column;gap:5px;font-size:.82rem;color:#526056}
+.actualites-edit-dates input{width:100%;box-sizing:border-box;border:1px solid #d9e2d9;border-radius:9px;padding:9px;font:inherit}
+.actualites-edit-check{display:flex;align-items:center;gap:7px;margin:8px 0;color:#46554a;font-size:.88rem}
+.actualites-historique-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.actualites-historique-liste{max-height:420px;overflow:auto}
+.actualites-historique-item{padding:10px 0;border-bottom:1px solid #e4eae2;display:flex;flex-direction:column;gap:4px}
+.actualites-historique-item strong{color:#0F552B}
+.actualites-historique-item small{color:#6b756e;font-size:.78rem;overflow-wrap:anywhere}
+.actualites-historique-item p{margin:2px 0;color:#1F2A24;font-weight:600}
+@media(max-width:560px){.actualites-edit-dates{grid-template-columns:1fr}.actualites-gestion-publication{justify-content:flex-start}}
