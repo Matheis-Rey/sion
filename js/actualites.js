@@ -85,11 +85,11 @@ function rendrePieceJointe(card,p){
   var wrap=el("div","actualites-piece-jointe");
   if(file.type_fichier==="photo"&&file.url){var img=el("img","actualites-photo");img.src=file.url;img.alt=file.nom_fichier||"Photo de l'Église";img.loading="lazy";wrap.appendChild(img);}
   else if(file.type_fichier==="video"&&file.url){
-   var video=el("video","actualites-video");video.src=file.url;video.muted=true;video.loop=true;video.playsInline=true;video.preload="metadata";video.controls=true;
+   var video=el("video","actualites-video");video.src=file.url;video.muted=true;video.loop=true;video.playsInline=true;video.preload="metadata";video.controls=true;if(file.telechargement_autorise!==true)video.setAttribute("controlsList","nodownload");
    video.addEventListener("click",function(){video.muted=false;video.controls=true;});
    if("IntersectionObserver" in window){var observer=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting&&entry.intersectionRatio>=0.6){video.play().catch(function(){});}else video.pause();});},{threshold:[0,0.6,1]});observer.observe(video);}
    wrap.appendChild(video);
-  }else if(file.type_fichier==="audio"&&file.url){var audio=el("audio","actualites-audio");audio.src=file.url;audio.controls=true;audio.preload="none";wrap.appendChild(audio);}
+  }else if(file.type_fichier==="audio"&&file.url){var audio=el("audio","actualites-audio");audio.src=file.url;audio.controls=true;audio.preload="none";if(file.telechargement_autorise!==true)audio.setAttribute("controlsList","nodownload");wrap.appendChild(audio);}
   if(file.nom_fichier)wrap.appendChild(el("small","actualites-fichier-nom",file.nom_fichier));
   if(file.telechargement_autorise===true&&file.download_url){var dl=el("a","actualites-telecharger","Télécharger");dl.href=file.download_url;dl.rel="noopener";wrap.appendChild(dl);}
   card.appendChild(wrap);return;
