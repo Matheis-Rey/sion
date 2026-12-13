@@ -9,10 +9,11 @@ new Function(script);
 for (const role of ["pasteur", "responsable", "comptable", "membre", "visiteur"]) {
   assert.ok(html.includes('value="' + role + '"'), "Profil manquant : " + role);
 }
-assert.match(script, /function canAttendance\(\)\{return current==="pasteur"\|\|current==="responsable"\}/);
+assert.match(script, /function canAttendance\(\)\{return current==="pasteur"\|\|current==="responsable"\|\|\(current==="membre"&&demoMemberAuthorized\)\}/);
 assert.match(script, /if\(current==="comptable"\)return name==="Comptabilité \(département\)";/);
 assert.match(script, /function canLedger\(name\)\{if\(current==="pasteur"\)return true;/);
 assert.match(html, /id="authorizationControl" hidden/);
+assert.match(script, /if\(current!=="responsable"&&current!=="pasteur"\)\{\$\("memberAuthorized"\)\.checked=demoMemberAuthorized;return\}/);
 assert.match(html, /Comptabilité de l'Église — caisse centrale/);
 assert.match(html, /localStorage/);
 assert.doesNotMatch(html, /supabase\.co|firebaseapp\.com|createClient\s*\(/i);
