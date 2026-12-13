@@ -1402,6 +1402,22 @@
     return client.rpc("peut_preparer_repertoire_musique", { p_programme_id: programmeId }).then(verifier);
   }
 
+  function estDelegueRepertoireMusique() {
+    return client.rpc("est_delegue_repertoire_musique").then(verifier);
+  }
+
+  function listerAutorisationsRepertoireMusique() {
+    return client.rpc("lister_delegations_repertoire_musique").then(verifier);
+  }
+
+  function accorderAutorisationRepertoireMusique(memberId) {
+    return client.rpc("accorder_delegation_repertoire_musique", { p_member_id: memberId }).then(verifier);
+  }
+
+  function retirerAutorisationRepertoireMusique(memberId) {
+    return client.rpc("retirer_delegation_repertoire_musique", { p_member_id: memberId }).then(verifier);
+  }
+
   function ajouterChantRepertoireMusique(p) {
     return client.rpc("ajouter_chant_programme_musique", {
       p_programme_id: p.programme_id,
@@ -1428,7 +1444,7 @@
 
   function listerValidationsMomentsMusique(programmeId) {
     return client.from("music_repertoire_moment_validations")
-      .select("type_moment, validated_by, validated_at")
+      .select("type_moment, validated_by, validated_at, validateur:members!music_repertoire_moment_validations_validated_by_fkey(prenom, nom)")
       .eq("programme_id", programmeId)
       .then(verifier);
   }
@@ -1582,14 +1598,14 @@
 
   function listerOccurrencesMusique(programmeId) {
     return client.from("music_song_occurrences")
-      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, notes, titre_utilise, lien_utilise, ajoute_le, music_song_occurrence_leads(id, participant_id, type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(id, member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
+      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, notes, titre_utilise, lien_utilise, ajoute_le, ajoute_par, modifie_par, modifie_le, ajouteur:members!music_song_occurrences_ajoute_par_fkey(prenom, nom), modificateur:members!music_song_occurrences_modifie_par_fkey(prenom, nom), music_song_occurrence_leads(id, participant_id, type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(id, member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
       .eq("programme_id", programmeId)
       .order("ordre", { ascending: true, nullsFirst: false })
       .order("ajoute_le", { ascending: true })
       .then(verifier)
       .then(function (lignes) {
         return lignes.map(function (l) {
-          l.chant = { id: l.song_id, titre: l.titre_utilise, lien_externe: l.lien_utilise };
+          l.chant = { id: l.song_id, titre: l.titre_utilise, lien_externe: l.lien_utilise };\n          l.ajouteur_nom = l.ajouteur ? [l.ajouteur.prenom,l.ajouteur.nom].filter(Boolean).join(" ") : null;\n          l.modificateur_nom = l.modificateur ? [l.modificateur.prenom,l.modificateur.nom].filter(Boolean).join(" ") : null;\n          delete l.ajouteur; delete l.modificateur;
           l.responsables = (l.music_song_occurrence_leads || []).map(function (lead) {
             var part = Array.isArray(lead.music_programme_participants) ? lead.music_programme_participants[0] : lead.music_programme_participants;
             var membre = part && (Array.isArray(part.members) ? part.members[0] : part.members);
@@ -2245,7 +2261,7 @@
     creerProgrammeMusique: creerProgrammeMusique,
     creerProgrammeCompletMusique: creerProgrammeCompletMusique,
     creerProgrammeMusiqueV2: creerProgrammeMusiqueV2,
-    peutPreparerRepertoireMusique: peutPreparerRepertoireMusique,
+    peutPreparerRepertoireMusique: peutPreparerRepertoireMusique,\n    estDelegueRepertoireMusique: estDelegueRepertoireMusique,\n    listerAutorisationsRepertoireMusique: listerAutorisationsRepertoireMusique,\n    accorderAutorisationRepertoireMusique: accorderAutorisationRepertoireMusique,\n    retirerAutorisationRepertoireMusique: retirerAutorisationRepertoireMusique,
     ajouterChantRepertoireMusique: ajouterChantRepertoireMusique,
     modifierTonaliteOccurrenceMusique: modifierTonaliteOccurrenceMusique,
     validerRepertoireMusique: validerRepertoireMusique,
