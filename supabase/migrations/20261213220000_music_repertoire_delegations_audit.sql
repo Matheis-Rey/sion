@@ -105,7 +105,7 @@ ALTER TABLE public.music_song_occurrences
   ADD COLUMN IF NOT EXISTS ajoute_par uuid REFERENCES public.members(id) ON DELETE RESTRICT,
   ADD COLUMN IF NOT EXISTS modifie_par uuid REFERENCES public.members(id) ON DELETE RESTRICT,
   ADD COLUMN IF NOT EXISTS modifie_le timestamptz;
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.music_song_occurrences'::regclass
     AND conname='music_song_occurrences_ajoute_par_fkey') THEN
@@ -113,7 +113,7 @@ BEGIN
       ADD CONSTRAINT music_song_occurrences_ajoute_par_fkey
       FOREIGN KEY (ajoute_par) REFERENCES public.members(id) ON DELETE RESTRICT;
   END IF;
-END $;
+END $$;
 CREATE OR REPLACE FUNCTION private.audit_music_repertoire_occurrence()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
