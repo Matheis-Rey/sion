@@ -1975,6 +1975,7 @@
       }
     }).catch(function () {
       estResponsableMusique = false;
+      estDelegueRepertoire = false;
       if (boutonComptabilite) boutonComptabilite.hidden = true;
       menuItem.hidden = true; panneau.hidden = true;
       var navSection = document.getElementById("nav-section-departements");
