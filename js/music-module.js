@@ -12,7 +12,7 @@
   var bilanLignes = [], bilanMembres = [], bilanDebut = "", bilanFin = "", bilanLeadId = "", bilanVue = "frequence";
   var programmeDeepLinkEnCours = false;
   var historiqueOngletsMusique = [], retourOngletMusiqueEnCours = false;
-  var zonePresences, zoneDisponibilites, zoneCotisations, zoneComptabilite, boutonComptabilite;
+  var zonePresences, zoneDisponibilites, zoneCotisations, zoneComptabilite, boutonComptabilite, zoneGestionDelegations;
   var estOperateurPointage = false, estOperateurCotisation = false;
 
   var TONALITES = ["Do", "Do dièse", "Ré", "Ré dièse", "Mi", "Fa", "Fa dièse", "Sol", "Sol dièse", "La", "La dièse", "Si"];
@@ -211,6 +211,7 @@
       programmes = r[0] || [];
       membres = r[1] || [];
       chants = r[2] || [];
+      chargerGestionDelegationsRepertoire();
       rafraichirOptionsParticipants();
       afficherProgrammes();
       statut("");
@@ -288,7 +289,7 @@
         if (!choix.input.value) return;
         accorder.disabled = true;
         SionApi.accorderAutorisationRepertoireMusique(choix.input.value)
-          .then(function () { afficherDetailProgramme(programmeOuvert, "Autorisation accordée."); })
+          .then(function () { chargerGestionDelegationsRepertoire(); statut("Autorisation accordée."); })
           .catch(function (err) { statut(SionApi.messageErreur(err), true); accorder.disabled = false; });
       });
       section.appendChild(choix.bloc);
@@ -303,7 +304,7 @@
         ligne.appendChild(bouton("Retirer", "bouton bouton-danger", function () {
           if (!window.confirm("Retirer l'autorisation de " + (a.member_name || "ce membre") + " ?")) return;
           SionApi.retirerAutorisationRepertoireMusique(a.member_id)
-            .then(function () { afficherDetailProgramme(programmeOuvert, "Autorisation retirée."); })
+            .then(function () { chargerGestionDelegationsRepertoire(); statut("Autorisation retirée."); })
             .catch(function (err) { statut(SionApi.messageErreur(err), true); });
         }));
         section.appendChild(ligne);
@@ -312,6 +313,18 @@
       section.appendChild(creer("p", "aide", "Aucune délégation active."));
     }
     parent.appendChild(section);
+  }
+
+  function chargerGestionDelegationsRepertoire() {
+    if (!zoneGestionDelegations) return;
+    zoneGestionDelegations.textContent = "";
+    if (!estResponsableMusique) return;
+    SionApi.listerAutorisationsRepertoireMusique().then(function (autorisations) {
+      zoneGestionDelegations.textContent = "";
+      afficherGestionDelegationsRepertoire(zoneGestionDelegations, autorisations || []);
+    }).catch(function (err) {
+      statut(SionApi.messageErreur(err), true);
+    });
   }
 
   function afficherDetailProgramme(p, messageApres) {
@@ -332,8 +345,7 @@
       SionApi.peutPreparerRepertoireMusique(p.id),
       SionApi.listerChantsMusique(),
       SionApi.listerValidationsMomentsMusique(p.id),
-      SionApi.estDelegueRepertoireMusique(),
-      estResponsableMusique ? SionApi.listerAutorisationsRepertoireMusique() : Promise.resolve([])
+      SionApi.estDelegueRepertoireMusique()
     ]).then(function (r) {
       var participants = r[0] || [];
       var occurrences = r[1] || [];
@@ -341,7 +353,7 @@
       chants = r[3] || [];
       var validations = r[4] || [];
       estDelegueRepertoire = !!r[5];
-      var autorisationsRepertoire = r[6] || [];
+
       var equipe = creer("section", "carte");
       equipe.appendChild(creer("h4", null, "Leads et instrumentistes"));
       if (!participants.length) equipe.appendChild(creer("p", "aide", "Aucun participant."));
@@ -352,7 +364,7 @@
         equipe.appendChild(creer("p", "aide", nom + " — " + detail));
       });
       zoneDetail.appendChild(equipe);
-      afficherGestionDelegationsRepertoire(zoneDetail, autorisationsRepertoire);
+
 
       var repertoire = creer("section", "carte");
       repertoire.appendChild(creer("h4", null, "Répertoire des chants"));
@@ -1842,6 +1854,8 @@
     listeProgrammes = creer("div");
     listeChants = creer("div");
     listeHistorique = creer("div");
+    zoneGestionDelegations = creer("div", "musique-gestion-delegations");
+    zoneProgrammes.appendChild(zoneGestionDelegations);
     var sousNavProgrammes = creer("div", "musique-sous-navigation");
     [["tous","Tout"],["en-cours","En cours"],["a-venir","À venir"],["passes","Historique"]].forEach(function (x) {
       var b = bouton(x[1], "musique-sous-navigation-item", function () {
