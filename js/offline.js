@@ -33,7 +33,7 @@
       return;
     }
     if (retabli) {
-      bandeau.textContent = "Connexion rétablie — vous pouvez reprendre vos opérations.";
+      bandeau.textContent = "Réseau rétabli — le serveur SION sera vérifié lors de votre prochaine opération.";
       bandeau.classList.remove("est-hors-ligne");
       bandeau.classList.add("est-retabli");
       bandeau.hidden = false;
@@ -74,7 +74,14 @@
     if (bandeau) bandeau.textContent = "Connexion au serveur SION rétablie.";
   }
   window.addEventListener("offline", function () { afficher(true, false); });
-  window.addEventListener("online", function () { afficher(false, true); });
+  window.addEventListener("online", function () {
+    if (serveurIndisponible) {
+      creerBandeau();
+      if (bandeau) bandeau.textContent = "Réseau détecté — en attente d’une réponse du serveur SION.";
+      return;
+    }
+    afficher(false, true);
+  });
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", verifier, { once: true });
   } else {
