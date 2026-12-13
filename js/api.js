@@ -108,8 +108,8 @@
   }
 
   function surChangementSession(rappel) {
-    client.auth.onAuthStateChange(function (evenement) {
-      rappel(evenement);
+    client.auth.onAuthStateChange(function (evenement, session) {
+      rappel(evenement, session || null);
     });
   }
 
