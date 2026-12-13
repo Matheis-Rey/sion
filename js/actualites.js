@@ -320,12 +320,16 @@ async function open(){
   var r=await Promise.all([api.listerReactionsActualites(ids),api.listerCommentairesActualites(ids)]);
   reactions=r[0]||[];commentaires=r[1]||[];render();
  }catch(err){
-  if(!navigator.onLine&&window.SionOfflineStore){
+  var serveurHS=window.SionOffline&&typeof window.SionOffline.serveurEstIndisponible==="function"&&window.SionOffline.serveurEstIndisponible();
+  if((!navigator.onLine||serveurHS)&&window.SionOfflineStore){
    try{
     var entrees=await window.SionOfflineStore.lister("actualites");
     var copie=(entrees||[]).find(function(item){return item.key==="fil-principal";});
     if(copie&&Date.now()-copie.updatedAt<=7*24*60*60*1000){rendreFilHorsLigne(copie.data);return;}
-   }catch(stockageErreur){console.warn("[SION] Lecture du fil local impossible :",stockageErreur);}
+    if(copie&&typeof window.SionOfflineStore.supprimer==="function"){
+     await window.SionOfflineStore.supprimer("actualites","fil-principal");
+    }
+   }catch(stockageErreur){console.warn("[SION] Lecture ou nettoyage du fil local impossible :",stockageErreur);}
   }
   root.textContent="";var msg=el("p","message erreur",err.message||"Le fil d'actualité est indisponible.");root.appendChild(msg);
  }
