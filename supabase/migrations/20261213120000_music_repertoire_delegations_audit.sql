@@ -336,7 +336,7 @@ BEGIN
     v_validations := v_validations + 1;
   END LOOP;
 
-  IF v_validations = 0 AND NOT v_is_manager AND NOT EXISTS (
+  IF v_validations = 0 AND NOT v_is_manager AND NOT v_is_delegate AND NOT EXISTS (
     SELECT 1 FROM public.music_programme_participants pp
     WHERE pp.programme_id = p_programme_id AND pp.member_id = v_actor_id AND pp.role = 'lead'
   ) THEN
