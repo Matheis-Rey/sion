@@ -15,6 +15,8 @@ assert.match(script, /function canLedger\(name\)\{if\(current==="pasteur"\)retur
 assert.match(html, /id="authorizationControl" hidden/);
 assert.match(script, /if\(current!=="responsable"&&current!=="pasteur"\)\{\$\("memberAuthorized"\)\.checked=demoMemberAuthorized;return\}/);
 assert.match(html, /Comptabilité de l'Église — caisse centrale/);
+assert.match(html, /"Comptabilité de l'Église — caisse centrale":150000/, "La caisse centrale doit être restaurée sous son identifiant exact.");
+assert.match(html, /demoMemberAuthorized=false;\$\("memberAuthorized"\)\.checked=false;/, "La réinitialisation doit retirer toute autorisation temporaire de pointage.");
 assert.match(html, /localStorage/);
 assert.doesNotMatch(html, /supabase\.co|firebaseapp\.com|createClient\s*\(/i);
 console.log("SION demo isolation: all checks passed.");
