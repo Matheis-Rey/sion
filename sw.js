@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v127-accueil-defilement-normal";
+var VERSION = "sion-v131-offline-fallback";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -46,6 +46,8 @@ var FICHIERS = [
   "js/firebase.js",
   "js/supabase.js",
   "js/api.js",
+  "js/offline.js",
+  "js/offline-store.js",
   "js/photo.js",
   "js/app.js",
   "js/actualites.js",
@@ -81,7 +83,7 @@ self.addEventListener("activate", function (e) {
     caches.keys().then(function (noms) {
       return Promise.all(
         noms
-          .filter(function (n) { return n !== VERSION; })
+          .filter(function (n) { return n.indexOf("sion-") === 0 && n !== VERSION; })
           .map(function (n) { return caches.delete(n); })
       );
     })

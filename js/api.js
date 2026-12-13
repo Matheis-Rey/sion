@@ -21,7 +21,13 @@
 
   function verifier(reponse) {
     if (reponse.error) {
+      if (window.SionOffline && typeof window.SionOffline.signalerErreurReseau === "function") {
+        window.SionOffline.signalerErreurReseau(reponse.error);
+      }
       throw reponse.error;
+    }
+    if (window.SionOffline && typeof window.SionOffline.signalerReponseServeur === "function") {
+      window.SionOffline.signalerReponseServeur();
     }
     return reponse.data;
   }
@@ -102,8 +108,8 @@
   }
 
   function surChangementSession(rappel) {
-    client.auth.onAuthStateChange(function (evenement) {
-      rappel(evenement);
+    client.auth.onAuthStateChange(function (evenement, session) {
+      rappel(evenement, session || null);
     });
   }
 
