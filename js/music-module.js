@@ -5,7 +5,7 @@
   var listeProgrammes, listeChants, listeHistorique, listeBilan, formulaireProgramme, formulaireChant, zoneDetail;
   var membres = [], programmes = [], chants = [], lignesLeads = [], lignesInstrumentistes = [];
   var zoneLeads, zoneInstrumentistes, programmeOuvert = null, membreConnecteId = null;
-  var estPasteur = false, estMembreMusique = false, estResponsableMusique = false, lectureSeule = true;
+  var estPasteur = false, estMembreMusique = false, estResponsableMusique = false, estDelegueRepertoire = false, lectureSeule = true;
   var ongletActif = "";
   var navRubriques = null;
   var filtreProgrammesActif = "tous";
@@ -273,6 +273,47 @@
     if (formulaireProgramme) formulaireProgramme.hidden = filtreProgrammesActif !== "tous" || lectureSeule;
   }
 
+  function afficherGestionDelegationsRepertoire(parent, autorisations) {
+    if (!estResponsableMusique) return;
+    var section = creer("section", "carte");
+    section.appendChild(creer("h4", null, "Personnes autorisées à préparer les répertoires"));
+    section.appendChild(creer("p", "aide", "La responsable peut déléguer la préparation et la validation des répertoires à un membre actif du Groupe musical. Chaque action reste enregistrée au nom de son auteur."));
+    var dejaAutorises = (autorisations || []).map(function (x) { return x.member_id; });
+    var disponibles = membres.filter(function (m) { return dejaAutorises.indexOf(m.id) === -1; });
+    if (disponibles.length) {
+      var choix = selectChamp("Ajouter une personne autorisée", disponibles.map(function (m) {
+        return [m.id, [m.prenom,m.nom].filter(Boolean).join(" ")];
+      }), disponibles[0].id);
+      var accorder = bouton("Autoriser cette personne", "bouton", function () {
+        if (!choix.input.value) return;
+        accorder.disabled = true;
+        SionApi.accorderAutorisationRepertoireMusique(choix.input.value)
+          .then(function () { afficherDetailProgramme(programmeOuvert, "Autorisation accordée."); })
+          .catch(function (err) { statut(SionApi.messageErreur(err), true); accorder.disabled = false; });
+      });
+      section.appendChild(choix.bloc);
+      section.appendChild(accorder);
+    } else {
+      section.appendChild(creer("p", "aide", "Tous les membres actifs du Groupe musical sont déjà autorisés ou aucun autre membre n'est disponible."));
+    }
+    if (autorisations && autorisations.length) {
+      autorisations.forEach(function (a) {
+        var ligne = creer("div", "actions");
+        ligne.appendChild(creer("span", "aide", a.member_name || nomMembre(a.member_id)));
+        ligne.appendChild(bouton("Retirer", "bouton bouton-danger", function () {
+          if (!window.confirm("Retirer l'autorisation de " + (a.member_name || "ce membre") + " ?")) return;
+          SionApi.retirerAutorisationRepertoireMusique(a.member_id)
+            .then(function () { afficherDetailProgramme(programmeOuvert, "Autorisation retirée."); })
+            .catch(function (err) { statut(SionApi.messageErreur(err), true); });
+        }));
+        section.appendChild(ligne);
+      });
+    } else {
+      section.appendChild(creer("p", "aide", "Aucune délégation active."));
+    }
+    parent.appendChild(section);
+  }
+
   function afficherDetailProgramme(p, messageApres) {
     programmeOuvert = p;
     zoneDetail.textContent = "";
@@ -296,7 +337,7 @@
       var occurrences = r[1] || [];
       var peutPreparer = !!r[2];
       chants = r[3] || [];
-      var validations = r[4] || [];
+      var validations = r[4] || [];\n      estDelegueRepertoire = !!r[5];\n      var autorisationsRepertoire = r[6] || [];
       var equipe = creer("section", "carte");
       equipe.appendChild(creer("h4", null, "Leads et instrumentistes"));
       if (!participants.length) equipe.appendChild(creer("p", "aide", "Aucun participant."));
@@ -306,7 +347,7 @@
         var detail = part.role === "lead" ? "Lead · " + libelleMoment(part.type_lead) : libelleRole(part.role);
         equipe.appendChild(creer("p", "aide", nom + " — " + detail));
       });
-      zoneDetail.appendChild(equipe);
+      zoneDetail.appendChild(equipe);\n      afficherGestionDelegationsRepertoire(zoneDetail, autorisationsRepertoire);
 
       var repertoire = creer("section", "carte");
       repertoire.appendChild(creer("h4", null, "Répertoire des chants"));
@@ -357,7 +398,7 @@
         carte.appendChild(creer("p", "fonctions",
           (occ.tonalite_utilisee || "Tonalité à compléter") + " · " +
           (occ.mode_utilise === "mineur" ? "Mineur" : "Majeur")));
-        if (occ.notes) carte.appendChild(creer("p", "aide", occ.notes));
+        if (occ.notes) carte.appendChild(creer("p", "aide", occ.notes));\n        if (occ.ajouteur_nom || occ.ajoute_le) carte.appendChild(creer("p", "aide", "Ajouté par : " + (occ.ajouteur_nom || "Auteur non renseigné") + (occ.ajoute_le ? " · le " + new Date(occ.ajoute_le).toLocaleString("fr-FR") : "")));\n        if (occ.modificateur_nom || occ.modifie_le) carte.appendChild(creer("p", "aide", "Modifié par : " + (occ.modificateur_nom || "Auteur non renseigné") + (occ.modifie_le ? " · le " + new Date(occ.modifie_le).toLocaleString("fr-FR") : "")));
         var lien = occ.lien_utilise || (occ.chant && occ.chant.lien_externe);
         if (lien) {
           var a = creer("a", "lien-musique", "Ouvrir le lien du chant");
@@ -398,12 +439,12 @@
         return v.type_moment === lead.type_lead;
       })[0];
       if (validationMoment) {
-        groupe.appendChild(creer("p", "message ok", "Répertoire de ce moment validé."));
+        var validateur = validationMoment.validateur ? [validationMoment.validateur.prenom, validationMoment.validateur.nom].filter(Boolean).join(" ") : nomMembre(validationMoment.validated_by);\n        var dateValidation = validationMoment.validated_at ? new Date(validationMoment.validated_at).toLocaleString("fr-FR") : "";\n        groupe.appendChild(creer("p", "message ok", "Répertoire de ce moment validé par " + validateur + (dateValidation ? " · le " + dateValidation : "") + "."));
       } else if (
         peutPreparer &&
         programme.repertoire_statut !== "valide" &&
         chantsLead.length > 0 &&
-        (estResponsableMusique || lead.member_id === membreConnecteId)
+        (estResponsableMusique || estDelegueRepertoire || lead.member_id === membreConnecteId)
       ) {
         var validerMoment = bouton("Valider le répertoire de " + libelleMoment(lead.type_lead), "bouton", function () {
           if (!window.confirm("Confirmer que le répertoire de " + libelleMoment(lead.type_lead) + " est terminé ?")) return;
