@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v128-offline-foundation";
+var VERSION = "sion-v129-offline-store";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -47,6 +47,7 @@ var FICHIERS = [
   "js/supabase.js",
   "js/api.js",
   "js/offline.js",
+  "js/offline-store.js",
   "js/photo.js",
   "js/app.js",
   "js/actualites.js",
