@@ -7,6 +7,26 @@ function btn(txt,fn,cls){var b=el("button",cls||"actualites-action",txt);b.type=
 function date(v){return v?new Date(v).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}):"";}
 function nom(id){var m=membres.find(function(x){return x.id===id;});return m?[m.prenom,m.nom].filter(Boolean).join(" "):"Membre de l'Église";}
 function note(t,type){var n=root&&root.querySelector("#actualites-message");if(n){n.textContent=t||"";n.className="message "+(type||"info");n.hidden=!t;}}
+function rendreFilHorsLigne(rows){
+ root.textContent="";
+ var head=el("div","actualites-entete");
+ head.append(el("h2","","Fil d’actualité"),el("p","","Copie locale des publications déjà consultées sur cet appareil."));
+ root.appendChild(head);
+ var warning=el("p","message info","Consultation hors ligne : ces informations correspondent à votre dernier chargement et peuvent avoir changé. Les réactions, commentaires et pièces jointes ne sont pas disponibles sans connexion.");
+ root.appendChild(warning);
+ var list=el("div","actualites-liste actualites-liste-hors-ligne");
+ if(!rows||!rows.length){list.appendChild(el("p","actualites-vide","Aucune publication enregistrée pour une consultation hors ligne."));root.appendChild(list);return;}
+ rows.forEach(function(p){
+  var card=el("article","actualites-publication");
+  card.appendChild(el("small","",date(p.publie_le)));
+  if(p.est_epinglee)card.appendChild(el("span","actualites-tag epingle","Épinglée"));
+  if(p.est_important)card.appendChild(el("span","actualites-tag important","Important"));
+  if(p.titre)card.appendChild(el("h3","actualites-titre",p.titre));
+  if(p.contenu)card.appendChild(el("p","actualites-texte",p.contenu));
+  list.appendChild(card);
+ });
+ root.appendChild(list);
+}
 function peutPublier(){return !!ctx&&(ctx.fonctions||[]).indexOf("Pasteur")>=0||(!!ctx&&(ctx.permissions||[]).indexOf("publier_actualites")>=0);}
 function composer(){
  var card=el("form","actualites-composer");card.addEventListener("submit",async function(e){
@@ -273,6 +293,7 @@ async function refresh(){
  try{
   var ids=publications.map(function(p){return p.id;});
   publications=await api.listerPublicationsActualites();
+  if(window.SionOfflineStore)await window.SionOfflineStore.enregistrer("actualites","fil-principal",publications);
   ids=publications.map(function(p){return p.id;});
   var r=await Promise.all([api.listerReactionsActualites(ids),api.listerCommentairesActualites(ids)]);
   reactions=r[0]||[];commentaires=r[1]||[];render();
@@ -284,10 +305,12 @@ async function open(){
  root.textContent="";root.appendChild(el("p","actualites-chargement","Chargement du fil d'actualité…"));
  try{
   var user=await api.utilisateur();if(!user)throw new Error("Session absente.");
+  if(window.SionOfflineStore)await window.SionOfflineStore.ouvrirPourUtilisateur(user.id);
+  publications=await api.listerPublicationsActualites();
+  if(window.SionOfflineStore)await window.SionOfflineStore.enregistrer("actualites","fil-principal",publications);
   var data=await Promise.all([api.chargerMaFiche(user.id),api.listerMembres(),api.listerDepartements(),api.listerMediatheque(),api.listerEvenements(),api.listerTemoignages()]);
   ctx=data[0];membres=data[1]||[];departements=data[2]||[];mediaData=data[3]||{files:[],teachings:[]};evenements=data[4]||[];temoignages=(data[5]||[]).filter(function(t){return t.statut==="valide"||t.statut==="publie";});
   if(!ctx.membre||!ctx.membre.compte_actif)throw new Error("Un compte membre actif est nécessaire.");
-  publications=await api.listerPublicationsActualites();
   var deepLinkId=new URLSearchParams(window.location.search).get("publication");
   if(deepLinkId&&!publications.some(function(p){return p.id===deepLinkId;})){
    var linked=await api.chargerPublicationActualite(deepLinkId);
@@ -296,7 +319,15 @@ async function open(){
   var ids=publications.map(function(p){return p.id;});
   var r=await Promise.all([api.listerReactionsActualites(ids),api.listerCommentairesActualites(ids)]);
   reactions=r[0]||[];commentaires=r[1]||[];render();
- }catch(err){root.textContent="";var msg=el("p","message erreur",err.message||"Le fil d'actualité est indisponible.");root.appendChild(msg);}
+ }catch(err){
+  if(!navigator.onLine&&window.SionOfflineStore){
+   try{
+    var copie=await window.SionOfflineStore.lire("actualites","fil-principal");
+    if(copie){rendreFilHorsLigne(copie);return;}
+   }catch(stockageErreur){console.warn("[SION] Lecture du fil local impossible :",stockageErreur);}
+  }
+  root.textContent="";var msg=el("p","message erreur",err.message||"Le fil d'actualité est indisponible.");root.appendChild(msg);
+ }
 }
 document.addEventListener("sion:ouvrir-fil-actualite",open);
 })();
