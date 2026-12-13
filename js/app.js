@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "50";
+  var VERSION = "51";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -912,7 +912,8 @@
       tpDonnees(SionApi.listerResponsables()),
       tpDonnees(SionApi.listerEvenements()),
       tpDonnees(SionApi.listerSujetsRecus()),
-      tpDonnees(SionApi.listerRdvPastoraux())
+      tpDonnees(SionApi.listerRdvPastoraux()),
+      tpDonnees(SionApi.listerEffectifsCulte())
     ];
     return Promise.all(requetes).then(function(resultats) {
       var membres = resultats[0].data || [];
@@ -920,6 +921,7 @@
       var evenements = resultats[2].data || [];
       var sujets = resultats[3].data || [];
       var rendezVous = resultats[4].data || [];
+      rendreRapportsEffectifsCulte($("tp-effectifs-rapports"), resultats[5].data || []);
       var erreurs = resultats.filter(function(r){return !!r.error;});
       var actifs = membres.filter(function(m){return m.statut==="membre" && m.compte_actif===true && m.mdp_temporaire!==true;});
       var visiteurs = membres.filter(function(m){return m.statut==="visiteur";});
@@ -2434,6 +2436,12 @@
         }
         departementMembres = actifs;
         rendreMembresDepartement();
+        var blocEffectifsDep = $("dep-effectifs-culte");
+        if (blocEffectifsDep) {
+          var estOA = normaliser(nom) === normaliser("Ordre et Accueil");
+          blocEffectifsDep.hidden = !estOA;
+          if (estOA && responsables.some(function (r) { return r.membreId === etat.membre.id; })) chargerRapportsEffectifsCulte($("dep-effectifs-rapports"));
+        }
         if (window.SionDepartements && typeof window.SionDepartements.charger === "function") {
           window.SionDepartements.charger(departementCourant.id, membres, resultats[1] || []);
         }
@@ -2487,9 +2495,92 @@
     });
   }
 
+  /* ---------- Effectifs présents par culte : Ordre et Accueil ---------- */
+  function rendreRapportsEffectifsCulte(zone, lignes) {
+    if (!zone) return;
+    zone.textContent = "";
+    if (!lignes || !lignes.length) {
+      zone.appendChild(creer("p", "aide", "Aucun rapport de culte enregistré pour le moment."));
+      return;
+    }
+    lignes.forEach(function (ligne) {
+      var carte = creer("article", "carte");
+      var total = Number(ligne.adults_count || 0) + Number(ligne.children_count || 0);
+      var date = ligne.service_date ? new Date(ligne.service_date + "T12:00:00").toLocaleDateString("fr-FR", {day:"numeric",month:"long",year:"numeric"}) : "Date non renseignée";
+      carte.appendChild(creer("strong", "", (ligne.service_name || "Culte") + " · " + date));
+      var stats = creer("div", "grille-statistiques");
+      stats.appendChild(creer("div", "carte", "Adultes : " + Number(ligne.adults_count || 0)));
+      stats.appendChild(creer("div", "carte", "Enfants : " + Number(ligne.children_count || 0)));
+      stats.appendChild(creer("div", "carte", "Total : " + total));
+      carte.appendChild(stats);
+      var auteur = ligne.author ? [ligne.author.prenom, ligne.author.nom].filter(Boolean).join(" ") : "";
+      var modificateur = ligne.editor ? [ligne.editor.prenom, ligne.editor.nom].filter(Boolean).join(" ") : auteur;
+      var trace = "Saisi par " + (auteur || "responsable") + " · " + (ligne.created_at ? new Date(ligne.created_at).toLocaleString("fr-FR") : "");
+      if (ligne.updated_at && ligne.updated_at !== ligne.created_at) trace += " · Dernière modification par " + (modificateur || "responsable") + " · " + new Date(ligne.updated_at).toLocaleString("fr-FR");
+      carte.appendChild(creer("p", "aide", trace));
+      zone.appendChild(carte);
+    });
+  }
+
+  function chargerRapportsEffectifsCulte(zone) {
+    if (!zone) return Promise.resolve([]);
+    zone.textContent = "Chargement des rapports…";
+    return SionApi.listerEffectifsCulte().then(function (lignes) {
+      rendreRapportsEffectifsCulte(zone, lignes || []);
+      return lignes || [];
+    }).catch(function (err) {
+      zone.textContent = SionApi.messageErreur(err);
+      return [];
+    });
+  }
+
+  function actualiserTotalEffectifsCulte() {
+    var adultes = Number($("oa-effectifs-adultes").value);
+    var enfants = Number($("oa-effectifs-enfants").value);
+    $("oa-effectifs-total").textContent = String((Number.isFinite(adultes) ? adultes : 0) + (Number.isFinite(enfants) ? enfants : 0));
+  }
+
+  function initialiserSaisieEffectifsCulte() {
+    var form = $("oa-effectifs-form");
+    if (!form || form.getAttribute("data-lie") === "oui") return;
+    form.setAttribute("data-lie", "oui");
+    $("oa-effectifs-date").value = tpDateISO(new Date());
+    $("oa-effectifs-adultes").addEventListener("input", actualiserTotalEffectifsCulte);
+    $("oa-effectifs-enfants").addEventListener("input", actualiserTotalEffectifsCulte);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var adultes = $("oa-effectifs-adultes").value;
+      var enfants = $("oa-effectifs-enfants").value;
+      var date = $("oa-effectifs-date").value;
+      var nom = $("oa-effectifs-nom").value.trim() || "Culte";
+      var bouton = $("oa-effectifs-enregistrer");
+      if (!date || adultes === "" || enfants === "" || !Number.isInteger(Number(adultes)) || !Number.isInteger(Number(enfants)) || Number(adultes) < 0 || Number(enfants) < 0) {
+        afficherMessage($("oa-effectifs-message"), "Renseignez une date et deux nombres entiers positifs ou nuls.");
+        return;
+      }
+      bouton.disabled = true;
+      SionApi.enregistrerEffectifsCulte({service_date:date, service_name:nom, adults_count:Number(adultes), children_count:Number(enfants)})
+        .then(function () {
+          afficherMessage($("oa-effectifs-message"), "Les effectifs du culte ont été enregistrés.", "ok");
+          return chargerRapportsEffectifsCulte($("oa-effectifs-rapports"));
+        })
+        .catch(function (err) { afficherMessage($("oa-effectifs-message"), SionApi.messageErreur(err)); })
+        .then(function () { bouton.disabled = false; });
+    });
+  }
+
   /* ---------- Module Ordre et Accueil : équipe ---------- */
   function ouvrirOrdreAccueil(){montrer("ordre-accueil");chargerEquipeOrdreAccueil();}
   function chargerEquipeOrdreAccueil(){
+    initialiserSaisieEffectifsCulte();
+    var blocEffectifs = $("oa-effectifs-culte");
+    if (blocEffectifs) blocEffectifs.hidden = true;
+    SionApi.listerResponsables().then(function (rows) {
+      var depOA = (reference.departements || []).filter(function (d) { return normaliser(d.nom) === normaliser("Ordre et Accueil"); })[0];
+      var responsableOA = !!(depOA && (rows || []).some(function (r) { return r.deptId === depOA.id && r.membreId === etat.membre.id && r.statut === "actif"; }));
+      if (blocEffectifs) blocEffectifs.hidden = !responsableOA;
+      if (responsableOA) chargerRapportsEffectifsCulte($("oa-effectifs-rapports"));
+    }).catch(function () {});
     $("btn-oa-membres").hidden = !peutGerer();
     afficherMessage($("msg-oa-equipe"),"");
     $("oa-invitations-bloc").hidden = !peutGerer();

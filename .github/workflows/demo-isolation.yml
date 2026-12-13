@@ -1,0 +1,36 @@
+name: SION — vérification de la démonstration isolée
+on:
+  push:
+    branches:
+      - test/mode-demo-isole
+    paths:
+      - "demo/**"
+      - "supabase/migrations/**"
+      - "js/**"
+      - "index.html"
+      - "sw.js"
+      - ".github/workflows/demo-isolation.yml"
+  pull_request:
+    branches:
+      - test/mode-demo-isole
+    paths:
+      - "demo/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/demo-isolation.yml"
+jobs:
+  demo-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Vérifier les profils, les droits et l'isolement
+        run: node demo/check-demo.mjs
+      - name: Vérifier la syntaxe JavaScript de SION
+        run: |
+          node --check js/api.js
+          node --check js/app.js
+          node --check js/music-module.js
+      - name: Vérifier statiquement l'isolement SQL et les permissions
+        run: node demo/check-sql-isolation.mjs

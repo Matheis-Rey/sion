@@ -359,6 +359,21 @@
   }
 
 
+  /* ---------- Effectifs présents par culte : Ordre et Accueil ---------- */
+  function listerEffectifsCulte() {
+    return client.from("church_service_attendance_counts")
+      .select("id, service_date, service_name, adults_count, children_count, created_by, updated_by, created_at, updated_at, author:members!church_service_attendance_counts_created_by_fkey(prenom, nom), editor:members!church_service_attendance_counts_updated_by_fkey(prenom, nom)")
+      .order("service_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(100).then(verifier);
+  }
+  function enregistrerEffectifsCulte(payload) {
+    return client.from("church_service_attendance_counts")
+      .upsert(payload, { onConflict: "service_date,service_name" })
+      .select("id, service_date, service_name, adults_count, children_count, created_by, updated_by, created_at, updated_at")
+      .single().then(verifier);
+  }
+
   /* ---------- Pointage général par département ---------- */
   function listerSessionsPointageGeneral(departementId) {
     return client.from("department_attendance_sessions")
@@ -1582,11 +1597,25 @@
 
   function listerOccurrencesMusique(programmeId) {
     return client.from("music_song_occurrences")
-      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, notes, titre_utilise, lien_utilise, ajoute_le, music_song_occurrence_leads(id, participant_id, type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(id, member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
+      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, notes, titre_utilise, lien_utilise, ajoute_par, ajoute_le, music_song_occurrence_leads(id, participant_id, type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(id, member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
       .eq("programme_id", programmeId)
       .order("ordre", { ascending: true, nullsFirst: false })
       .order("ajoute_le", { ascending: true })
       .then(verifier)
+      .then(function (lignes) {
+        var idsAuteurs = [];
+        lignes.forEach(function (ligne) {
+          if (ligne.ajoute_par && idsAuteurs.indexOf(ligne.ajoute_par) === -1) idsAuteurs.push(ligne.ajoute_par);
+        });
+        if (!idsAuteurs.length) return lignes;
+        return client.from("members").select("id, prenom, nom").in("id", idsAuteurs)
+          .then(verifier).then(function (auteurs) {
+            lignes.forEach(function (ligne) {
+              ligne.auteur = (auteurs || []).filter(function (a) { return a.id === ligne.ajoute_par; })[0] || null;
+            });
+            return lignes;
+          });
+      })
       .then(function (lignes) {
         return lignes.map(function (l) {
           l.chant = { id: l.song_id, titre: l.titre_utilise, lien_externe: l.lien_utilise };
@@ -2100,7 +2129,7 @@
   }
 
   window.SionApi = {
-    version: "54",
+    version: "55",
     listerPublicationsActualites:listerPublicationsActualites,
     chargerPublicationActualite:chargerPublicationActualite,
     listerReactionsActualites:listerReactionsActualites,
@@ -2147,6 +2176,8 @@
     urlsPhotos: urlsPhotos,
     definirDepartements: definirDepartements,
     listerResponsables: listerResponsables,
+    listerEffectifsCulte: listerEffectifsCulte,
+    enregistrerEffectifsCulte: enregistrerEffectifsCulte,
     listerSessionsPointageGeneral: listerSessionsPointageGeneral,
     creerSessionPointageGeneral: creerSessionPointageGeneral,
     enregistrerPointageGeneral: enregistrerPointageGeneral,

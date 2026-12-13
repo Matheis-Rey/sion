@@ -354,6 +354,12 @@
         var carte = creer("article", "carte");
         carte.appendChild(creer("strong", null, (i + 1) + ". " +
           (occ.titre_utilise || (occ.chant && occ.chant.titre) || "Chant")));
+        var auteurSaisie = occ.auteur
+          ? [occ.auteur.prenom, occ.auteur.nom].filter(Boolean).join(" ")
+          : (occ.ajoute_par === membreConnecteId ? "Vous" : "Auteur non disponible");
+        var dateSaisie = occ.ajoute_le ? new Date(occ.ajoute_le).toLocaleString("fr-FR") : "";
+        carte.appendChild(creer("p", "aide", "Saisi par : " + (auteurSaisie || "Auteur non disponible") +
+          (dateSaisie ? " · le " + dateSaisie : "")));
         carte.appendChild(creer("p", "fonctions",
           (occ.tonalite_utilisee || "Tonalité à compléter") + " · " +
           (occ.mode_utilise === "mineur" ? "Mineur" : "Majeur")));
@@ -403,7 +409,7 @@
         peutPreparer &&
         programme.repertoire_statut !== "valide" &&
         chantsLead.length > 0 &&
-        (estResponsableMusique || lead.member_id === membreConnecteId)
+        peutPreparer
       ) {
         var validerMoment = bouton("Valider le répertoire de " + libelleMoment(lead.type_lead), "bouton", function () {
           if (!window.confirm("Confirmer que le répertoire de " + libelleMoment(lead.type_lead) + " est terminé ?")) return;
@@ -434,7 +440,7 @@
     var form = creer("form", "carte");
     form.noValidate = true;
     form.appendChild(creer("h4", null, "Préparer le répertoire"));
-    form.appendChild(creer("p", "aide", "Vous pouvez préparer les chants de tous les Leads du programme. Chaque ajout crée une nouvelle entrée d'historique pour cette utilisation."));
+    form.appendChild(creer("p", "aide", "Si une Lead est indisponible ou sans Internet, la responsable musicale ou une personne autorisée peut renseigner et valider son répertoire à sa place. La Lead reste attribuée au programme et chaque saisie indique son auteur."));
     var choix = [["__nouveau__", "Ajouter une nouvelle chanson"]].concat(chants.map(function (c) {
       return [c.id, c.titre];
     }));
