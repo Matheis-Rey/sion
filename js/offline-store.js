@@ -126,6 +126,13 @@
     });
   }
 
+  function supprimer(category, key) {
+    try { verifierCategorie(category); }
+    catch (err) { return Promise.reject(err); }
+    if (key === undefined || key === null || String(key) === "") return Promise.reject(new Error("Clé hors ligne manquante."));
+    return executer("readwrite", function (store) { return store.delete(cle(category, key)); }).then(function () { return true; });
+  }
+
   function effacerSession() {
     var ancien = utilisateurActif;
     utilisateurActif = null;
@@ -160,6 +167,7 @@
     enregistrer: enregistrer,
     lire: lire,
     lister: lister,
+    supprimer: supprimer,
     effacerSession: effacerSession,
     categoriesAutorisees: CATEGORIES.slice()
   };
