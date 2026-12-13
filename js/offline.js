@@ -91,6 +91,7 @@
     estEnLigne: function () { return navigator.onLine; },
     actualiserEtat: verifier,
     signalerErreurReseau: signalerErreurReseau,
-    signalerReponseServeur: signalerReponseServeur
+    signalerReponseServeur: signalerReponseServeur,
+    serveurEstIndisponible: function () { return serveurIndisponible; }
   };
 })();
