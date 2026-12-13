@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "15";
+  var VERSION = "19";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -336,7 +336,8 @@
   }
 
   function deconnexion() {
-    SionApi.deconnecter().catch(function () {}).then(function () {
+    var nettoyagePush = window.SionPush ? SionPush.avantDeconnexion() : Promise.resolve();
+    nettoyagePush.catch(function () {}).then(function () { return SionApi.deconnecter().catch(function () {}); }).then(function () {
       etat = vide();
       annuaire = { membres: [], charge: false };
       photos = { urls: Object.create(null), horodatage: 0, erreur: "" };
@@ -2130,8 +2131,80 @@
     montrer("contacts-form");
   }
 
+  function actualiserEtatNotifications() {
+    var zone = $("push-statut");
+    var activer = $("btn-push-activer");
+    var desactiver = $("btn-push-desactiver");
+    if (!window.SionPush) {
+      zone.textContent = "Le service de notifications n'est pas chargé.";
+      activer.hidden = true;
+      desactiver.hidden = true;
+      return;
+    }
+    var statut = SionPush.statut();
+    if (statut === "granted") {
+      zone.textContent = SionPush.estEnregistre()
+        ? "Cet appareil est enregistré pour recevoir les notifications SION."
+        : "Les notifications sont autorisées. Enregistrez cet appareil pour recevoir les notifications SION.";
+      activer.textContent = SionPush.estEnregistre() ? "Actualiser cet appareil" : "Enregistrer cet appareil";
+      activer.hidden = false;
+      desactiver.hidden = false;
+    } else if (statut === "denied") {
+      zone.textContent = "Les notifications sont bloquées. Autorisez-les dans les réglages du navigateur pour les activer.";
+      activer.textContent = "Notifications bloquées";
+      activer.disabled = true;
+      activer.hidden = false;
+      desactiver.hidden = true;
+    } else if (statut === "unsupported") {
+      zone.textContent = "Ce navigateur ne prend pas en charge les notifications.";
+      activer.hidden = true;
+      desactiver.hidden = true;
+    } else {
+      zone.textContent = "Les notifications ne sont pas encore activées sur cet appareil.";
+      activer.textContent = "Activer les notifications";
+      activer.disabled = false;
+      activer.hidden = false;
+      desactiver.hidden = true;
+    }
+  }
+
+  function initNotifications() {
+    var activer = $("btn-push-activer");
+    var desactiver = $("btn-push-desactiver");
+    activer.addEventListener("click", function () {
+      var zone = $("push-statut");
+      activer.disabled = true;
+      zone.textContent = "Activation des notifications en cours…";
+      SionPush.activer().then(function () {
+        zone.textContent = "Cet appareil est enregistré pour recevoir les notifications SION.";
+        afficherMessage(zone, zone.textContent, "ok");
+      }).catch(function (err) {
+        afficherMessage(zone, (err && err.message) || "Impossible d'activer les notifications.", "erreur");
+      }).then(function () {
+        activer.disabled = false;
+        actualiserEtatNotifications();
+      });
+    });
+    desactiver.addEventListener("click", function () {
+      if (!window.confirm("Désactiver les notifications SION sur cet appareil ?")) { return; }
+      desactiver.disabled = true;
+      SionPush.desactiver().then(function () {
+        afficherMessage($("push-statut"), "Les notifications ont été désactivées sur cet appareil.", "ok");
+      }).catch(function (err) {
+        afficherMessage($("push-statut"), (err && err.message) || "Impossible de désactiver les notifications.", "erreur");
+      }).then(function () {
+        desactiver.disabled = false;
+        actualiserEtatNotifications();
+      });
+    });
+    actualiserEtatNotifications();
+  }
+
   function initContacts() {
-    $("menu-parametres").addEventListener("click", function () { montrer("parametres"); });
+    $("menu-parametres").addEventListener("click", function () {
+      actualiserEtatNotifications();
+      montrer("parametres");
+    });
     $("menu-contacts").addEventListener("click", ouvrirContacts);
     $("menu-parametres-conf").addEventListener("click", function () { ouvrirConfidentialite("parametres"); });
     $("btn-contacts-retour").addEventListener("click", function () { montrer("parametres"); });
@@ -3175,6 +3248,8 @@
     initEvenements();
     initPriere();
     initContacts();
+    initNotifications();
+    if (window.SionPush) { SionPush.ecouter(); }
     initAide();
     initOubli();
     initConfidentialite();

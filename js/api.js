@@ -694,8 +694,22 @@
       .then(verifier);
   }
 
+  /* ---------- Notifications Push (FCM) ---------- */
+
+  function enregistrerAppareilPush(installationId, plateforme, agent) {
+    return client.rpc("register_push_device", {
+      p_installation_id: installationId,
+      p_platform: plateforme,
+      p_user_agent: agent || null
+    }).then(verifier);
+  }
+
+  function desactiverAppareilPush(installationId) {
+    return client.rpc("disable_push_device", { p_installation_id: installationId }).then(verifier);
+  }
+
   window.SionApi = {
-    version: "18",
+    version: "19",
     connecter: connecter,
     deconnecter: deconnecter,
     utilisateur: utilisateur,
@@ -751,6 +765,8 @@
     supprimerMembre: supprimerMembre,
     demanderCode: demanderCode,
     reinitialiserMdp: reinitialiserMdp,
-    messageErreur: messageErreur
+    messageErreur: messageErreur,
+    enregistrerAppareilPush: enregistrerAppareilPush,
+    desactiverAppareilPush: desactiverAppareilPush
   };
 })();
