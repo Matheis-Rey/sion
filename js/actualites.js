@@ -293,7 +293,7 @@ async function refresh(){
  try{
   var ids=publications.map(function(p){return p.id;});
   publications=await api.listerPublicationsActualites();
-  if(window.SionOfflineStore)await window.SionOfflineStore.enregistrer("actualites","fil-principal",publications);
+  if(window.SionOfflineStore){try{await window.SionOfflineStore.enregistrer("actualites","fil-principal",publications);}catch(cacheErreur){console.warn("[SION] Cache du fil non disponible :",cacheErreur);}}
   ids=publications.map(function(p){return p.id;});
   var r=await Promise.all([api.listerReactionsActualites(ids),api.listerCommentairesActualites(ids)]);
   reactions=r[0]||[];commentaires=r[1]||[];render();
@@ -322,8 +322,9 @@ async function open(){
  }catch(err){
   if(!navigator.onLine&&window.SionOfflineStore){
    try{
-    var copie=await window.SionOfflineStore.lire("actualites","fil-principal");
-    if(copie){rendreFilHorsLigne(copie);return;}
+    var entrees=await window.SionOfflineStore.lister("actualites");
+    var copie=(entrees||[]).find(function(item){return item.key==="fil-principal";});
+    if(copie&&Date.now()-copie.updatedAt<=7*24*60*60*1000){rendreFilHorsLigne(copie.data);return;}
    }catch(stockageErreur){console.warn("[SION] Lecture du fil local impossible :",stockageErreur);}
   }
   root.textContent="";var msg=el("p","message erreur",err.message||"Le fil d'actualité est indisponible.");root.appendChild(msg);
