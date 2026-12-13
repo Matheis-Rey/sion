@@ -331,13 +331,17 @@
       SionApi.listerOccurrencesMusique(p.id),
       SionApi.peutPreparerRepertoireMusique(p.id),
       SionApi.listerChantsMusique(),
-      SionApi.listerValidationsMomentsMusique(p.id)
+      SionApi.listerValidationsMomentsMusique(p.id),
+      SionApi.estDelegueRepertoireMusique(),
+      estResponsableMusique ? SionApi.listerAutorisationsRepertoireMusique() : Promise.resolve([])
     ]).then(function (r) {
       var participants = r[0] || [];
       var occurrences = r[1] || [];
       var peutPreparer = !!r[2];
       chants = r[3] || [];
-      var validations = r[4] || [];\n      estDelegueRepertoire = !!r[5];\n      var autorisationsRepertoire = r[6] || [];
+      var validations = r[4] || [];
+      estDelegueRepertoire = !!r[5];
+      var autorisationsRepertoire = r[6] || [];
       var equipe = creer("section", "carte");
       equipe.appendChild(creer("h4", null, "Leads et instrumentistes"));
       if (!participants.length) equipe.appendChild(creer("p", "aide", "Aucun participant."));
@@ -347,7 +351,8 @@
         var detail = part.role === "lead" ? "Lead · " + libelleMoment(part.type_lead) : libelleRole(part.role);
         equipe.appendChild(creer("p", "aide", nom + " — " + detail));
       });
-      zoneDetail.appendChild(equipe);\n      afficherGestionDelegationsRepertoire(zoneDetail, autorisationsRepertoire);
+      zoneDetail.appendChild(equipe);
+      afficherGestionDelegationsRepertoire(zoneDetail, autorisationsRepertoire);
 
       var repertoire = creer("section", "carte");
       repertoire.appendChild(creer("h4", null, "Répertoire des chants"));
@@ -398,7 +403,9 @@
         carte.appendChild(creer("p", "fonctions",
           (occ.tonalite_utilisee || "Tonalité à compléter") + " · " +
           (occ.mode_utilise === "mineur" ? "Mineur" : "Majeur")));
-        if (occ.notes) carte.appendChild(creer("p", "aide", occ.notes));\n        if (occ.ajouteur_nom || occ.ajoute_le) carte.appendChild(creer("p", "aide", "Ajouté par : " + (occ.ajouteur_nom || "Auteur non renseigné") + (occ.ajoute_le ? " · le " + new Date(occ.ajoute_le).toLocaleString("fr-FR") : "")));\n        if (occ.modificateur_nom || occ.modifie_le) carte.appendChild(creer("p", "aide", "Modifié par : " + (occ.modificateur_nom || "Auteur non renseigné") + (occ.modifie_le ? " · le " + new Date(occ.modifie_le).toLocaleString("fr-FR") : "")));
+        if (occ.notes) carte.appendChild(creer("p", "aide", occ.notes));
+        if (occ.ajouteur_nom || occ.ajoute_le) carte.appendChild(creer("p", "aide", "Ajouté par : " + (occ.ajouteur_nom || "Auteur non renseigné") + (occ.ajoute_le ? " · le " + new Date(occ.ajoute_le).toLocaleString("fr-FR") : "")));
+        if (occ.modificateur_nom || occ.modifie_le) carte.appendChild(creer("p", "aide", "Modifié par : " + (occ.modificateur_nom || "Auteur non renseigné") + (occ.modifie_le ? " · le " + new Date(occ.modifie_le).toLocaleString("fr-FR") : "")));
         var lien = occ.lien_utilise || (occ.chant && occ.chant.lien_externe);
         if (lien) {
           var a = creer("a", "lien-musique", "Ouvrir le lien du chant");
@@ -439,7 +446,9 @@
         return v.type_moment === lead.type_lead;
       })[0];
       if (validationMoment) {
-        var validateur = validationMoment.validateur ? [validationMoment.validateur.prenom, validationMoment.validateur.nom].filter(Boolean).join(" ") : nomMembre(validationMoment.validated_by);\n        var dateValidation = validationMoment.validated_at ? new Date(validationMoment.validated_at).toLocaleString("fr-FR") : "";\n        groupe.appendChild(creer("p", "message ok", "Répertoire de ce moment validé par " + validateur + (dateValidation ? " · le " + dateValidation : "") + "."));
+        var validateur = validationMoment.validateur ? [validationMoment.validateur.prenom, validationMoment.validateur.nom].filter(Boolean).join(" ") : nomMembre(validationMoment.validated_by);
+        var dateValidation = validationMoment.validated_at ? new Date(validationMoment.validated_at).toLocaleString("fr-FR") : "";
+        groupe.appendChild(creer("p", "message ok", "Répertoire de ce moment validé par " + validateur + (dateValidation ? " · le " + dateValidation : "") + "."));
       } else if (
         peutPreparer &&
         programme.repertoire_statut !== "valide" &&
@@ -1248,7 +1257,8 @@
                   ev.action === "suppression" ? "Déclaration archivée" : "Déclaration modifiée") +
                 " — " + (ev.old_status ? ev.old_status + " → " : "") + ev.new_status;
             });
-            window.alert(details.length ? details.join("\\n") : "Aucun historique.");
+            window.alert(details.length ? details.join("\
+") : "Aucun historique.");
           }).catch(function (err) { statut(SionApi.messageErreur(err), true); });
         }));
         if (x.member_id === membreConnecteId) {
@@ -1915,7 +1925,7 @@
       return SionApi.chargerMaFiche(user.id);
     }).then(function (fiche) {
       if (!fiche || !fiche.membre || !fiche.membre.compte_actif || fiche.membre.statut !== "membre") {
-        estPasteur = false; estMembreMusique = false; estResponsableMusique = false; estOperateurPointage = false; estOperateurCotisation = false; lectureSeule = true; membreConnecteId = null;
+        estPasteur = false; estMembreMusique = false; estResponsableMusique = false; estDelegueRepertoire = false; estOperateurPointage = false; estOperateurCotisation = false; lectureSeule = true; membreConnecteId = null;
         if (boutonComptabilite) boutonComptabilite.hidden = true;
         if (menuItem) menuItem.hidden = true;
           var navSection = document.getElementById("nav-section-departements");
