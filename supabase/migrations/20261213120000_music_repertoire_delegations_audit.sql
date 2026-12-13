@@ -356,7 +356,8 @@ AS $function$
   SELECT public.session_ok()
      AND private.is_music_member()
      AND (
-       private.is_music_manager()\n       OR (public.est_delegue_repertoire_musique() AND EXISTS (SELECT 1 FROM public.music_programmes mp WHERE mp.id=p_programme_id AND mp.statut='valide' AND mp.repertoire_statut IN ('a_preparer','en_preparation')))
+       private.is_music_manager()
+       OR (public.est_delegue_repertoire_musique() AND EXISTS (SELECT 1 FROM public.music_programmes mp WHERE mp.id=p_programme_id AND mp.statut='valide' AND mp.repertoire_statut IN ('a_preparer','en_preparation')))
        OR EXISTS (
          SELECT 1 FROM public.music_programme_participants pp
          WHERE pp.programme_id = p_programme_id
