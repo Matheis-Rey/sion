@@ -359,6 +359,21 @@
   }
 
 
+  /* ---------- Effectifs présents par culte : Ordre et Accueil ---------- */
+  function listerEffectifsCulte() {
+    return client.from("church_service_attendance_counts")
+      .select("id, service_date, service_name, adults_count, children_count, created_by, updated_by, created_at, updated_at, author:members!church_service_attendance_counts_created_by_fkey(prenom, nom), editor:members!church_service_attendance_counts_updated_by_fkey(prenom, nom)")
+      .order("service_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(100).then(verifier);
+  }
+  function enregistrerEffectifsCulte(payload) {
+    return client.from("church_service_attendance_counts")
+      .upsert(payload, { onConflict: "service_date,service_name" })
+      .select("id, service_date, service_name, adults_count, children_count, created_by, updated_by, created_at, updated_at")
+      .single().then(verifier);
+  }
+
   /* ---------- Pointage général par département ---------- */
   function listerSessionsPointageGeneral(departementId) {
     return client.from("department_attendance_sessions")
@@ -2147,6 +2162,8 @@
     urlsPhotos: urlsPhotos,
     definirDepartements: definirDepartements,
     listerResponsables: listerResponsables,
+    listerEffectifsCulte: listerEffectifsCulte,
+    enregistrerEffectifsCulte: enregistrerEffectifsCulte,
     listerSessionsPointageGeneral: listerSessionsPointageGeneral,
     creerSessionPointageGeneral: creerSessionPointageGeneral,
     enregistrerPointageGeneral: enregistrerPointageGeneral,
