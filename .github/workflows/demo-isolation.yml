@@ -5,12 +5,14 @@ on:
       - test/mode-demo-isole
     paths:
       - "demo/**"
+      - "supabase/migrations/**"
       - ".github/workflows/demo-isolation.yml"
   pull_request:
     branches:
       - test/mode-demo-isole
     paths:
       - "demo/**"
+      - "supabase/migrations/**"
       - ".github/workflows/demo-isolation.yml"
 jobs:
   demo-isolation:
@@ -22,3 +24,5 @@ jobs:
           node-version: "20"
       - name: Vérifier les profils, les droits et l'isolement
         run: node demo/check-demo.mjs
+      - name: Vérifier statiquement l'isolement SQL et les permissions
+        run: node demo/check-sql-isolation.mjs
