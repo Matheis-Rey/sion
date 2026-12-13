@@ -1605,7 +1605,10 @@
       .then(verifier)
       .then(function (lignes) {
         return lignes.map(function (l) {
-          l.chant = { id: l.song_id, titre: l.titre_utilise, lien_externe: l.lien_utilise };\n          l.ajouteur_nom = l.ajouteur ? [l.ajouteur.prenom,l.ajouteur.nom].filter(Boolean).join(" ") : null;\n          l.modificateur_nom = l.modificateur ? [l.modificateur.prenom,l.modificateur.nom].filter(Boolean).join(" ") : null;\n          delete l.ajouteur; delete l.modificateur;
+          l.chant = { id: l.song_id, titre: l.titre_utilise, lien_externe: l.lien_utilise };
+          l.ajouteur_nom = l.ajouteur ? [l.ajouteur.prenom,l.ajouteur.nom].filter(Boolean).join(" ") : null;
+          l.modificateur_nom = l.modificateur ? [l.modificateur.prenom,l.modificateur.nom].filter(Boolean).join(" ") : null;
+          delete l.ajouteur; delete l.modificateur;
           l.responsables = (l.music_song_occurrence_leads || []).map(function (lead) {
             var part = Array.isArray(lead.music_programme_participants) ? lead.music_programme_participants[0] : lead.music_programme_participants;
             var membre = part && (Array.isArray(part.members) ? part.members[0] : part.members);
@@ -2261,7 +2264,11 @@
     creerProgrammeMusique: creerProgrammeMusique,
     creerProgrammeCompletMusique: creerProgrammeCompletMusique,
     creerProgrammeMusiqueV2: creerProgrammeMusiqueV2,
-    peutPreparerRepertoireMusique: peutPreparerRepertoireMusique,\n    estDelegueRepertoireMusique: estDelegueRepertoireMusique,\n    listerAutorisationsRepertoireMusique: listerAutorisationsRepertoireMusique,\n    accorderAutorisationRepertoireMusique: accorderAutorisationRepertoireMusique,\n    retirerAutorisationRepertoireMusique: retirerAutorisationRepertoireMusique,
+    peutPreparerRepertoireMusique: peutPreparerRepertoireMusique,
+    estDelegueRepertoireMusique: estDelegueRepertoireMusique,
+    listerAutorisationsRepertoireMusique: listerAutorisationsRepertoireMusique,
+    accorderAutorisationRepertoireMusique: accorderAutorisationRepertoireMusique,
+    retirerAutorisationRepertoireMusique: retirerAutorisationRepertoireMusique,
     ajouterChantRepertoireMusique: ajouterChantRepertoireMusique,
     modifierTonaliteOccurrenceMusique: modifierTonaliteOccurrenceMusique,
     validerRepertoireMusique: validerRepertoireMusique,
