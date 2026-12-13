@@ -6,6 +6,9 @@ on:
     paths:
       - "demo/**"
       - "supabase/migrations/**"
+      - "js/**"
+      - "index.html"
+      - "sw.js"
       - ".github/workflows/demo-isolation.yml"
   pull_request:
     branches:
@@ -24,5 +27,10 @@ jobs:
           node-version: "20"
       - name: Vérifier les profils, les droits et l'isolement
         run: node demo/check-demo.mjs
+      - name: Vérifier la syntaxe JavaScript de SION
+        run: |
+          node --check js/api.js
+          node --check js/app.js
+          node --check js/music-module.js
       - name: Vérifier statiquement l'isolement SQL et les permissions
         run: node demo/check-sql-isolation.mjs
