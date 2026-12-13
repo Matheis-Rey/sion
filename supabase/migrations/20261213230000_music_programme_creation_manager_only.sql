@@ -38,8 +38,10 @@ BEGIN
   IF p_type_programme IS NULL OR p_type_programme NOT IN ('culte','repetition') THEN
     RAISE EXCEPTION 'Type de programme invalide.';
   END IF;
-  IF jsonb_typeof(p_participants) IS DISTINCT FROM 'array'
-     OR jsonb_array_length(p_participants) = 0 THEN
+  IF jsonb_typeof(p_participants) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'La liste des participants doit être un tableau.';
+  END IF;
+  IF jsonb_array_length(p_participants) = 0 THEN
     RAISE EXCEPTION 'Ajoutez au moins un Lead.';
   END IF;
 
