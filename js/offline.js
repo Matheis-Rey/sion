@@ -6,6 +6,7 @@
   "use strict";
   var bandeau = null;
   var minuteur = null;
+  var serveurIndisponible = false;
 
   function creerBandeau() {
     if (bandeau || !document.body) return;
@@ -46,6 +47,32 @@
   }
 
   function verifier() { afficher(!navigator.onLine, false); }
+
+  function signalerErreurReseau(erreur) {
+    var message = String((erreur && erreur.message) || "").toLowerCase();
+    var reseau = !!(erreur && erreur.status === 0) ||
+      message.indexOf("failed to fetch") !== -1 ||
+      message.indexOf("networkerror") !== -1 ||
+      message.indexOf("load failed") !== -1;
+    if (!reseau) return;
+    serveurIndisponible = true;
+    creerBandeau();
+    if (!bandeau) return;
+    if (minuteur) { clearTimeout(minuteur); minuteur = null; }
+    bandeau.textContent = navigator.onLine
+      ? "Le serveur SION ne répond pas. Vérifiez votre connexion puis réessayez. Vos modifications ne sont pas enregistrées."
+      : "Mode hors ligne — SION peut afficher les fichiers déjà chargés. Les modifications nécessitant le serveur ne sont pas enregistrées.";
+    bandeau.classList.add("est-hors-ligne");
+    bandeau.classList.remove("est-retabli");
+    bandeau.hidden = false;
+  }
+
+  function signalerReponseServeur() {
+    if (!serveurIndisponible) return;
+    serveurIndisponible = false;
+    afficher(false, true);
+    if (bandeau) bandeau.textContent = "Connexion au serveur SION rétablie.";
+  }
   window.addEventListener("offline", function () { afficher(true, false); });
   window.addEventListener("online", function () { afficher(false, true); });
   if (document.readyState === "loading") {
@@ -55,6 +82,8 @@
   }
   window.SionOffline = {
     estEnLigne: function () { return navigator.onLine; },
-    actualiserEtat: verifier
+    actualiserEtat: verifier,
+    signalerErreurReseau: signalerErreurReseau,
+    signalerReponseServeur: signalerReponseServeur
   };
 })();
