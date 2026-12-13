@@ -1597,11 +1597,25 @@
 
   function listerOccurrencesMusique(programmeId) {
     return client.from("music_song_occurrences")
-      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, notes, titre_utilise, lien_utilise, ajoute_le, music_song_occurrence_leads(id, participant_id, type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(id, member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
+      .select("id, song_id, programme_id, type_prestation, tonalite_utilisee, mode_utilise, ordre, notes, titre_utilise, lien_utilise, ajoute_par, ajoute_le, music_song_occurrence_leads(id, participant_id, type_prestation, music_programme_participants!music_occurrence_lead_participant_fk(id, member_id, members!music_programme_participants_member_id_fkey(prenom, nom)))")
       .eq("programme_id", programmeId)
       .order("ordre", { ascending: true, nullsFirst: false })
       .order("ajoute_le", { ascending: true })
       .then(verifier)
+      .then(function (lignes) {
+        var idsAuteurs = [];
+        lignes.forEach(function (ligne) {
+          if (ligne.ajoute_par && idsAuteurs.indexOf(ligne.ajoute_par) === -1) idsAuteurs.push(ligne.ajoute_par);
+        });
+        if (!idsAuteurs.length) return lignes;
+        return client.from("members").select("id, prenom, nom").in("id", idsAuteurs)
+          .then(verifier).then(function (auteurs) {
+            lignes.forEach(function (ligne) {
+              ligne.auteur = (auteurs || []).filter(function (a) { return a.id === ligne.ajoute_par; })[0] || null;
+            });
+            return lignes;
+          });
+      })
       .then(function (lignes) {
         return lignes.map(function (l) {
           l.chant = { id: l.song_id, titre: l.titre_utilise, lien_externe: l.lien_utilise };
@@ -2115,7 +2129,7 @@
   }
 
   window.SionApi = {
-    version: "54",
+    version: "55",
     listerPublicationsActualites:listerPublicationsActualites,
     chargerPublicationActualite:chargerPublicationActualite,
     listerReactionsActualites:listerReactionsActualites,
