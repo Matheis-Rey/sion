@@ -1,0 +1,24 @@
+name: SION — vérification de la démonstration isolée
+on:
+  push:
+    branches:
+      - test/mode-demo-isole
+    paths:
+      - "demo/**"
+      - ".github/workflows/demo-isolation.yml"
+  pull_request:
+    branches:
+      - test/mode-demo-isole
+    paths:
+      - "demo/**"
+      - ".github/workflows/demo-isolation.yml"
+jobs:
+  demo-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Vérifier les profils, les droits et l'isolement
+        run: node demo/check-demo.mjs
