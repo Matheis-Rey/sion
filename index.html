@@ -297,6 +297,10 @@
         <article class="tp-indicateur"><span class="tp-indicateur-icone">▦</span><span class="tp-indicateur-libelle">Départements</span><strong id="tp-departements" class="tp-indicateur-valeur">—</strong><small>Espaces de service</small></article>
         <article class="tp-indicateur"><span class="tp-indicateur-icone tp-icone-or">◷</span><span class="tp-indicateur-libelle">Activités à venir</span><strong id="tp-evenements" class="tp-indicateur-valeur">—</strong><small>Événements programmés</small></article>
       </section>
+      <section id="tp-effectifs-culte" class="tp-carte" style="margin:16px 0">
+        <div class="tp-carte-entete"><div><p class="tp-sur-titre">ORDRE ET ACCUEIL</p><h2>Présence aux cultes</h2></div></div>
+        <div id="tp-effectifs-rapports" aria-live="polite"><p class="aide">Chargement des rapports…</p></div>
+      </section>
       <section class="tp-graphiques">
         <article class="tp-carte tp-carte-graphique">
           <div class="tp-carte-entete"><div><p class="tp-sur-titre">RÉPARTITION</p><h2>Effectifs par département</h2></div></div>
@@ -519,6 +523,25 @@
       <article class="carte"><span class="aide">Membres de l'équipe</span><strong id="oa-total">0</strong></article>
       <article class="carte"><span class="aide">Responsables</span><strong id="oa-responsables">0</strong></article>
     </div>
+    <section id="oa-effectifs-culte" class="carte" hidden>
+      <h2>Effectifs présents au culte</h2>
+      <p class="aide">Renseignez les personnes réellement présentes. Le total est calculé automatiquement.</p>
+      <form id="oa-effectifs-form" novalidate>
+        <label for="oa-effectifs-date">Date du culte</label>
+        <input id="oa-effectifs-date" type="date" required>
+        <label for="oa-effectifs-nom">Intitulé du culte</label>
+        <input id="oa-effectifs-nom" type="text" maxlength="100" value="Culte" required>
+        <label for="oa-effectifs-adultes">Nombre d'adultes présents</label>
+        <input id="oa-effectifs-adultes" type="number" min="0" max="100000" step="1" inputmode="numeric" required>
+        <label for="oa-effectifs-enfants">Nombre d'enfants présents</label>
+        <input id="oa-effectifs-enfants" type="number" min="0" max="100000" step="1" inputmode="numeric" required>
+        <p><strong>Total général : <span id="oa-effectifs-total">0</span> personne(s)</strong></p>
+        <p id="oa-effectifs-message" class="message" role="status" hidden></p>
+        <button id="oa-effectifs-enregistrer" class="bouton" type="submit">Enregistrer les effectifs</button>
+      </form>
+      <h3>Rapports des cultes</h3>
+      <div id="oa-effectifs-rapports" aria-live="polite"></div>
+    </section>
     <p id="msg-oa-equipe" class="message" role="status" hidden></p>
     <div id="oa-invitations-stats" class="grille-statistiques" hidden>
       <article class="carte"><span class="aide">Personnes invitées</span><strong id="oa-invites">0</strong></article>
@@ -1322,6 +1345,10 @@
         <label class="dep-recherche-label" for="dep-recherche">Rechercher un membre</label>
         <input id="dep-recherche" class="dep-recherche" type="search" placeholder="Nom ou prénom">
         <div id="dep-membres-liste" class="dep-membres-liste"></div>
+      </section>
+      <section id="dep-effectifs-culte" class="dep-carte" hidden>
+        <div class="dep-entete"><div><p class="dep-sur-titre">ORDRE ET ACCUEIL</p><h2>Effectifs présents aux cultes</h2></div></div>
+        <div id="dep-effectifs-rapports" aria-live="polite"></div>
       </section>
       <section class="dep-carte dep-espace-gestion">
         <div class="dep-entete"><div><p class="dep-sur-titre">PILOTAGE</p><h2>Annonces, activités et tâches</h2></div></div>
