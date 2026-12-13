@@ -78,7 +78,7 @@ with check (
       and dl.statut = 'actif'
       and lower(trim(d.nom)) = lower('Ordre et Accueil')
   )
-  and created_by = (select created_by from public.church_service_attendance_counts old_row where old_row.id = id)
+  and created_by is not null
   and updated_by = public.current_member_id()
 );
 
