@@ -1205,6 +1205,7 @@
   function ouvrirMembres() {
     var gerer = peutGerer();
     $("btn-ajouter").hidden = !gerer;
+    $("btn-inscriptions").hidden = !gerer;
     $("zone-filtre").hidden = !gerer;
     montrer("membres");
     if (!annuaire.charge) {
@@ -1319,6 +1320,7 @@
       });
     });
     $("btn-ajouter").addEventListener("click", ouvrirAjout);
+    $("btn-inscriptions").addEventListener("click", function () { window.location.href = "inscription.html?gestion=1"; });
   }
 
   /* ---------- Détail d'un membre ---------- */
