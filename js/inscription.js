@@ -61,7 +61,7 @@ async function start(){
  $("no-link").hidden=false;
 }
 $("registration-form").addEventListener("submit",async function(e){
- e.preventDefault();var button=$("r-submit");var phone=$("r-phone").value.replace(/\\D/g,"");
+ e.preventDefault();var button=$("r-submit");var phone=$("r-phone").value.replace(/\D/g,"");
  if(phone.length!==10){message($("public-message"),"Saisissez les 10 chiffres de votre numéro de téléphone.",false);return;}
  button.disabled=true;button.textContent="Envoi…";
  try{var result=await call("submit",{token:token,prenom:$("r-prenom").value.trim(),nom:$("r-nom").value.trim(),telephone:phone,email:$("r-email").value.trim(),situation:$("r-situation").value||null,commune:$("r-commune").value.trim(),quartier:$("r-quartier").value.trim(),department_id:$("r-department").value||null,website:$("r-website").value});message($("public-message"),result.message||"Demande envoyée.",true);$("registration-form").reset();$("registration-form").querySelectorAll("input,select,button").forEach(function(x){x.disabled=true;});}
