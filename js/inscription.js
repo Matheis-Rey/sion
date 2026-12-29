@@ -1,0 +1,72 @@
+(function () {
+"use strict";
+var cfg=window.SION_CONFIG;
+var client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+var endpoint=cfg.SUPABASE_URL+"/functions/v1/inscription-membre";
+var params=new URLSearchParams(location.search);
+var token=params.get("token");
+var $=function(id){return document.getElementById(id);};
+var deps={1:"Groupe musical",2:"Évangélisation",3:"Intercession",4:"Délivrance",5:"Ordre et Accueil",6:"Jeunesse",7:"Conseil",8:"Comptabilité",9:"ÉCODIM"};
+function message(zone,text,ok){zone.hidden=false;zone.className=ok?"insc-success":"insc-error";zone.textContent=text;}
+async function call(action,data){
+ var sessionResult=await client.auth.getSession();
+ var session=sessionResult.data&&sessionResult.data.session;
+ var headers={"Content-Type":"application/json","apikey":cfg.SUPABASE_KEY};
+ if(session&&session.access_token)headers.Authorization="Bearer "+session.access_token;
+ var response=await fetch(endpoint,{method:"POST",headers:headers,body:JSON.stringify(Object.assign({action:action},data||{}))});
+ var result=await response.json().catch(function(){return {};});
+ if(!response.ok)throw new Error(result.error||"Une erreur est survenue.");
+ return result;
+}
+function formatDate(v){return v?new Date(v).toLocaleString("fr-FR"):"";}
+function renderRequests(rows,manager){
+ var zone=$("requests-list");zone.textContent="";
+ if(!rows.length){zone.textContent="Aucune demande à traiter pour le moment.";return;}
+ rows.forEach(function(r){
+  var item=document.createElement("article");item.className="insc-row";
+  var title=document.createElement("strong");title.textContent=r.prenom+" "+r.nom;item.appendChild(title);
+  var detail=document.createElement("p");detail.textContent=r.telephone+(r.email?" · "+r.email:"")+" · "+formatDate(r.created_at);item.appendChild(detail);
+  var extra=document.createElement("p");extra.textContent=[r.commune,r.quartier].filter(Boolean).join(" — ")||"Lieu non renseigné";item.appendChild(extra);
+  var dept=document.createElement("p");dept.textContent="Département : "+(r.department_id?deps[r.department_id]:"Non choisi")+" · Fiche : "+r.status+" · Département : "+r.department_status;item.appendChild(dept);
+  var actions=document.createElement("div");actions.className="insc-actions";
+  if(manager&&["en_attente","en_revision"].includes(r.status)){
+   var approve=document.createElement("button");approve.type="button";approve.className="bouton";approve.textContent="Valider et créer la fiche";
+   approve.addEventListener("click",async function(){if(!confirm("Créer la fiche officielle de "+r.prenom+" "+r.nom+" ?"))return;approve.disabled=true;try{await call("approve",{id:r.id});await loadRequests();}catch(e){message($("staff-message"),e.message,false);approve.disabled=false;}});
+   var reject=document.createElement("button");reject.type="button";reject.className="bouton bouton-secondaire";reject.textContent="Refuser";
+   reject.addEventListener("click",async function(){var note=prompt("Motif du refus (facultatif) :")||"";if(!confirm("Confirmer le refus de cette demande ?"))return;reject.disabled=true;try{await call("reject",{id:r.id,note:note});await loadRequests();}catch(e){message($("staff-message"),e.message,false);reject.disabled=false;}});
+   actions.append(approve,reject);
+  }
+  if(r.department_status==="en_attente"&&r.approved_member_id){
+   ["approve","reject"].forEach(function(decision){var b=document.createElement("button");b.type="button";b.className="bouton bouton-secondaire";b.textContent=decision==="approve"?"Accepter le département":"Refuser le département";b.addEventListener("click",async function(){b.disabled=true;try{await call("department_decide",{id:r.id,decision:decision});await loadRequests();}catch(e){message($("staff-message"),e.message,false);b.disabled=false;}});actions.appendChild(b);});
+  }
+  if(actions.children.length)item.appendChild(actions);
+  zone.appendChild(item);
+ });
+}
+async function loadRequests(){
+ $("requests-list").textContent="Chargement…";
+ try{var r=await call("list");renderRequests(r.requests||[],r.manager===true);}
+ catch(e){$("requests-list").textContent="";message($("staff-message"),e.message,false);}
+}
+async function start(){
+ if(token){$("public-panel").hidden=false;return;}
+ if(params.get("gestion")==="1"){
+  $("staff-panel").hidden=false;
+  var s=await client.auth.getSession();
+  if(!s.data.session){message($("staff-message"),"Connectez-vous d’abord à SION dans un autre onglet, puis revenez ici.",false);$("generate-link").disabled=true;$("refresh-requests").disabled=true;return;}
+  $("generate-link").addEventListener("click",async function(){this.disabled=true;try{var r=await call("create_invite");var link=location.origin+location.pathname+"?token="+r.token;$("share-link").value=link;$("link-result").hidden=false;message($("staff-message"),"Nouveau lien créé. L’ancien lien est maintenant révoqué.",true);}catch(e){message($("staff-message"),e.message,false);}finally{this.disabled=false;}});
+  $("copy-link").addEventListener("click",async function(){try{await navigator.clipboard.writeText($("share-link").value);message($("staff-message"),"Lien copié.",true);}catch(e){$("share-link").select();message($("staff-message"),"Sélectionnez le lien puis copiez-le.",false);}});
+  $("refresh-requests").addEventListener("click",loadRequests);await loadRequests();return;
+ }
+ $("no-link").hidden=false;
+}
+$("registration-form").addEventListener("submit",async function(e){
+ e.preventDefault();var button=$("r-submit");var phone=$("r-phone").value.replace(/\\D/g,"");
+ if(phone.length!==10){message($("public-message"),"Saisissez les 10 chiffres de votre numéro de téléphone.",false);return;}
+ button.disabled=true;button.textContent="Envoi…";
+ try{var result=await call("submit",{token:token,prenom:$("r-prenom").value.trim(),nom:$("r-nom").value.trim(),telephone:phone,email:$("r-email").value.trim(),situation:$("r-situation").value||null,commune:$("r-commune").value.trim(),quartier:$("r-quartier").value.trim(),department_id:$("r-department").value||null,website:$("r-website").value});message($("public-message"),result.message||"Demande envoyée.",true);$("registration-form").reset();$("registration-form").querySelectorAll("input,select,button").forEach(function(x){x.disabled=true;});}
+ catch(err){message($("public-message"),err.message,false);}
+ finally{button.disabled=false;button.textContent="Envoyer ma demande";}
+});
+start().catch(function(e){$("staff-panel").hidden=false;message($("staff-message"),e.message,false);});
+})();
