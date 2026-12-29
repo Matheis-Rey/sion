@@ -33,3 +33,14 @@
 .rdv-home-day strong{font-weight:650}
 .rdv-home-day span{color:#17683a;font-weight:650;text-align:right}
 .rdv-home-cta{width:100%;display:flex;justify-content:center;align-items:center;gap:.55rem}
+
+.rdv-proposal{
+  margin:.75rem 0;
+  padding:.8rem .9rem;
+  border-left:4px solid #BB9129;
+  border-radius:8px;
+  background:#fbf4e7;
+  color:#1F2A24;
+  font-weight:650;
+  line-height:1.5;
+}
