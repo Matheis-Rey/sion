@@ -1210,7 +1210,9 @@
     </div>
     <h2 id="titre-evt-avenir" class="sous-titre-page" hidden>À venir</h2>
     <div id="liste-evt-avenir"></div>
-    <h2 id="titre-evt-passes" class="sous-titre-page" hidden>Passés</h2>
+    <h2 id="titre-evt-encours" class="sous-titre-page" hidden>En cours</h2>
+    <div id="liste-evt-encours"></div>
+    <h2 id="titre-evt-passes" class="sous-titre-page" hidden>Historique</h2>
     <div id="liste-evt-passes"></div>
     <p id="evt-vide" class="aide" hidden>Aucun événement pour le moment.</p>
     <p id="evt-resultats-vides" class="aide" hidden>Aucun événement ne correspond à votre recherche.</p>
@@ -1233,6 +1235,16 @@
         <button id="btn-evt-modifier" class="bouton bouton-secondaire" type="button">Modifier</button>
         <button id="btn-evt-supprimer" class="bouton bouton-danger" type="button">Supprimer</button>
       </div>
+      <section id="evt-bilan-section" class="evt-bilan" hidden>
+        <h2>Bilan de l'événement</h2>
+        <p id="evt-bilan-lecture" class="texte-long">Aucun bilan n'a encore été rédigé.</p>
+        <p id="evt-bilan-meta" class="aide"></p>
+        <div id="evt-bilan-edition" hidden>
+          <label for="evt-bilan-texte">Rédiger ou modifier le bilan</label>
+          <textarea id="evt-bilan-texte" rows="8" maxlength="12000" placeholder="Résultats, participation, points positifs, difficultés et recommandations…"></textarea>
+          <button id="btn-evt-bilan-enregistrer" class="bouton" type="button">Enregistrer le bilan</button>
+        </div>
+      </section>
     </article>
   </main>
 </div>
@@ -1285,6 +1297,12 @@
           <input id="evt-participants-recherche" type="search" placeholder="Nom ou prénom">
           <div id="evt-participants-choix" class="evt-choix-liste evt-choix-membres"></div>
         </fieldset>
+      </section>
+
+      <section class="evt-ciblage">
+        <h3>Personne supplémentaire autorisée à rédiger le bilan</h3>
+        <p class="aide">Le Pasteur et la personne qui crée l'événement sont automatiquement autorisés. Vous pouvez ajouter ici une ou plusieurs personnes.</p>
+        <div id="evt-rapporteurs-choix" class="evt-choix-liste evt-choix-membres"></div>
       </section>
 
       <p id="msg-evt-form" class="message" role="alert" hidden></p>
