@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v128-evenements-historique-bilans";
+var VERSION = "sion-v129-rdv-report-propositions";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
