@@ -1205,7 +1205,7 @@
   function ouvrirMembres() {
     var gerer = peutGerer();
     $("btn-ajouter").hidden = !gerer;
-    $("btn-inscriptions").hidden = !gerer;
+    $("btn-inscriptions").hidden = !(gerer || etat.fonctions.indexOf("Responsable") !== -1);
     $("zone-filtre").hidden = !gerer;
     montrer("membres");
     if (!annuaire.charge) {
