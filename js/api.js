@@ -714,7 +714,7 @@
 
   /* ---------- Événements ---------- */
 
-  var COLONNES_EVENEMENT = "id, titre, description, date_debut, date_fin, heure_debut, lieu, infos, statut, created_at, updated_at";
+  var COLONNES_EVENEMENT = "id, titre, description, date_debut, date_fin, heure_debut, lieu, infos, statut, bilan, bilan_updated_at, bilan_updated_by, created_at, updated_at";
 
   function listerEvenements() {
     return client.from("evenements").select(COLONNES_EVENEMENT).then(verifier);
@@ -776,9 +776,21 @@
     });
   }
 
-  function enregistrerEvenement(champs, ciblage, evenementId) {
+  function listerRapporteursEvenement(evenementId) {
+    return client.rpc("lister_rapporteurs_evenement", { p_event_id: evenementId }).then(verifier);
+  }
+
+  function peutRedigerBilanEvenement(evenementId) {
+    return client.rpc("peut_rediger_bilan_evenement", { p_event_id: evenementId }).then(verifier);
+  }
+
+  function enregistrerBilanEvenement(evenementId, bilan) {
+    return client.rpc("enregistrer_bilan_evenement", { p_event_id: evenementId, p_bilan: bilan || "" }).then(verifier);
+  }
+
+  function enregistrerEvenement(champs, ciblage, evenementId, rapporteurIds) {
     ciblage = ciblage || {};
-    return client.rpc("enregistrer_evenement", {
+    return client.rpc("enregistrer_evenement_avec_rapporteurs", {
       p_event_id: evenementId || null,
       p_titre: champs.titre,
       p_description: champs.description || null,
@@ -789,7 +801,8 @@
       p_infos: champs.infos || null,
       p_statut: champs.statut || "programme",
       p_department_ids: ciblage.departmentIds || [],
-      p_member_ids: ciblage.memberIds || []
+      p_member_ids: ciblage.memberIds || [],
+      p_rapporteur_ids: rapporteurIds || []
     }).then(verifier);
   }
 
@@ -2209,6 +2222,9 @@
     listerMessagesPriere: listerMessagesPriere,
     envoyerMessagePriere: envoyerMessagePriere,
     listerEvenements: listerEvenements,
+    listerRapporteursEvenement: listerRapporteursEvenement,
+    peutRedigerBilanEvenement: peutRedigerBilanEvenement,
+    enregistrerBilanEvenement: enregistrerBilanEvenement,
     listerDepartementsEvenement: listerDepartementsEvenement,
     listerMembresEvenement: listerMembresEvenement,
     listerCiblageEvenement: listerCiblageEvenement,
