@@ -942,3 +942,19 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
   flex: 0 0 auto;
   accent-color: #0F552B;
 }
+
+
+/* Bilans des événements */
+.evt-bilan {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--bordure, #e5e7eb);
+}
+.evt-bilan h2 { margin: 0 0 .75rem; }
+.evt-bilan #evt-bilan-lecture {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.evt-bilan #evt-bilan-edition { margin-top: 1rem; }
+.evt-bilan textarea { width: 100%; min-height: 9rem; resize: vertical; }
