@@ -239,7 +239,8 @@ BEGIN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.lister_rdv_pastoraux()
+DROP FUNCTION IF EXISTS public.lister_rdv_pastoraux();
+CREATE FUNCTION public.lister_rdv_pastoraux()
 RETURNS TABLE(
  id uuid,demandeur_id uuid,demandeur_nom text,demandeur_prenom text,
  debut_at timestamptz,fin_at timestamptz,format text,motif text,motif_visible_assistant boolean,
