@@ -32,6 +32,7 @@ jobs:
           node --check js/api.js
           node --check js/app.js
           node --check js/pointage-general.js
+          node --check js/rendez-vous-pastoraux.js
       - name: Vérifier le câblage du module
         run: |
           grep -q 'id="comptabilite-contenu"' index.html
@@ -40,3 +41,5 @@ jobs:
           grep -q '"js/pointage-general.js"' sw.js
           grep -q 'css/comptabilite.css' index.html
           grep -q '"js/comptabilite.js"' sw.js
+          grep -q 'js/rendez-vous-pastoraux.js' index.html
+          grep -q '"js/rendez-vous-pastoraux.js"' sw.js
