@@ -29,6 +29,7 @@
   var evenements = { lignes: [], charge: false };
   var optionsCiblageEvenement = { departements: [], membres: [] };
   var ciblageEvenement = { departmentIds: [], memberIds: [] };
+  var rapporteursEvenement = [];
   var evenementCourant = null;
   var modeEvenement = { type: "creation" };
   var parametres = { ligne: null, reseaux: [] };
@@ -4151,7 +4152,12 @@
       });
   }
 
-  function libelleStatutEvenement(statut) {
+  function libelleStatutEvenement(statut, evenement) {
+    if (evenement && statut !== "annule") {
+      var dateFin = evenement.date_fin || evenement.date_debut;
+      if (dateFin < aujourdhui()) { return "Passé"; }
+      if (dateFin === aujourdhui()) { return "En cours"; }
+    }
     return {
       programme: "Programmé",
       annule: "Annulé",
@@ -4184,7 +4190,7 @@
       bloc.appendChild(creer("strong", null, e.titre));
       var sous = [heureCourte(e.heure_debut), e.lieu].filter(Boolean).join(" · ");
       bloc.appendChild(creer("span", "item-sous", sous || texteDatesEvenement(e)));
-      bloc.appendChild(creer("span", "evt-statut", libelleStatutEvenement(e.statut)));
+      bloc.appendChild(creer("span", "evt-statut", libelleStatutEvenement(e.statut, e)));
       if (e.date_fin && e.date_fin !== e.date_debut) {
         bloc.appendChild(creer("span", "item-sous", "Du " + texteDatesEvenement(e)));
       }
@@ -4203,20 +4209,21 @@
       return (!recherche || texte.indexOf(recherche) !== -1)
         && (!filtreStatut || (e.statut || "programme") === filtreStatut);
     });
-    var avenir = lignes
-      .filter(function (e) {
-        return e.statut !== "annule" && (e.date_fin || e.date_debut) >= aujour;
-      })
-      .sort(function (a, b) { return cleEvenement(a) < cleEvenement(b) ? -1 : 1; });
-    var passes = lignes
-      .filter(function (e) {
-        return e.statut === "annule" || (e.date_fin || e.date_debut) < aujour;
-      })
-      .sort(function (a, b) { return cleEvenement(a) < cleEvenement(b) ? 1 : -1; });
+    var avenir = lignes.filter(function (e) {
+      return e.statut !== "annule" && (e.date_fin || e.date_debut) > aujour;
+    }).sort(function (a, b) { return cleEvenement(a) < cleEvenement(b) ? -1 : 1; });
+    var enCours = lignes.filter(function (e) {
+      return e.statut !== "annule" && (e.date_fin || e.date_debut) === aujour;
+    }).sort(function (a, b) { return cleEvenement(a) < cleEvenement(b) ? -1 : 1; });
+    var passes = lignes.filter(function (e) {
+      return e.statut === "annule" || (e.date_fin || e.date_debut) < aujour;
+    }).sort(function (a, b) { return cleEvenement(a) < cleEvenement(b) ? 1 : -1; });
 
     remplirListeEvenements($("liste-evt-avenir"), avenir);
+    remplirListeEvenements($("liste-evt-encours"), enCours);
     remplirListeEvenements($("liste-evt-passes"), passes);
     $("titre-evt-avenir").hidden = avenir.length === 0;
+    $("titre-evt-encours").hidden = enCours.length === 0;
     $("titre-evt-passes").hidden = passes.length === 0;
     $("evt-vide").hidden = lignes.length > 0;
     if ($("evt-resultats-vides")) {
@@ -4231,7 +4238,7 @@
 
     $("evt-titre-detail").textContent = e.titre;
     $("evt-quand").textContent = texteDatesEvenement(e) + (e.heure_debut ? " à " + heureCourte(e.heure_debut) : "");
-    $("evt-statut-detail").textContent = "Statut : " + libelleStatutEvenement(e.statut);
+    $("evt-statut-detail").textContent = "Statut : " + libelleStatutEvenement(e.statut, e);
 
     var lignes = [];
     if (e.lieu) { lignes.push(["Lieu", e.lieu]); }
@@ -4268,6 +4275,21 @@
     }
 
     $("evt-actions").hidden = !peutEvenements();
+    var bilanSection = $("evt-bilan-section");
+    var evenementPasse = e.statut !== "annule" && (e.date_fin || e.date_debut) < aujourdhui();
+    bilanSection.hidden = !evenementPasse;
+    $("evt-bilan-lecture").textContent = e.bilan || "Aucun bilan n'a encore été rédigé.";
+    $("evt-bilan-texte").value = e.bilan || "";
+    $("evt-bilan-meta").textContent = e.bilan_updated_at
+      ? "Dernière mise à jour : " + new Date(e.bilan_updated_at).toLocaleString("fr-FR")
+      : "";
+    $("evt-bilan-edition").hidden = true;
+    if (evenementPasse) {
+      SionApi.peutRedigerBilanEvenement(e.id).then(function (autorise) {
+        if (evenementCourant !== e) { return; }
+        $("evt-bilan-edition").hidden = !autorise;
+      }).catch(function () { $("evt-bilan-edition").hidden = true; });
+    }
     afficherMessage($("msg-evenement"), "");
     montrer("evenement");
   }
@@ -4318,8 +4340,33 @@
     }
   }
 
+  function afficherChoixRapporteursEvenement() {
+    var zone = $("evt-rapporteurs-choix");
+    if (!zone) { return; }
+    zone.textContent = "";
+    optionsCiblageEvenement.membres.forEach(function (m) {
+      var ligne = creer("label", "evt-option-cible");
+      var caseCochee = creer("input");
+      caseCochee.type = "checkbox";
+      caseCochee.value = String(m.id);
+      caseCochee.checked = rapporteursEvenement.indexOf(m.id) !== -1;
+      caseCochee.addEventListener("change", function () {
+        var index = rapporteursEvenement.indexOf(m.id);
+        if (caseCochee.checked && index === -1) { rapporteursEvenement.push(m.id); }
+        if (!caseCochee.checked && index !== -1) { rapporteursEvenement.splice(index, 1); }
+      });
+      ligne.appendChild(caseCochee);
+      ligne.appendChild(creer("span", null, m.prenom + " " + m.nom));
+      zone.appendChild(ligne);
+    });
+    if (!optionsCiblageEvenement.membres.length) {
+      zone.appendChild(creer("p", "aide", "Aucun membre actif disponible."));
+    }
+  }
+
   function ouvrirFormulaireEvenement(e) {
     modeEvenement = e ? { type: "modification", id: e.id } : { type: "creation" };
+    rapporteursEvenement = [];
     $("titre-form-evt").textContent = e ? "Modifier l'événement" : "Nouvel événement";
     $("evt-titre").value = e ? e.titre : "";
     $("evt-date").value = e ? e.date_debut : "";
@@ -4337,13 +4384,16 @@
     Promise.all([
       SionApi.listerDepartementsEvenement(),
       SionApi.listerMembresEvenement(),
-      e ? SionApi.listerCiblageEvenement(e.id) : Promise.resolve({ departmentIds: [], memberIds: [] })
+      e ? SionApi.listerCiblageEvenement(e.id) : Promise.resolve({ departmentIds: [], memberIds: [] }),
+      e ? SionApi.listerRapporteursEvenement(e.id) : Promise.resolve([])
     ]).then(function (resultats) {
       optionsCiblageEvenement.departements = resultats[0] || [];
       optionsCiblageEvenement.membres = resultats[1] || [];
       ciblageEvenement = resultats[2] || { departmentIds: [], memberIds: [] };
+      rapporteursEvenement = resultats[3] || [];
       afficherChoixDepartementsEvenement();
       afficherChoixParticipantsEvenement();
+      afficherChoixRapporteursEvenement();
       afficherMessage($("msg-evt-form"), "");
       $("btn-evt-enregistrer").disabled = false;
     }).catch(function (err) {
@@ -4357,6 +4407,19 @@
     $("evt-recherche").addEventListener("input", dessinerEvenements);
     $("evt-filtre-statut").addEventListener("change", dessinerEvenements);
     $("evt-participants-recherche").addEventListener("input", afficherChoixParticipantsEvenement);
+    $("btn-evt-bilan-enregistrer").addEventListener("click", function () {
+      var e = evenementCourant;
+      var bouton = this;
+      if (!e) { return; }
+      bouton.disabled = true;
+      bouton.textContent = "Enregistrement…";
+      SionApi.enregistrerBilanEvenement(e.id, $("evt-bilan-texte").value)
+        .then(function () { return chargerEvenements(); })
+        .then(function () { ouvrirEvenement(e.id); })
+        .then(function () { afficherMessage($("msg-evenement"), "Le bilan a été enregistré.", "ok"); })
+        .catch(function (err) { afficherMessage($("msg-evenement"), SionApi.messageErreur(err)); })
+        .then(function () { bouton.disabled = false; bouton.textContent = "Enregistrer le bilan"; });
+    });
     $("btn-evt-modifier").addEventListener("click", function () {
       if (evenementCourant) { ouvrirFormulaireEvenement(evenementCourant); }
     });
@@ -4432,7 +4495,7 @@
       bouton.disabled = true;
       bouton.textContent = "Enregistrement…";
 
-      var action = SionApi.enregistrerEvenement(champs, ciblageEvenement, creation ? null : idModifie);
+      var action = SionApi.enregistrerEvenement(champs, ciblageEvenement, creation ? null : idModifie, rapporteursEvenement);
 
       action
         .then(function (idCree) {
