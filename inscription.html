@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0F552B">
+<title>Inscription — Église SION</title>
+<link rel="stylesheet" href="css/style.css?v=13">
+<link rel="stylesheet" href="css/redesign.css?v=25">
+<style>
+.insc-wrap{max-width:720px;margin:24px auto;padding:0 14px}.insc-card{background:#fff;border:1px solid #e1e6e1;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 3px 14px #1f2a2410}.insc-card h1,.insc-card h2{color:#0F552B}.insc-card label{display:block;margin:13px 0 6px;font-weight:650}.insc-card input,.insc-card select,.insc-card textarea{width:100%;min-height:44px;padding:10px;border:1px solid #cbd5cc;border-radius:9px;font:inherit}.insc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.insc-help{color:#59665d;font-size:.9rem;line-height:1.5}.insc-row{padding:13px 0;border-top:1px solid #e8ece8}.insc-row p{margin:5px 0}.insc-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.insc-actions button{margin:0}.insc-success{padding:12px;border-radius:9px;background:#e8f5ec;color:#145b32}.insc-error{padding:12px;border-radius:9px;background:#fff0f0;color:#9c2525}.insc-top{display:flex;align-items:center;gap:12px}.insc-top img{width:72px;height:auto}.insc-top h1{font-size:1.3rem;margin:0}@media(max-width:520px){.insc-grid{grid-template-columns:1fr}.insc-card{padding:14px}}
+</style>
+</head>
+<body>
+<div class="insc-wrap">
+  <header class="insc-top"><img src="icons/logo.webp" alt="SION"><div><h1>Église SION</h1><p class="insc-help">Lieu du renouvellement de l’intelligence</p></div></header>
+  <section id="public-panel" class="insc-card" hidden>
+    <h1>Demande d’inscription</h1>
+    <p class="insc-help">Remplissez les informations ci-dessous. Votre demande sera vérifiée par l’Église avant la création de votre fiche officielle. Les champs marqués d’un astérisque sont obligatoires.</p>
+    <form id="registration-form" novalidate>
+      <div class="insc-grid">
+        <div><label for="r-prenom">Prénom(s) *</label><input id="r-prenom" maxlength="60" required autocomplete="given-name"></div>
+        <div><label for="r-nom">Nom *</label><input id="r-nom" maxlength="60" required autocomplete="family-name"></div>
+      </div>
+      <label for="r-phone">Téléphone *</label><input id="r-phone" type="tel" inputmode="numeric" placeholder="07 12 34 56 78" maxlength="18" required autocomplete="tel">
+      <label for="r-email">Adresse e-mail (facultatif)</label><input id="r-email" type="email" maxlength="254" autocomplete="email">
+      <label for="r-situation">Situation matrimoniale (facultatif)</label>
+      <select id="r-situation"><option value="">Choisir…</option><option>Marié(e)</option><option>Célibataire</option><option>Veuf(ve)</option><option>Concubinage</option><option>Fiancé(e)</option></select>
+      <div class="insc-grid">
+        <div><label for="r-commune">Commune ou localité</label><input id="r-commune" maxlength="80"></div>
+        <div><label for="r-quartier">Quartier</label><input id="r-quartier" maxlength="60"></div>
+      </div>
+      <label for="r-department">Département souhaité (facultatif)</label>
+      <select id="r-department"><option value="">Je ne souhaite pas choisir maintenant</option><option value="1">Groupe musical</option><option value="2">Évangélisation</option><option value="3">Intercession</option><option value="4">Délivrance</option><option value="5">Ordre et Accueil</option><option value="6">Jeunesse</option><option value="7">Conseil</option><option value="8">Comptabilité</option><option value="9">ÉCODIM</option></select>
+      <p class="insc-help">Le choix d’un département sera transmis à son responsable pour examen. Il ne constitue pas une affectation automatique.</p>
+      <div style="position:absolute;left:-10000px" aria-hidden="true"><label for="r-website">Ne pas remplir</label><input id="r-website" tabindex="-1" autocomplete="off"></div>
+      <p id="public-message" role="status" hidden></p>
+      <button id="r-submit" class="bouton" type="submit">Envoyer ma demande</button>
+    </form>
+  </section>
+  <section id="staff-panel" class="insc-card" hidden>
+    <h1>Gestion des inscriptions</h1>
+    <p class="insc-help">Cet espace est réservé aux personnes autorisées. Les demandes restent séparées de l’annuaire jusqu’à leur validation.</p>
+    <div id="staff-message" role="status" hidden></div>
+    <button id="generate-link" class="bouton" type="button">Générer un lien réutilisable</button>
+    <div id="link-result" hidden><p class="insc-help">Ce lien reste actif jusqu’à la génération d’un nouveau lien.</p><input id="share-link" readonly><button id="copy-link" class="bouton bouton-secondaire" type="button">Copier le lien</button></div>
+    <h2>Demandes reçues</h2>
+    <button id="refresh-requests" class="bouton bouton-secondaire" type="button">Actualiser les demandes</button>
+    <div id="requests-list"></div>
+  </section>
+  <section id="no-link" class="insc-card" hidden><h2>Lien d’inscription manquant</h2><p>Ouvrez le lien qui vous a été transmis par l’Église SION.</p></section>
+  <p class="insc-help"><a href="./">Retour à SION</a></p>
+</div>
+<script src="js/config.js?v=19"></script>
+<script src="js/supabase.js?v=19"></script>
+<script src="js/inscription.js?v=1"></script>
+</body></html>
