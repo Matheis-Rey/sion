@@ -11,7 +11,7 @@ function manager(){return (ctx.fonctions||[]).indexOf("Pasteur")>=0||(ctx.permis
 function pastor(){return (ctx.fonctions||[]).indexOf("Pasteur")>=0;}
 function date(v){return v?new Date(v).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}):"";}
 function localDate(d){var x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10);}
-function labelStatus(s){return ({en_attente:"En attente",confirme:"Confirmé",refuse:"Refusé",reporte:"Reporté",annule:"Annulé",termine:"Terminé",non_honore:"Non honoré"})[s]||s;}
+function labelStatus(s,proposal){if(proposal==="attente_demandeur")return "Nouvelle date à valider";if(proposal==="attente_pasteur")return "Contre-proposition à examiner";return ({en_attente:"En attente",confirme:"Confirmé",refuse:"Refusé",reporte:"Reporté",annule:"Annulé",termine:"Terminé",non_honore:"Non honoré"})[s]||s;}
 function addTitle(parent,t){parent.appendChild(el("h2","rdv-section-title",t));}
 function buildRequest(){
  var card=el("section","carte rdv-card");addTitle(card,"Prendre un rendez-vous");
@@ -41,34 +41,79 @@ async function loadSlots(debut,fin,select){
  if(!slots.length)note("Aucun créneau disponible ce jour. Choisis une autre date.","info");
  }catch(e){note(e.message||"Impossible de charger les créneaux.","erreur");}
 }
+function choisirNouvelleDate(titre){
+ var raw=prompt(titre+" (AAAA-MM-JJTHH:MM, au moins 48 h à l’avance) :");
+ if(!raw)return null;
+ var d=new Date(raw);
+ if(isNaN(d.getTime())){note("Date ou heure invalide.","erreur");return null;}
+ return d.toISOString();
+}
 function appointment(row){
  var card=el("article","carte rdv-appointment");card.dataset.rdvId=row.id;
- var head=el("div","rdv-appointment-head");head.appendChild(el("h3","",manager()?[row.demandeur_prenom,row.demandeur_nom].filter(Boolean).join(" "):"Mon rendez-vous"));head.appendChild(el("span","rdv-status rdv-status-"+row.statut,labelStatus(row.statut)));card.appendChild(head);
+ var pending=!!row.report_proposition_statut;
+ var head=el("div","rdv-appointment-head");
+ head.appendChild(el("h3","",manager()?[row.demandeur_prenom,row.demandeur_nom].filter(Boolean).join(" "):"Mon rendez-vous"));
+ head.appendChild(el("span","rdv-status rdv-status-"+(pending?"reporte":row.statut),labelStatus(row.statut,row.report_proposition_statut)));
+ card.appendChild(head);
  card.appendChild(el("p","rdv-date",date(row.debut_at)+" · "+date(row.fin_at)));
  card.appendChild(el("p","rdv-meta",row.format==="telephone"?"Par téléphone":"En présentiel"));
  if(row.motif)card.appendChild(el("p","rdv-motif",row.motif));
  else if(manager()&&!pastor()&&!row.motif_visible_assistant)card.appendChild(el("p","rdv-private","Motif masqué : le membre n’a pas autorisé son partage."));
  if(row.motif_decision)card.appendChild(el("p","rdv-meta","Note : "+row.motif_decision));
  if(row.traite_le)card.appendChild(el("p","rdv-meta","Traité le "+date(row.traite_le)));
- var actions=el("div","rdv-actions");
- if(manager()&&row.statut==="en_attente"){
-  actions.appendChild(btn("Confirmer",async function(){await action(row,"confirme");},"bouton"));
-  actions.appendChild(btn("Refuser",async function(){var m=prompt("Motif du refus :");if(m===null)return;await action(row,"refuse",null,m);}));
-  actions.appendChild(btn("Reporter",async function(){var raw=prompt("Nouvelle date et heure (AAAA-MM-JJTHH:MM), au moins 48 h à l’avance :");if(!raw)return;var d=new Date(raw);if(isNaN(d.getTime())){note("Date invalide.","erreur");return;}await action(row,"reporte",d.toISOString(),"Report proposé par le secrétariat.");}));
+ if(row.report_proposition_statut==="attente_demandeur"){
+  card.appendChild(el("p","rdv-proposal","Le Pasteur propose : "+date(row.report_proposition_debut_at)+" – "+date(row.report_proposition_fin_at)));
+  if(row.report_proposition_motif)card.appendChild(el("p","rdv-meta","Message du Pasteur : "+row.report_proposition_motif));
+  if(!manager()){
+   card.appendChild(el("p","aide","Cette nouvelle date n’est pas encore confirmée. Accepte-la ou propose une autre date."));
+  }else{
+   card.appendChild(el("p","aide","En attente de la réponse du membre."));
+  }
  }
- if(manager()&&["confirme","reporte"].indexOf(row.statut)>=0){
-  actions.appendChild(btn("Reporter",async function(){var raw=prompt("Nouvelle date et heure (AAAA-MM-JJTHH:MM), au moins 48 h à l’avance :");if(!raw)return;var d=new Date(raw);if(isNaN(d.getTime())){note("Date invalide.","erreur");return;}await action(row,"reporte",d.toISOString(),"Report du rendez-vous.");}));
+ if(row.report_proposition_statut==="attente_pasteur"){
+  card.appendChild(el("p","rdv-proposal","Contre-proposition du membre : "+date(row.report_contreproposition_debut_at)+" – "+date(row.report_contreproposition_fin_at)));
+  card.appendChild(el("p","aide",manager()?"Le membre attend votre validation.":"Votre contre-proposition a été transmise au Pasteur."));
+ }
+ var actions=el("div","rdv-actions");
+ if(manager()&&row.report_proposition_statut==="attente_pasteur"){
+  actions.appendChild(btn("Valider la contre-proposition",async function(){
+   try{await api.repondrePropositionReportRdvPastoral(row.id,"accepter_contreproposition");note("Contre-proposition acceptée. Le rendez-vous est confirmé.","succes");await refresh();}
+   catch(e){note(e.message||"Impossible de valider cette contre-proposition.","erreur");}
+  },"bouton"));
+  actions.appendChild(btn("Proposer une autre date",async function(){
+   var d=choisirNouvelleDate("Nouvelle proposition du Pasteur");if(!d)return;
+   try{await api.proposerReportRdvPastoral(row.id,d,"Nouvelle proposition du Pasteur.");note("Nouvelle date proposée au membre.","succes");await refresh();}
+   catch(e){note(e.message||"Impossible de proposer cette date.","erreur");}
+  }));
+ }
+ if(!manager()&&row.report_proposition_statut==="attente_demandeur"){
+  actions.appendChild(btn("Accepter la nouvelle date",async function(){
+   try{await api.repondrePropositionReportRdvPastoral(row.id,"accepter");note("Nouvelle date acceptée. Votre rendez-vous est confirmé.","succes");await refresh();}
+   catch(e){note(e.message||"Impossible d’accepter cette date.","erreur");}
+  },"bouton"));
+  actions.appendChild(btn("Faire une contre-proposition",async function(){
+   var d=choisirNouvelleDate("Votre contre-proposition");if(!d)return;
+   try{await api.repondrePropositionReportRdvPastoral(row.id,"contreproposer",d);note("Contre-proposition envoyée au Pasteur.","succes");await refresh();}
+   catch(e){note(e.message||"Impossible d’envoyer cette contre-proposition.","erreur");}
+  }));
+ }
+ if(manager()&&!pending&&["en_attente","confirme","reporte"].indexOf(row.statut)>=0){
+  if(row.statut==="en_attente"){
+   actions.appendChild(btn("Confirmer",async function(){await action(row,"confirme");},"bouton"));
+   actions.appendChild(btn("Refuser",async function(){var m=prompt("Motif du refus :");if(m===null)return;await action(row,"refuse",null,m);}));
+  }
+  actions.appendChild(btn("Proposer une nouvelle date",async function(){
+   var d=choisirNouvelleDate("Nouvelle date proposée par le Pasteur");if(!d)return;
+   try{await api.proposerReportRdvPastoral(row.id,d,"Report proposé par le Pasteur.");note("Proposition envoyée au membre. Le rendez-vous attend sa réponse.","succes");await refresh();}
+   catch(e){note(e.message||"Impossible de proposer cette date.","erreur");}
+  }));
   actions.appendChild(btn("Annuler",async function(){var m=prompt("Motif de l’annulation (facultatif) :");if(m===null)return;await action(row,"annule",null,m);}));
-  if(new Date(row.fin_at)<new Date()) {
+  if(row.statut!=="en_attente"&&new Date(row.fin_at)<new Date()){
    actions.appendChild(btn("Terminé",async function(){await action(row,"termine");}));
    actions.appendChild(btn("Non honoré",async function(){await action(row,"non_honore");}));
   }
  }
- if(manager()&&row.statut==="en_attente"){
-  actions.appendChild(btn("Annuler",async function(){var m=prompt("Motif de l’annulation (facultatif) :");if(m===null)return;await action(row,"annule",null,m);}));
- }
- if(!manager()&&["en_attente","confirme","reporte"].indexOf(row.statut)>=0&&new Date(row.debut_at).getTime()-Date.now()>=12*3600000){
-  actions.appendChild(btn("Demander un report",async function(){var raw=prompt("Nouvelle date et heure (AAAA-MM-JJTHH:MM), au moins 48 h à l’avance :");if(!raw)return;var d=new Date(raw);if(isNaN(d.getTime())){note("Date invalide.","erreur");return;}try{await api.reporterRdvPastoral(row.id,d.toISOString());note("Demande de report transmise au Pasteur et à la personne désignée.","succes");await refresh();}catch(e){note(e.message||"Impossible de demander le report.","erreur");}}));
+ if(!manager()&&!pending&&["en_attente","confirme","reporte"].indexOf(row.statut)>=0&&new Date(row.debut_at).getTime()-Date.now()>=12*3600000){
   actions.appendChild(btn("Annuler ma demande",async function(){if(!confirm("Confirmer l’annulation de ce rendez-vous ?"))return;try{await api.annulerRdvPastoral(row.id);note("Rendez-vous annulé.","succes");await refresh();}catch(e){note(e.message,"erreur");}}));
  }
  actions.appendChild(btn("Historique",async function(){try{var events=await api.listerEvenementsRdvPastoral(row.id);var lines=events.map(function(e){return date(e.cree_le)+" · "+(e.acteur_prenom||"Système")+" "+(e.acteur_nom||"")+" · "+e.action;});alert(lines.join("\n")||"Aucun historique.");}catch(e){note(e.message,"erreur");}}));
