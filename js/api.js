@@ -1908,6 +1908,14 @@
   function reporterRdvPastoral(id, nouveauDebut) {
     return client.rpc("reporter_rdv_pastoral",{p_rdv_id:id,p_nouveau_debut:nouveauDebut}).then(verifier);
   }
+  function proposerReportRdvPastoral(id, nouveauDebut, motif) {
+    return client.rpc("proposer_report_rdv_pastoral",{p_rdv_id:id,p_nouveau_debut:nouveauDebut,p_motif:motif||null}).then(verifier);
+  }
+  function repondrePropositionReportRdvPastoral(id, decision, contrepropositionDebut) {
+    return client.rpc("repondre_proposition_report_rdv_pastoral",{
+      p_rdv_id:id,p_decision:decision,p_contreproposition_debut:contrepropositionDebut||null
+    }).then(verifier);
+  }
   function listerEvenementsRdvPastoral(id) {
     return client.rpc("lister_evenements_rdv_pastoral",{p_rdv_id:id}).then(verifier);
   }
@@ -2155,7 +2163,7 @@
     creerEngagementComptable: creerEngagementComptable,
     cloturerPeriodeComptable: cloturerPeriodeComptable,
     enregistrerLienWaveComptable: enregistrerLienWaveComptable,
-    listerRdvPastoraux:listerRdvPastoraux, listerCreneauxRdvPastoral:listerCreneauxRdvPastoral, demanderRdvPastoral:demanderRdvPastoral, traiterRdvPastoral:traiterRdvPastoral, annulerRdvPastoral:annulerRdvPastoral, reporterRdvPastoral:reporterRdvPastoral, listerEvenementsRdvPastoral:listerEvenementsRdvPastoral, listerDisponibilitesRdvPastoral:listerDisponibilitesRdvPastoral, creerDisponibiliteRdvPastoral:creerDisponibiliteRdvPastoral, supprimerDisponibiliteRdvPastoral:supprimerDisponibiliteRdvPastoral, listerBlocagesRdvPastoral:listerBlocagesRdvPastoral, creerBlocageRdvPastoral:creerBlocageRdvPastoral, supprimerBlocageRdvPastoral:supprimerBlocageRdvPastoral,
+    listerRdvPastoraux:listerRdvPastoraux, listerCreneauxRdvPastoral:listerCreneauxRdvPastoral, demanderRdvPastoral:demanderRdvPastoral, traiterRdvPastoral:traiterRdvPastoral, annulerRdvPastoral:annulerRdvPastoral, reporterRdvPastoral:reporterRdvPastoral, proposerReportRdvPastoral:proposerReportRdvPastoral, repondrePropositionReportRdvPastoral:repondrePropositionReportRdvPastoral, listerEvenementsRdvPastoral:listerEvenementsRdvPastoral, listerDisponibilitesRdvPastoral:listerDisponibilitesRdvPastoral, creerDisponibiliteRdvPastoral:creerDisponibiliteRdvPastoral, supprimerDisponibiliteRdvPastoral:supprimerDisponibiliteRdvPastoral, listerBlocagesRdvPastoral:listerBlocagesRdvPastoral, creerBlocageRdvPastoral:creerBlocageRdvPastoral, supprimerBlocageRdvPastoral:supprimerBlocageRdvPastoral,
     listerMediatheque:listerMediatheque, initialiserMediatheque:initialiserMediatheque,
     listerTemoignages:listerTemoignages, deposerTemoignageEcrit:deposerTemoignageEcrit, deposerTemoignageAudio:deposerTemoignageAudio, urlAudioTemoignage:urlAudioTemoignage, deciderTemoignage:deciderTemoignage, reagirTemoignage:reagirTemoignage, listerReactionsTemoignages:listerReactionsTemoignages,
     publierEnseignementMediatheque:publierEnseignementMediatheque, reagirEnseignementMediatheque:reagirEnseignementMediatheque, commenterEnseignementMediatheque:commenterEnseignementMediatheque,
