@@ -30,9 +30,20 @@
         <div><label for="r-commune">Commune ou localité</label><input id="r-commune" maxlength="80"></div>
         <div><label for="r-quartier">Quartier</label><input id="r-quartier" maxlength="60"></div>
       </div>
-      <label for="r-department">Département souhaité (facultatif)</label>
-      <select id="r-department"><option value="">Je ne souhaite pas choisir maintenant</option><option value="1">Groupe musical</option><option value="2">Évangélisation</option><option value="3">Intercession</option><option value="4">Délivrance</option><option value="5">Ordre et Accueil</option><option value="6">Jeunesse</option><option value="7">Conseil</option><option value="8">Comptabilité</option><option value="9">ÉCODIM</option></select>
-      <p class="insc-help">Le choix d’un département sera transmis à son responsable pour examen. Il ne constitue pas une affectation automatique.</p>
+      <fieldset style="border:0;padding:0;margin:13px 0"><legend style="font-weight:650">Départements secondaires souhaités (facultatif)</legend>
+      <p class="insc-help">Vous pouvez en sélectionner plusieurs. Chaque demande sera examinée séparément par le responsable concerné.</p>
+      <div id="r-departments" class="insc-grid">
+        <label><input type="checkbox" name="r-department" value="1"> Groupe musical</label>
+        <label><input type="checkbox" name="r-department" value="2"> Évangélisation</label>
+        <label><input type="checkbox" name="r-department" value="3"> Intercession</label>
+        <label><input type="checkbox" name="r-department" value="4"> Délivrance</label>
+        <label><input type="checkbox" name="r-department" value="5"> Ordre et Accueil</label>
+        <label><input type="checkbox" name="r-department" value="6"> Jeunesse</label>
+        <label><input type="checkbox" name="r-department" value="7"> Conseil</label>
+        <label><input type="checkbox" name="r-department" value="8"> Comptabilité</label>
+        <label><input type="checkbox" name="r-department" value="9"> ÉCODIM</label>
+      </div></fieldset>
+      <p class="insc-help">Aucun rattachement n'est automatique : chaque responsable doit valider la demande.</p>
       <div style="position:absolute;left:-10000px" aria-hidden="true"><label for="r-website">Ne pas remplir</label><input id="r-website" tabindex="-1" autocomplete="off"></div>
       <p id="public-message" role="status" hidden></p>
       <button id="r-submit" class="bouton" type="submit">Envoyer ma demande</button>
