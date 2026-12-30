@@ -9,7 +9,7 @@
   var FONCTION_CHANGER_MDP = "changer-mdp-initial-";
   var FONCTION_REINITIALISER_MDP = "reinitialiser-mdp-";
   var FONCTION_SUPPRIMER_MEMBRE = "supprimer-membre";
-  var FONCTION_STATUT_ACCES = "statut-acces-";
+  var FONCTION_STATUT_ACCES = "statut-acces";
 
   var client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY, {
     auth: {
