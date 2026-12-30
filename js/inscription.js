@@ -27,7 +27,7 @@ function renderRequests(rows,manager){
   var title=document.createElement("strong");title.textContent=r.prenom+" "+r.nom;item.appendChild(title);
   var detail=document.createElement("p");detail.textContent=r.telephone+(r.email?" · "+r.email:"")+" · "+formatDate(r.created_at);item.appendChild(detail);
   var extra=document.createElement("p");extra.textContent=[r.commune,r.quartier].filter(Boolean).join(" — ")||"Lieu non renseigné";item.appendChild(extra);
-  var dept=document.createElement("p");dept.textContent="Département : "+(r.department_id?deps[r.department_id]:"Non choisi")+" · Fiche : "+r.status+" · Département : "+r.department_status;item.appendChild(dept);
+  var dept=document.createElement("p");dept.textContent="Départements secondaires : "+((r.departments||[]).map(function(d){return deps[d.department_id]+" ("+(d.status==="en_attente"?"en attente":d.status==="approuvee"?"accepté":"refusé")+")";}).join(", ")||"Aucun")+" · Fiche : "+r.status;item.appendChild(dept);
   var actions=document.createElement("div");actions.className="insc-actions";
   if(manager&&["en_attente","en_revision"].includes(r.status)){
    var approve=document.createElement("button");approve.type="button";approve.className="bouton";approve.textContent="Valider et créer la fiche";
@@ -36,8 +36,8 @@ function renderRequests(rows,manager){
    reject.addEventListener("click",async function(){var note=prompt("Motif du refus (facultatif) :")||"";if(!confirm("Confirmer le refus de cette demande ?"))return;reject.disabled=true;try{await call("reject",{id:r.id,note:note});await loadRequests();}catch(e){message($("staff-message"),e.message,false);reject.disabled=false;}});
    actions.append(approve,reject);
   }
-  if(r.department_status==="en_attente"&&r.approved_member_id){
-   ["approve","reject"].forEach(function(decision){var b=document.createElement("button");b.type="button";b.className="bouton bouton-secondaire";b.textContent=decision==="approve"?"Accepter le département":"Refuser le département";b.addEventListener("click",async function(){b.disabled=true;try{await call("department_decide",{id:r.id,decision:decision});await loadRequests();}catch(e){message($("staff-message"),e.message,false);b.disabled=false;}});actions.appendChild(b);});
+  (r.departments||[]).filter(function(d){return d.status==="en_attente";}).forEach(function(d){
+   ["approve","reject"].forEach(function(decision){var b=document.createElement("button");b.type="button";b.className="bouton bouton-secondaire";b.textContent=decision==="approve"?"Accepter le département":"Refuser le département";b.addEventListener("click",async function(){b.disabled=true;try{await call("department_decide",{id:r.id,department_id:d.department_id,decision:decision});await loadRequests();}catch(e){message($("staff-message"),e.message,false);b.disabled=false;}});actions.appendChild(b);});});
   }
   if(actions.children.length)item.appendChild(actions);
   zone.appendChild(item);
@@ -64,7 +64,7 @@ $("registration-form").addEventListener("submit",async function(e){
  e.preventDefault();var button=$("r-submit");var phone=$("r-phone").value.replace(/\D/g,"");
  if(phone.length!==10){message($("public-message"),"Saisissez les 10 chiffres de votre numéro de téléphone.",false);return;}
  button.disabled=true;button.textContent="Envoi…";
- try{var result=await call("submit",{token:token,prenom:$("r-prenom").value.trim(),nom:$("r-nom").value.trim(),telephone:phone,email:$("r-email").value.trim(),situation:$("r-situation").value||null,commune:$("r-commune").value.trim(),quartier:$("r-quartier").value.trim(),department_id:$("r-department").value||null,website:$("r-website").value});message($("public-message"),result.message||"Demande envoyée.",true);$("registration-form").reset();$("registration-form").querySelectorAll("input,select,button").forEach(function(x){x.disabled=true;});}
+ try{var result=await call("submit",{token:token,prenom:$("r-prenom").value.trim(),nom:$("r-nom").value.trim(),telephone:phone,email:$("r-email").value.trim(),situation:$("r-situation").value||null,commune:$("r-commune").value.trim(),quartier:$("r-quartier").value.trim(),department_ids:Array.from(document.querySelectorAll('input[name="r-department"]:checked')).map(function(x){return Number(x.value);}),website:$("r-website").value});message($("public-message"),result.message||"Demande envoyée.",true);$("registration-form").reset();$("registration-form").querySelectorAll("input,select,button").forEach(function(x){x.disabled=true;});}
  catch(err){message($("public-message"),err.message,false);}
  finally{button.disabled=false;button.textContent="Envoyer ma demande";}
 });
