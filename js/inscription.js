@@ -43,9 +43,47 @@ function renderRequests(rows,manager){
   zone.appendChild(item);
  });
 }
+async function loadPendingAccess(){
+ var zone=$("access-list");
+ if(!zone)return;
+ zone.textContent="Vérification des accès…";
+ try{
+  var result=await call("list_access_pending");
+  var rows=result.pending_access||[];
+  zone.textContent="";
+  if(!rows.length){zone.textContent="Aucune fiche en attente d’identifiants.";return;}
+  rows.forEach(function(r){
+   var item=document.createElement("article");item.className="insc-row";
+   var title=document.createElement("strong");title.textContent=r.prenom+" "+r.nom;item.appendChild(title);
+   var detail=document.createElement("p");detail.textContent=r.email||"Aucune adresse e-mail enregistrée";item.appendChild(detail);
+   var status=document.createElement("p");status.textContent=r.temporary_password?"Compte créé · mot de passe temporaire non encore remplacé":"Fiche créée · aucun accès de connexion";item.appendChild(status);
+   var send=document.createElement("button");send.type="button";send.className="bouton";send.textContent=r.temporary_password?"Renvoyer les identifiants temporaires":"Créer l’accès et envoyer les identifiants";
+   send.addEventListener("click",async function(){
+    var email=(r.email||"").trim();
+    if(!email)email=(prompt("Adresse e-mail à utiliser pour "+r.prenom+" "+r.nom+" :")||"").trim();
+    if(!email)return;
+    if(!/^[^@\\s]+@[^@\\s.]+(?:\\.[^@\\s.]+)+$/.test(email)){message($("staff-message"),"Adresse e-mail invalide.",false);return;}
+    var action=r.temporary_password?"renvoyer":"creer";
+    if(!confirm((action==="renvoyer"?"Renvoyer un nouveau mot de passe temporaire à ":"Créer l’accès et envoyer les identifiants à ")+email+" ?"))return;
+    send.disabled=true;
+    try{
+     var sessionResult=await client.auth.getSession();
+     var session=sessionResult.data&&sessionResult.data.session;
+     if(!session)throw new Error("Session expirée. Reconnectez-vous à SION.");
+     var response=await fetch(cfg.SUPABASE_URL+"/functions/v1/creer-compte",{method:"POST",headers:{"Content-Type":"application/json","apikey":cfg.SUPABASE_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({membre_id:r.member_id,email:email,action:action})});
+     var result=await response.json().catch(function(){return {};});
+     if(!response.ok||result.ok!==true)throw new Error(result.error||"L’envoi des identifiants a échoué.");
+     message($("staff-message"),"Identifiants temporaires envoyés à "+(result.email||email)+". La personne devra choisir son mot de passe personnel à sa première connexion.",true);
+     await loadPendingAccess();
+    }catch(e){message($("staff-message"),e.message,false);send.disabled=false;}
+   });
+   item.appendChild(send);zone.appendChild(item);
+  });
+ }catch(e){zone.textContent="Impossible de charger les fiches en attente d’accès : "+e.message;}
+}
 async function loadRequests(){
  $("requests-list").textContent="Chargement…";
- try{var r=await call("list");renderRequests(r.requests||[],r.manager===true);}
+ try{var r=await call("list");renderRequests(r.requests||[],r.manager===true);if(r.manager===true)await loadPendingAccess();}
  catch(e){$("requests-list").textContent="";message($("staff-message"),e.message,false);}
 }
 async function start(){
