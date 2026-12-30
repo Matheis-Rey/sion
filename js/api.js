@@ -9,7 +9,7 @@
   var FONCTION_CHANGER_MDP = "changer-mdp-initial-";
   var FONCTION_REINITIALISER_MDP = "reinitialiser-mdp-";
   var FONCTION_SUPPRIMER_MEMBRE = "supprimer-membre";
-  var FONCTION_STATUT_ACCES = "statut-acces";
+  var FONCTION_STATUT_ACCES = "statut-acces-";
 
   var client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY, {
     auth: {
@@ -36,6 +36,9 @@
     var code = err && err.code;
 
     if (code === "FN") {
+      if (texte.indexOf("ce membre a déjà un compte actif") !== -1) {
+        return "Un compte actif existe déjà pour ce membre. Aucun nouvel e-mail n'a été envoyé. Le renvoi est possible uniquement si son mot de passe est encore temporaire.";
+      }
       return err.message;
     }
     if (navigator.onLine && err && (err.name === "FunctionsFetchError" ||
