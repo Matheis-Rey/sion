@@ -45,12 +45,11 @@ async function choisirNouvelleDate(titre,container){
  return new Promise(function(resolve){
   var panel=el("section","rdv-proposal-picker");
   panel.appendChild(el("h4","",titre));
-  panel.appendChild(el("p","aide","Choisis une date au format jour, mois, année, puis un créneau horaire disponible."));
   var now=new Date(),minDate=new Date(now.getTime()+48*3600000),maxDate=new Date(minDate.getTime()+30*86400000);
   var day=input("date",localDate(minDate));day.min=localDate(minDate);day.max=localDate(maxDate);
   var slot=el("select");slot.appendChild(new Option("Choisis d’abord une date",""));
-  panel.appendChild(field("Jour / mois / année",day));
-  panel.appendChild(field("Heure disponible",slot));
+  panel.appendChild(field("Date",day));
+  panel.appendChild(field("Heure",slot));
   var actions=el("div","rdv-actions");
   var cancel=btn("Annuler",function(){panel.remove();resolve(null);});
   var confirmBtn=btn("Proposer cette date",function(){
@@ -59,8 +58,9 @@ async function choisirNouvelleDate(titre,container){
   },"bouton");
   actions.appendChild(confirmBtn);actions.appendChild(cancel);panel.appendChild(actions);
   day.addEventListener("change",async function(){slot.value="";if(day.value)await loadSlots(day.value,day.value,slot);});
-  container.appendChild(panel);
-  panel.scrollIntoView({behavior:"smooth",block:"center"});
+  var actionsAnchor=container.querySelector(":scope > .rdv-actions");
+  if(actionsAnchor)container.insertBefore(panel,actionsAnchor);else container.appendChild(panel);
+  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
   loadSlots(day.value,day.value,slot);
  });
 }
