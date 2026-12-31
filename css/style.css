@@ -1068,3 +1068,10 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
 }
 .tp-agenda-rdv-ligne:last-child { border-bottom: 0; }
 .tp-agenda-rdv-ligne > span:last-child { margin-left: auto; font-size: 1.15rem; }
+
+/* Rendez-vous pastoraux : filtres de gestion */
+.rdv-manager-filtres{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.rdv-manager-filtre{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--bordure,#d8dfd8);border-radius:999px;padding:9px 13px;background:var(--surface,#fff);color:var(--texte,#1f2a24);font:inherit;font-size:.88rem;cursor:pointer}
+.rdv-manager-filtre.actif{background:#0F552B;color:#FCF4E9;border-color:#0F552B}
+.rdv-manager-count{display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;padding:0 5px;border-radius:999px;background:rgba(127,127,127,.16);font-size:.78rem}
+.rdv-manager-filtre.actif .rdv-manager-count{background:rgba(252,244,233,.2);color:#FCF4E9}
