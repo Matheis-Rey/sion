@@ -8,7 +8,7 @@ function field(label,control){var w=el("label","rdv-field");w.appendChild(el("sp
 function input(type,value){var n=el("input");n.type=type;if(value!==undefined)n.value=value;return n;}
 function note(txt,type){var n=root.querySelector("#rdv-message");n.textContent=txt||"";n.className="message "+(type||"info");n.hidden=!txt;}
 function manager(){return (ctx.fonctions||[]).indexOf("Pasteur")>=0||(ctx.permissions||[]).indexOf("gerer_rendez_vous_pastoraux")>=0;}
-function pastor(){return (ctx.fonctions||[]).indexOf("Pasteur")>=0;}
+function pastor(){return !!(ctx&&ctx.fonctions&&(ctx.fonctions||[]).indexOf("Pasteur")>=0);}
 function date(v){return v?new Date(v).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}):"";}
 function localDate(d){var x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10);}
 function labelStatus(s,proposal){if(proposal==="attente_demandeur")return "Nouvelle date à valider";if(proposal==="attente_pasteur")return "Contre-proposition à examiner";return ({en_attente:"En attente",confirme:"Confirmé",refuse:"Refusé",reporte:"Reporté",annule:"Annulé",termine:"Terminé",non_honore:"Non honoré"})[s]||s;}
@@ -144,7 +144,10 @@ async function loadAvailability(){
  }catch(e){note(e.message||"Impossible de charger les disponibilités.","erreur");}
 }
 function buildManager(){
- var card=el("section","carte rdv-card");addTitle(card,pastor()?"Gérer mes disponibilités":"Rendez-vous pastoraux");card.appendChild(el("p","aide","Les demandes, confirmations et changements sont historisés. Le motif reste masqué à l’assistant sauf accord du membre."));
+ var card=el("section","carte rdv-card");addTitle(card,pastor()?"Gérer les disponibilités":"Rendez-vous pastoraux");card.appendChild(el("p","aide","Les demandes, confirmations et changements sont historisés. Le motif reste masqué à l’assistant sauf accord du membre."));
+ var filters=el("div","rdv-manager-filtres");filters.setAttribute("role","group");filters.setAttribute("aria-label","Filtrer les rendez-vous");
+ [["attente","En attente"],["confirme","Confirmés"],["passes","Passés"]].forEach(function(item,index){var b=btn(item[1]+" ",function(){filters.querySelectorAll("button").forEach(function(x){x.classList.toggle("actif",x===b);});renderManagerAppointments(item[0]);},"rdv-manager-filtre"+(index===0?" actif":""));b.dataset.rdvManagerFilter=item[0];var count=el("strong","rdv-manager-count","0");count.dataset.rdvManagerCount=item[0];b.appendChild(count);filters.appendChild(b);});
+ card.appendChild(filters);
  var list=el("div");list.id="rdv-liste";card.appendChild(list);
  if(pastor()){
   var config=el("section","rdv-config");addTitle(config,"Disponibilités hebdomadaires");
@@ -161,17 +164,38 @@ function buildManager(){
  }
  return card;
 }
+function renderManagerAppointments(filter){
+ var list=root&&root.querySelector("#rdv-liste");if(!list)return;
+ var now=new Date();
+ function past(r){return ["termine","non_honore"].indexOf(r.statut)>=0||(r.fin_at&&new Date(r.fin_at)<now);}
+ function pending(r){return !past(r)&&(r.statut==="en_attente"||!!r.report_proposition_statut);}
+ function confirmed(r){return !past(r)&&!pending(r)&&["confirme","reporte"].indexOf(r.statut)>=0;}
+ var groups={attente:rows.filter(pending).sort(function(a,b){return new Date(a.debut_at)-new Date(b.debut_at);}),confirme:rows.filter(confirmed).sort(function(a,b){return new Date(a.debut_at)-new Date(b.debut_at);}),passes:rows.filter(past).sort(function(a,b){return new Date(b.debut_at)-new Date(a.debut_at);})};
+ Object.keys(groups).forEach(function(key){var counter=root.querySelector('[data-rdv-manager-count="'+key+'"]');if(counter)counter.textContent=groups[key].length;});
+ filter=filter||((root.querySelector(".rdv-manager-filtre.actif")||{}).dataset||{}).rdvManagerFilter||"attente";
+ list.textContent="";
+ var titles={attente:"Rendez-vous en attente",confirme:"Rendez-vous confirmés",passes:"Rendez-vous passés"};
+ var empty={attente:"Aucune demande en attente.",confirme:"Aucun rendez-vous confirmé.",passes:"Aucun rendez-vous passé."};
+ addTitle(list,titles[filter]||titles.attente);
+ var selected=groups[filter]||[];
+ if(!selected.length)list.appendChild(el("p","aide",empty[filter]||empty.attente));
+ selected.forEach(function(r){list.appendChild(appointment(r));});
+}
 async function refresh(){
- try{rows=await api.listerRdvPastoraux()||[];rows.sort(function(a,b){function rank(r){if(r.statut==="en_attente"||!!r.report_proposition_statut)return 0;if(r.statut==="confirme")return 1;return 2;}return rank(a)-rank(b)||new Date(a.debut_at).getTime()-new Date(b.debut_at).getTime();});var list=root.querySelector("#rdv-liste");if(!list){list=root.querySelector("#rdv-mes-liste");}
- if(list){list.textContent="";var upcoming=rows.filter(function(r){return ["annule","refuse","termine","non_honore"].indexOf(r.statut)<0;});var history=rows.filter(function(r){return ["annule","refuse","termine","non_honore"].indexOf(r.statut)>=0;});
- addTitle(list,"Rendez-vous à venir et demandes");if(!upcoming.length)list.appendChild(el("p","aide","Aucun rendez-vous à afficher."));upcoming.forEach(function(r){list.appendChild(appointment(r));});
- if(history.length){addTitle(list,"Historique");history.forEach(function(r){list.appendChild(appointment(r));});}
- }
+ try{
+  rows=await api.listerRdvPastoraux()||[];
+  var list=root.querySelector("#rdv-liste");if(!list)list=root.querySelector("#rdv-mes-liste");
+  if(manager()){renderManagerAppointments();return;}
+  rows.sort(function(a,b){return new Date(a.debut_at).getTime()-new Date(b.debut_at).getTime();});
+  if(list){list.textContent="";var upcoming=rows.filter(function(r){return ["annule","refuse","termine","non_honore"].indexOf(r.statut)<0;});var history=rows.filter(function(r){return ["annule","refuse","termine","non_honore"].indexOf(r.statut)>=0;});
+   addTitle(list,"Rendez-vous à venir et demandes");if(!upcoming.length)list.appendChild(el("p","aide","Aucun rendez-vous à afficher."));upcoming.forEach(function(r){list.appendChild(appointment(r));});
+   if(history.length){addTitle(list,"Historique");history.forEach(function(r){list.appendChild(appointment(r));});}
+  }
  }catch(e){note(e.message||"Impossible de charger les rendez-vous.","erreur");}
 }
 async function open(event){
  root=document.getElementById("rendez-vous-pastoraux-contenu");if(!root)return;
- root.textContent="";root.appendChild(el("h1","titre-page",pastor()?"Gérer mes disponibilités":"Rendez-vous pastoraux"));
+ root.textContent="";root.appendChild(el("h1","titre-page","Rendez-vous pastoraux"));
  var msg=el("p","message");msg.id="rdv-message";msg.hidden=true;msg.setAttribute("role","status");root.appendChild(msg);
  try{
   var u=await api.utilisateur();if(!u)throw new Error("Session absente.");ctx=await api.chargerMaFiche(u.id);if(!ctx.membre)throw new Error("Compte membre actif nécessaire.");
