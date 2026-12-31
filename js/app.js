@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "53";
+  var VERSION = "54";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -80,6 +80,11 @@
   function estPasteur() {
     return etat.fonctions.indexOf("Pasteur") !== -1;
   }
+
+  // Autorisation dédiée : le Pasteur a toujours le droit, les autres doivent être explicitement autorisés.
+  window.SionPeutCreerReunion = function () {
+    return estPasteur() || etat.permissions.indexOf("gerer_reunions") !== -1;
+  };
 
   function peutNommer() {
     return estPasteur() || etat.permissions.indexOf("nommer_responsables") !== -1;
