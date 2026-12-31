@@ -41,12 +41,28 @@ async function loadSlots(debut,fin,select){
  if(!slots.length)note("Aucun créneau disponible ce jour. Choisis une autre date.","info");
  }catch(e){note(e.message||"Impossible de charger les créneaux.","erreur");}
 }
-function choisirNouvelleDate(titre){
- var raw=prompt(titre+" (AAAA-MM-JJTHH:MM, au moins 48 h à l’avance) :");
- if(!raw)return null;
- var d=new Date(raw);
- if(isNaN(d.getTime())){note("Date ou heure invalide.","erreur");return null;}
- return d.toISOString();
+async function choisirNouvelleDate(titre,container){
+ return new Promise(function(resolve){
+  var panel=el("section","rdv-proposal-picker");
+  panel.appendChild(el("h4","",titre));
+  panel.appendChild(el("p","aide","Choisis une date au format jour, mois, année, puis un créneau horaire disponible."));
+  var now=new Date(),minDate=new Date(now.getTime()+48*3600000),maxDate=new Date(minDate.getTime()+30*86400000);
+  var day=input("date",localDate(minDate));day.min=localDate(minDate);day.max=localDate(maxDate);
+  var slot=el("select");slot.appendChild(new Option("Choisis d’abord une date",""));
+  panel.appendChild(field("Jour / mois / année",day));
+  panel.appendChild(field("Heure disponible",slot));
+  var actions=el("div","rdv-actions");
+  var cancel=btn("Annuler",function(){panel.remove();resolve(null);});
+  var confirmBtn=btn("Proposer cette date",function(){
+   if(!slot.value){note("Sélectionne un créneau horaire disponible.","erreur");return;}
+   var selected=slot.value;panel.remove();resolve(selected);
+  },"bouton");
+  actions.appendChild(confirmBtn);actions.appendChild(cancel);panel.appendChild(actions);
+  day.addEventListener("change",async function(){slot.value="";if(day.value)await loadSlots(day.value,day.value,slot);});
+  container.appendChild(panel);
+  panel.scrollIntoView({behavior:"smooth",block:"center"});
+  loadSlots(day.value,day.value,slot);
+ });
 }
 function appointment(row){
  var card=el("article","carte rdv-appointment");card.dataset.rdvId=row.id;
@@ -81,7 +97,7 @@ function appointment(row){
    catch(e){note(e.message||"Impossible de valider cette contre-proposition.","erreur");}
   },"bouton"));
   actions.appendChild(btn("Proposer une autre date",async function(){
-   var d=choisirNouvelleDate("Nouvelle proposition du Pasteur");if(!d)return;
+   var d=await choisirNouvelleDate("Nouvelle proposition du Pasteur",card);if(!d)return;
    try{await api.proposerReportRdvPastoral(row.id,d,"Nouvelle proposition du Pasteur.");note("Nouvelle date proposée au membre.","succes");await refresh();}
    catch(e){note(e.message||"Impossible de proposer cette date.","erreur");}
   }));
@@ -92,7 +108,7 @@ function appointment(row){
    catch(e){note(e.message||"Impossible d’accepter cette date.","erreur");}
   },"bouton"));
   actions.appendChild(btn("Faire une contre-proposition",async function(){
-   var d=choisirNouvelleDate("Votre contre-proposition");if(!d)return;
+   var d=await choisirNouvelleDate("Votre contre-proposition",card);if(!d)return;
    try{await api.repondrePropositionReportRdvPastoral(row.id,"contreproposer",d);note("Contre-proposition envoyée au Pasteur.","succes");await refresh();}
    catch(e){note(e.message||"Impossible d’envoyer cette contre-proposition.","erreur");}
   }));
@@ -103,7 +119,7 @@ function appointment(row){
    actions.appendChild(btn("Refuser",async function(){var m=prompt("Motif du refus :");if(m===null)return;await action(row,"refuse",null,m);}));
   }
   actions.appendChild(btn("Proposer une nouvelle date",async function(){
-   var d=choisirNouvelleDate("Nouvelle date proposée par le Pasteur");if(!d)return;
+   var d=await choisirNouvelleDate("Nouvelle date proposée par le Pasteur",card);if(!d)return;
    try{await api.proposerReportRdvPastoral(row.id,d,"Report proposé par le Pasteur.");note("Proposition envoyée au membre. Le rendez-vous attend sa réponse.","succes");await refresh();}
    catch(e){note(e.message||"Impossible de proposer cette date.","erreur");}
   }));
