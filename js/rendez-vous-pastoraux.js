@@ -162,7 +162,7 @@ function buildManager(){
  return card;
 }
 async function refresh(){
- try{rows=await api.listerRdvPastoraux()||[];var list=root.querySelector("#rdv-liste");if(!list){list=root.querySelector("#rdv-mes-liste");}
+ try{rows=await api.listerRdvPastoraux()||[];rows.sort(function(a,b){function rank(r){if(r.statut==="en_attente"||!!r.report_proposition_statut)return 0;if(r.statut==="confirme")return 1;return 2;}return rank(a)-rank(b)||new Date(a.debut_at).getTime()-new Date(b.debut_at).getTime();});var list=root.querySelector("#rdv-liste");if(!list){list=root.querySelector("#rdv-mes-liste");}
  if(list){list.textContent="";var upcoming=rows.filter(function(r){return ["annule","refuse","termine","non_honore"].indexOf(r.statut)<0;});var history=rows.filter(function(r){return ["annule","refuse","termine","non_honore"].indexOf(r.statut)>=0;});
  addTitle(list,"Rendez-vous à venir et demandes");if(!upcoming.length)list.appendChild(el("p","aide","Aucun rendez-vous à afficher."));upcoming.forEach(function(r){list.appendChild(appointment(r));});
  if(history.length){addTitle(list,"Historique");history.forEach(function(r){list.appendChild(appointment(r));});}
