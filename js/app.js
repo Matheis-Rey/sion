@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "51";
+  var VERSION = "52";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -3601,8 +3601,23 @@
       }));
     });
 
+    function actualiserDonneesPastoralesActives() {
+      if (document.visibilityState !== "visible") return;
+      chargerBoiteNotifications();
+      if (vueActuelle === "dashboard-pasteur") chargerTableauPasteur();
+    }
+
     window.addEventListener("sion:push", function () {
       chargerBoiteNotifications();
+      if (vueActuelle === "dashboard-pasteur") chargerTableauPasteur();
+    });
+
+    // Le badge et l'agenda pastoral restent à jour même si le push est retardé
+    // ou bloqué par le navigateur. Rafraîchissement uniquement lorsque l'app
+    // est visible, sans interrompre la navigation.
+    window.setInterval(actualiserDonneesPastoralesActives, 60000);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") actualiserDonneesPastoralesActives();
     });
 
     SionApi.surChangementSession(function (evenement) {
