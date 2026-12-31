@@ -876,7 +876,7 @@
     if (indisponible) { conteneur.innerHTML = '<p class="tp-vide">Agenda pastoral indisponible pour le moment.</p>'; return; }
     var maintenant = new Date();
     var tous = (rendezVous || []).slice();
-    function passe(r) { return ["termine","non_honore","annule","refuse"].indexOf(r.statut) >= 0 || (r.fin_at && new Date(r.fin_at) < maintenant); }
+    function passe(r) { return ["termine","non_honore"].indexOf(r.statut) >= 0 || (r.fin_at && new Date(r.fin_at) < maintenant); }
     function attente(r) { return !passe(r) && (r.statut === "en_attente" || !!r.report_proposition_statut); }
     function confirme(r) { return !passe(r) && !attente(r) && ["confirme","reporte"].indexOf(r.statut) >= 0; }
     var groupes = {
