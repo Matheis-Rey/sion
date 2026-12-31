@@ -314,7 +314,12 @@
         </article>
         <article class="tp-carte">
           <div class="tp-carte-entete"><div><p class="tp-sur-titre">SUIVI PASTORAL</p><h2>Agenda des rendez-vous</h2></div><button type="button" class="tp-lien" data-tp-page="menu-rdv-pastoraux">Tout voir ›</button></div>
-          <div id="tp-agenda-rdv" class="tp-liste"></div>
+          <div class="tp-rdv-filtres" role="group" aria-label="Filtrer les rendez-vous pastoraux">
+            <button type="button" class="tp-rdv-filtre actif" data-tp-rdv-filtre="attente">En attente <strong id="tp-rdv-attente-count">0</strong></button>
+            <button type="button" class="tp-rdv-filtre" data-tp-rdv-filtre="confirme">Confirmés <strong id="tp-rdv-confirme-count">0</strong></button>
+            <button type="button" class="tp-rdv-filtre" data-tp-rdv-filtre="passes">Passés <strong id="tp-rdv-passes-count">0</strong></button>
+          </div>
+          <div id="tp-agenda-rdv" class="tp-liste" aria-live="polite"></div>
         </article>
         <article class="tp-carte">
           <div class="tp-carte-entete"><div><p class="tp-sur-titre">ACCOMPAGNEMENT</p><h2>Suivi pastoral</h2></div><button type="button" class="tp-lien" data-tp-page="menu-priere-recues">Ouvrir ›</button></div>
