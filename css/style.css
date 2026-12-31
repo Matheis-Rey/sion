@@ -1027,3 +1027,44 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
   padding: 7px 10px;
   font-size: .9rem;
 }
+
+
+/* Filtres compacts des rendez-vous sur le dashboard pastoral */
+.tp-rdv-filtres {
+  display: flex;
+  gap: 7px;
+  margin: 10px 0 12px;
+  overflow-x: auto;
+}
+.tp-rdv-filtre {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 0 auto;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid rgba(15,85,43,.2);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--encre);
+  font: inherit;
+  font-size: .82rem;
+}
+.tp-rdv-filtre.actif {
+  border-color: var(--vert);
+  background: var(--vert);
+  color: #fff;
+}
+.tp-rdv-filtre strong { font-size: .78rem; }
+.tp-agenda-rdv-ligne {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  border: 0;
+  border-bottom: 1px solid rgba(31,42,36,.1);
+  background: transparent;
+  color: inherit;
+}
+.tp-agenda-rdv-ligne:last-child { border-bottom: 0; }
+.tp-agenda-rdv-ligne > span:last-child { margin-left: auto; font-size: 1.15rem; }
