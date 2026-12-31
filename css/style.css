@@ -978,3 +978,52 @@ body.avec-soutien { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px
 .actions-fiche-sticky .message { margin: 0; }
 .actions-fiche-sticky .bouton { width: 100%; margin: 0; }
 @media (min-width: 900px) { .actions-fiche-sticky { bottom: 12px; } }
+
+
+/* Sélecteur compact de contre-proposition de rendez-vous */
+.rdv-proposal-picker {
+  margin: 10px 0 12px;
+  padding: 12px;
+  border: 1px solid var(--dore);
+  border-radius: 8px;
+  background: rgba(252, 244, 233, .72);
+}
+.rdv-proposal-picker h4 {
+  margin: 0 0 10px;
+  color: var(--vert);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.rdv-proposal-picker .rdv-field {
+  display: block;
+  margin: 0 0 9px;
+}
+.rdv-proposal-picker .rdv-field > span {
+  display: block;
+  margin-bottom: 3px;
+  font-size: .84rem;
+  font-weight: 600;
+}
+.rdv-proposal-picker input,
+.rdv-proposal-picker select {
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 9px;
+  border: 1px solid #c9b98f;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--encre);
+  font: inherit;
+}
+.rdv-proposal-picker .rdv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.rdv-proposal-picker .rdv-actions button {
+  flex: 1 1 130px;
+  min-height: 38px;
+  padding: 7px 10px;
+  font-size: .9rem;
+}
