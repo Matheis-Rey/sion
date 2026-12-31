@@ -16,6 +16,22 @@
   var titreActuel = "";
   if (!boutonMenu || !boutonCreer || !iframe) return;
 
+  function peutCreerReunion() {
+    return typeof window.SionPeutCreerReunion === "function" && window.SionPeutCreerReunion();
+  }
+  function actualiserDroits() {
+    var autorise = peutCreerReunion();
+    boutonCreer.hidden = !autorise;
+    champTitre.hidden = !autorise;
+    var labelTitre = document.querySelector('label[for="reunions-titre"]');
+    if (labelTitre) labelTitre.hidden = !autorise;
+    var titreCreation = zoneDemarrage.querySelector("h2");
+    if (titreCreation) titreCreation.hidden = !autorise;
+    var separateur = zoneDemarrage.querySelector(".reunions-separateur");
+    if (separateur) separateur.hidden = !autorise;
+    return autorise;
+  }
+
   function message(texte, type) {
     zoneMessage.textContent = texte || "";
     zoneMessage.className = "message " + (type || "erreur");
@@ -88,13 +104,20 @@
         }).catch(function () {});
     } else { copierLien(); }
   }
+  actualiserDroits();
   boutonMenu.addEventListener("click", function () {
     if (typeof window.SionAfficherVueReunions === "function") {
       window.SionAfficherVueReunions();
+      actualiserDroits();
       message("");
     }
   });
   boutonCreer.addEventListener("click", function () {
+    if (!peutCreerReunion()) {
+      message("La création des réunions est réservée au Pasteur et aux membres qu’il a explicitement autorisés.");
+      actualiserDroits();
+      return;
+    }
     var titre = champTitre.value.trim();
     if (titre.length < 3) {
       message("Donnez un nom de réunion d'au moins 3 caractères.");
