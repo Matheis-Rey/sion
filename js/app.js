@@ -794,6 +794,17 @@
     });
   }
 
+  function tpLierFiltresRdv() {
+    document.querySelectorAll("[data-tp-rdv-filtre]").forEach(function (bouton) {
+      if (bouton.getAttribute("data-tp-lie") === "oui") return;
+      bouton.setAttribute("data-tp-lie", "oui");
+      bouton.addEventListener("click", function () {
+        document.querySelectorAll("[data-tp-rdv-filtre]").forEach(function (b) { b.classList.toggle("actif", b === bouton); });
+        tpRendreAgendaRdv(window.__sionRendezVousPasteur || [], false, bouton.getAttribute("data-tp-rdv-filtre"));
+      });
+    });
+  }
+
   function tpRendreRepartition(membres, departements, indisponible) {
     var conteneur = $("tp-repartition");
     if (!conteneur) return;
@@ -858,21 +869,41 @@
     }).join("");
   }
 
-  function tpRendreAgendaRdv(rendezVous, indisponible) {
+  function tpRendreAgendaRdv(rendezVous, indisponible, filtre) {
     var conteneur = $("tp-agenda-rdv");
     if (!conteneur) return;
+    tpLierFiltresRdv();
     if (indisponible) { conteneur.innerHTML = '<p class="tp-vide">Agenda pastoral indisponible pour le moment.</p>'; return; }
-    var actifs = (rendezVous || []).filter(function (r) {
-      return ["en_attente", "confirme", "reporte"].indexOf(r.statut) >= 0 && r.debut_at && new Date(r.debut_at) >= new Date();
-    }).sort(function (a,b) { return new Date(a.debut_at) - new Date(b.debut_at); }).slice(0,4);
-    if (!actifs.length) { conteneur.innerHTML = '<p class="tp-vide">Aucun rendez-vous pastoral à venir.</p>'; return; }
-    conteneur.innerHTML = actifs.map(function (r) {
-      var statut = ({en_attente:"En attente",confirme:"Confirmé",reporte:"Reporté"})[r.statut] || r.statut;
+    var maintenant = new Date();
+    var tous = (rendezVous || []).slice();
+    function passe(r) { return ["termine","non_honore","annule","refuse"].indexOf(r.statut) >= 0 || (r.fin_at && new Date(r.fin_at) < maintenant); }
+    function attente(r) { return !passe(r) && (r.statut === "en_attente" || !!r.report_proposition_statut); }
+    function confirme(r) { return !passe(r) && !attente(r) && ["confirme","reporte"].indexOf(r.statut) >= 0; }
+    var groupes = {
+      attente: tous.filter(attente).sort(function(a,b){return new Date(a.debut_at)-new Date(b.debut_at);}),
+      confirme: tous.filter(confirme).sort(function(a,b){return new Date(a.debut_at)-new Date(b.debut_at);}),
+      passes: tous.filter(passe).sort(function(a,b){return new Date(b.debut_at)-new Date(a.debut_at);})
+    };
+    $("tp-rdv-attente-count").textContent = groupes.attente.length;
+    $("tp-rdv-confirme-count").textContent = groupes.confirme.length;
+    $("tp-rdv-passes-count").textContent = groupes.passes.length;
+    filtre = filtre || "attente";
+    var lignes = groupes[filtre] || [];
+    if (!lignes.length) { conteneur.innerHTML = '<p class="tp-vide">' + (filtre === "attente" ? "Aucun rendez-vous en attente." : filtre === "confirme" ? "Aucun rendez-vous confirmé." : "Aucun rendez-vous passé.") + '</p>'; return; }
+    conteneur.innerHTML = lignes.map(function (r) {
+      var statut = r.report_proposition_statut ? "Proposition à traiter" : ({en_attente:"En attente",confirme:"Confirmé",reporte:"Reporté",termine:"Passé",non_honore:"Non honoré",annule:"Annulé",refuse:"Refusé"})[r.statut] || r.statut;
       var demandeur = [r.demandeur_prenom, r.demandeur_nom].filter(Boolean).join(" ");
       var date = new Date(r.debut_at);
       var quand = isNaN(date.getTime()) ? "Date à préciser" : date.toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"short"}) + " · " + date.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
-      return '<div class="tp-agenda-ligne"><span class="tp-agenda-date">' + tpEchapper(quand) + '</span><div><strong>' + tpEchapper(demandeur || "Rendez-vous") + '</strong><small>' + tpEchapper(statut) + " · " + (r.format === "telephone" ? "Téléphone" : "Présentiel") + '</small></div></div>';
+      return '<button type="button" class="tp-agenda-ligne tp-agenda-rdv-ligne" data-tp-rdv-id="' + tpEchapper(r.id) + '"><span class="tp-agenda-date">' + tpEchapper(quand) + '</span><span><strong>' + tpEchapper(demandeur || "Rendez-vous") + '</strong><small>' + tpEchapper(statut) + " · " + (r.format === "telephone" ? "Téléphone" : "Présentiel") + '</small></span><span aria-hidden="true">›</span></button>';
     }).join("");
+    conteneur.querySelectorAll("[data-tp-rdv-id]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var id=this.getAttribute("data-tp-rdv-id");
+        var nav=$("menu-rdv-pastoraux");
+        if(nav){nav.click();setTimeout(function(){document.dispatchEvent(new CustomEvent("sion:ouvrir-module-rdv-pastoraux",{detail:{rdvId:id}}));},80);}
+      });
+    });
   }
 
   function tpRendreDepartements(membres, departements, responsables, effectifsIndisponibles) {
@@ -920,7 +951,7 @@
       var responsables = resultats[1].data || [];
       var evenements = resultats[2].data || [];
       var sujets = resultats[3].data || [];
-      var rendezVous = resultats[4].data || [];
+      var rendezVous = resultats[4].data || [];\n      window.__sionRendezVousPasteur = rendezVous;
       var erreurs = resultats.filter(function(r){return !!r.error;});
       var actifs = membres.filter(function(m){return m.statut==="membre" && m.compte_actif===true && m.mdp_temporaire!==true;});
       var visiteurs = membres.filter(function(m){return m.statut==="visiteur";});
@@ -1025,7 +1056,7 @@
     var m = etat.membre;
     var p = etat.prive || {};
 
-    remplirAvatar($("avatar"), m);
+    var boutonRdvAccueil = $("accueil-disponibilites-pasteur") && $("accueil-disponibilites-pasteur").querySelector(".rdv-home-cta");\n    if (boutonRdvAccueil && estPasteur()) boutonRdvAccueil.innerHTML = "Gérer mes disponibilités <span aria-hidden=\\"true\\">›</span>";\n\n    remplirAvatar($("avatar"), m);
     chargerPhotos([m.photo_path]).then(function (nouveau) {
       if (nouveau && etat.membre && etat.membre.id === m.id) {
         remplirAvatar($("avatar"), etat.membre);
