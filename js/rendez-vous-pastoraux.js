@@ -144,7 +144,7 @@ async function loadAvailability(){
  }catch(e){note(e.message||"Impossible de charger les disponibilités.","erreur");}
 }
 function buildManager(){
- var card=el("section","carte rdv-card");addTitle(card,"Agenda pastoral");card.appendChild(el("p","aide","Les demandes, confirmations et changements sont historisés. Le motif reste masqué à l’assistant sauf accord du membre."));
+ var card=el("section","carte rdv-card");addTitle(card,pastor()?"Gérer mes disponibilités":"Rendez-vous pastoraux");card.appendChild(el("p","aide","Les demandes, confirmations et changements sont historisés. Le motif reste masqué à l’assistant sauf accord du membre."));
  var list=el("div");list.id="rdv-liste";card.appendChild(list);
  if(pastor()){
   var config=el("section","rdv-config");addTitle(config,"Disponibilités hebdomadaires");
@@ -171,7 +171,7 @@ async function refresh(){
 }
 async function open(event){
  root=document.getElementById("rendez-vous-pastoraux-contenu");if(!root)return;
- root.textContent="";root.appendChild(el("h1","titre-page","Rendez-vous pastoraux"));
+ root.textContent="";root.appendChild(el("h1","titre-page",pastor()?"Gérer mes disponibilités":"Rendez-vous pastoraux"));
  var msg=el("p","message");msg.id="rdv-message";msg.hidden=true;msg.setAttribute("role","status");root.appendChild(msg);
  try{
   var u=await api.utilisateur();if(!u)throw new Error("Session absente.");ctx=await api.chargerMaFiche(u.id);if(!ctx.membre)throw new Error("Compte membre actif nécessaire.");
