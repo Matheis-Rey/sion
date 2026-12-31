@@ -1057,7 +1057,10 @@
     var m = etat.membre;
     var p = etat.prive || {};
 
-    var boutonRdvAccueil = $("accueil-disponibilites-pasteur") && $("accueil-disponibilites-pasteur").querySelector(".rdv-home-cta");\n    if (boutonRdvAccueil && estPasteur()) boutonRdvAccueil.innerHTML = "Gérer mes disponibilités <span aria-hidden=\\"true\\">›</span>";\n\n    remplirAvatar($("avatar"), m);
+    var boutonRdvAccueil = $("accueil-disponibilites-pasteur") && $("accueil-disponibilites-pasteur").querySelector(".rdv-home-cta");
+    if (boutonRdvAccueil && estPasteur()) boutonRdvAccueil.innerHTML = "Gérer mes disponibilités <span aria-hidden=\\"true\\">›</span>";
+
+    remplirAvatar($("avatar"), m);
     chargerPhotos([m.photo_path]).then(function (nouveau) {
       if (nouveau && etat.membre && etat.membre.id === m.id) {
         remplirAvatar($("avatar"), etat.membre);
