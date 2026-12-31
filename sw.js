@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js");
 
-var VERSION = "sion-v138-rdv-manager-tabs";
+var VERSION = "sion-v139-jitsi-test";
 
 firebase.initializeApp({
   apiKey: "AIzaSyASOjIA1NClVSjYQEL-evHBTaccpz6tRSE",
@@ -42,6 +42,7 @@ var FICHIERS = [
   "css/comptabilite.css",
   "css/tableaux-departements.css",
   "css/actualites.css",
+  "css/reunions.css",
   "js/config.js",
   "js/firebase.js",
   "js/supabase.js",
@@ -57,6 +58,7 @@ var FICHIERS = [
   "js/mediatheque.js",
   "js/temoignages.js",
   "js/rendez-vous-pastoraux.js",
+  "js/reunions.js",
   "js/comptabilite.js",
   "icons/icon-192.png",
   "icons/icon-512.png",

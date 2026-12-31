@@ -1,0 +1,22 @@
+/* Réunions en ligne — phase de test Jitsi */
+.reunions-contenu { width: min(100%, 1100px); max-width: 1100px; }
+.reunions-test-notice { border-left: 4px solid var(--sion-gold, #BB9129); background: #FCF4E9; }
+.reunions-test-notice strong { color: var(--sion-green, #0F552B); }
+.reunions-test-notice p { margin: 8px 0 0; line-height: 1.5; }
+.reunions-separateur { display:flex; align-items:center; gap:12px; margin:22px 0; color:var(--sion-muted); }
+.reunions-separateur::before, .reunions-separateur::after { content:""; height:1px; flex:1; background:var(--sion-border); }
+.reunions-active-entete { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.reunions-active-entete h2 { margin:4px 0; }
+.reunions-surtitre { margin:0; color:var(--sion-gold-dark, #7A5C12); font-size:.72rem; font-weight:800; letter-spacing:.08em; }
+.reunions-quitter { margin-top:0; flex:0 0 auto; }
+.reunions-actions { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; }
+.reunions-actions .bouton { margin-top:0; }
+.reunions-video-wrap { width:100%; min-height:420px; overflow:hidden; border:1px solid var(--sion-border); border-radius:16px; background:#101512; }
+.reunions-video-wrap iframe { display:block; width:100%; height:min(72vh,760px); min-height:420px; border:0; background:#101512; }
+.reunions-rappel { margin-top:14px; }
+@media (max-width:600px) {
+  .reunions-active-entete { flex-direction:column; }
+  .reunions-video-wrap, .reunions-video-wrap iframe { min-height:360px; }
+  .reunions-actions { flex-direction:column; }
+  .reunions-actions .bouton { width:100%; }
+}

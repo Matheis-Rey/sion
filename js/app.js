@@ -2,8 +2,8 @@
   "use strict";
 
   var SITUATIONS = ["Marié(e)", "Célibataire", "Veuf(ve)", "Concubinage", "Fiancé(e)"];
-  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "dashboard", "dashboard-pasteur", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "departement", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
-  var VUES_CONNECTEES = ["accueil", "dashboard", "dashboard-pasteur", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "departement", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite"];
+  var VUES = ["chargement", "connexion", "oubli", "confidentialite", "message", "mdp", "accueil", "dashboard", "dashboard-pasteur", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "departement", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite", "reunions"];
+  var VUES_CONNECTEES = ["accueil", "dashboard", "dashboard-pasteur", "musique", "notifications", "notification-detail", "fiche", "familles", "ecodim", "ordre-accueil", "departement", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "contacts-form", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "evenement-form", "detail", "ajout", "photo", "mediatheque", "temoignages", "rendez-vous-pastoraux", "comptabilite", "reunions"];
   var VUES_AVEC_ONGLETS = ["fiche", "membres", "responsables", "plus", "aide", "faq", "guide", "signaler", "tickets", "tickets-recus", "ticket", "parametres", "contacts", "priere", "priere-recues", "priere-detail", "evenements", "evenement", "detail"];
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var PHOTO_MAX = 10 * 1024 * 1024;
@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "52";
+  var VERSION = "53";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -3811,6 +3811,7 @@
   window.SionAfficherVuePlus = montrerPlus;
   window.SionAfficherVueMediatheque = function () { montrer("mediatheque"); };
   window.SionAfficherVueMusique = function () { montrer("musique"); };
+  window.SionAfficherVueReunions = function () { montrer("reunions"); };
   // L’application ouvre la vue, puis demande au module d’afficher son panneau.
   // Cette fonction existe dès le chargement de app.js, sans dépendre de l'initialisation du module.
   window.SionOuvrirGroupeMusical = function () {
