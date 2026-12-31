@@ -951,7 +951,8 @@
       var responsables = resultats[1].data || [];
       var evenements = resultats[2].data || [];
       var sujets = resultats[3].data || [];
-      var rendezVous = resultats[4].data || [];\n      window.__sionRendezVousPasteur = rendezVous;
+      var rendezVous = resultats[4].data || [];
+      window.__sionRendezVousPasteur = rendezVous;
       var erreurs = resultats.filter(function(r){return !!r.error;});
       var actifs = membres.filter(function(m){return m.statut==="membre" && m.compte_actif===true && m.mdp_temporaire!==true;});
       var visiteurs = membres.filter(function(m){return m.statut==="visiteur";});
