@@ -12,7 +12,7 @@
     "Dirigeant", "Membre du Conseil", "Responsable évangélisation", "Responsable"
   ];
 
-  var VERSION = "54";
+  var VERSION = "55";
 
   var etat = vide();
   var reference = { communes: null, departements: null };
@@ -325,6 +325,7 @@
       bouton.addEventListener("click", function () {
         var cibleNavigation = this.getAttribute("data-sion-nav");
         fermerNavigation();
+        if (cibleNavigation === "menu-reunions") { if (typeof window.SionAfficherVueReunions === "function") { window.SionAfficherVueReunions(); } else { montrer("reunions"); } return; }
         if (cibleNavigation === "menu-dashboard") { montrer(estPasteur() ? "dashboard-pasteur" : "dashboard"); return; }
         if (cibleNavigation === "menu-temoignages") {
           montrer("temoignages");
